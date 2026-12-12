@@ -34,6 +34,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card:hover:not([disabled]),.card:focus-visible{border-color:var(--cy);transform:translateY(-6px);outline:none}
 .card .cost{position:absolute;top:-9px;left:-9px;width:36px;height:32px;border-radius:50%;background:#ff7a3d;color:#1a0700;font-weight:700;display:grid;place-items:center;font-size:17px;box-shadow:0 0 10px #2ee6ff88}
 .card h3{margin:6px 0 0 14px;font-size:17px;line-height:1.1}
+.card .ill{display:block;height:64px;margin:6px -4px 2px;border-radius:6px;background-size:cover;background-repeat:no-repeat;border:2px solid #07050c;box-shadow:0 0 0 1px #ffffff22}
 .card .big{font-size:24px;font-weight:700;line-height:1;color:#fff}
 .card .tx{font-size:13px;color:#c3c7e0;flex:1}
 .lb{min-height:38px;padding:7px 12px;font-size:14px}
@@ -521,6 +522,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // h: chauffe moteur · mv: cases · exit: carte rose, maîtrise les virages (jamais de tête-à-queue)
 // h: chauffe · mv: cases · exit: carte rose (jamais de tête-à-queue) · r: rareté de récompense (c commune, u peu commune, r rare)
 const EX=' Épuisée : revient à la course suivante.';
+/* illustrations de cartes : img/cartes/<id>.jpg (3:4), cadrage vertical de 0 (haut) à 1 (bas) */
+const ILL={accel:.85,virage:.5,deboite:.55,refroidir:.5};
+const ill=id=>ILL[id]==null?'':`<span class="ill" style="background-image:url(img/cartes/${id}.jpg);background-position:50% ${ILL[id]*100}%"></span>`;
 const CARDS={
   // deck de départ
   accel:{n:'Accélérer',h:2,mv:3,big:'+3',tx:'Avance de 3 cases.'},
@@ -1036,7 +1040,7 @@ function render(){
   $('cards').innerHTML=R.hand.map((id,k)=>{const c=CARDS[id],w=why(c),boom=!w&&R.eng+c.h>ENGMAX,pv=(!w&&speedOf(c)&&!c.dead)?preview(c):null;
     const risk=pv&&pv.crossed?(c.exit?'<span class="ok">Virage : aucun risque</span>':pv.pct?`<span class="risk" style="color:${pv.pct<30?'#ffe14d':pv.pct<55?'#ffb347':'#ff4d6d'}">Tête-à-queue ${pv.pct} %</span><span class="why">Virage MAX ${pv.worst} pris à ${pv.speed}</span>`:`<span class="ok">Virage MAX ${pv.worst} : ça passe</span>`):'';
     const blk=pv&&pv.blk?`<span class="why" style="color:#ffb347">Bloqué après +${pv.gain} : ${esc(blkName(pv.blk))}</span>`:'';
-    return `<button class="card ${c.exit?'v':''} ${c.dead?'dead':''} ${c.r?'r-'+c.r:''}" data-k="${k}" ${w?'disabled':''}><span class="cost">${c.dead?'—':c.h+'°'}</span><h3>${c.n}</h3><span class="big">${(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big}</span><span class="tx">${c.tx}</span>${blk}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
+    return `<button class="card ${c.exit?'v':''} ${c.dead?'dead':''} ${c.r?'r-'+c.r:''}" data-k="${k}" ${w?'disabled':''}><span class="cost">${c.dead?'—':c.h+'°'}</span><h3>${c.n}</h3>${ill(id)}<span class="big">${(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big}</span><span class="tx">${c.tx}</span>${blk}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
 }
 $('lanes').addEventListener('click',e=>{const b=e.target.closest('.lb');if(b&&!b.disabled)changeLane(+b.dataset.d);});
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('heatrun-mute',muted?'1':'0');}catch(e){}$('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';if(muted)voStop();};
@@ -1182,7 +1186,7 @@ function finishRace(){
   post={mode:'race',kind:def.kind,place,N,cash,rep:rp,line,won,picked:false,rew:won?rewardCards():[]};
   openPost();
 }
-const cardHTML=(id,attr)=>{const c=CARDS[id];return `<button class="card ${c.exit?'v':''} ${c.r?'r-'+c.r:''}" ${attr}><span class="cost">${c.h}°</span><h3>${c.n}</h3><span class="big">${c.big}</span><span class="tx">${c.tx}</span>${c.r?`<span class="rar">${RARE[c.r]}</span>`:''}</button>`;};
+const cardHTML=(id,attr)=>{const c=CARDS[id];return `<button class="card ${c.exit?'v':''} ${c.r?'r-'+c.r:''}" ${attr}><span class="cost">${c.h}°</span><h3>${c.n}</h3>${ill(id)}<span class="big">${c.big}</span><span class="tx">${c.tx}</span>${c.r?`<span class="rar">${RARE[c.r]}</span>`:''}</button>`;};
 function openPost(){['intro','map','end'].forEach(id=>$(id).classList.remove('on'));repCheck();renderPost();$('post').classList.add('on');$('post').scrollTop=0;}
 
 /* ---------- carte ---------- */
