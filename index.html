@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heat Run — prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: nuit street, nerveux, jeu de cartes au tour par tour
    IDEA: une table de jeu posée sur une rue de nuit : la route est un plateau de cases
@@ -30,22 +30,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #piles{font-size:13px;color:var(--mute)}
 #endTurn{margin-left:auto}
 #cards{display:flex;gap:12px;overflow-x:auto;padding:10px 4px 4px 10px;scroll-snap-type:x mandatory}
-.card{flex:none;scroll-snap-align:start;width:150px;min-height:186px;padding:10px 12px;border-radius:12px;background:var(--panel);border:2px solid #2ee6ff55;color:var(--ink);font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;position:relative;transition:transform .12s,border-color .12s}
-.card:hover:not([disabled]),.card:focus-visible{border-color:var(--cy);transform:translateY(-6px);outline:none}
-.card .cost{position:absolute;top:-9px;left:-9px;width:36px;height:32px;border-radius:50%;background:#ff7a3d;color:#1a0700;font-weight:700;display:grid;place-items:center;font-size:17px;box-shadow:0 0 10px #2ee6ff88}
-.card h3{margin:6px 0 0 14px;font-size:17px;line-height:1.1}
-.card .ill{display:block;height:64px;margin:6px -4px 2px;border-radius:6px;background-size:cover;background-repeat:no-repeat;border:2px solid #07050c;box-shadow:0 0 0 1px #ffffff22}
-.card .big{font-size:24px;font-weight:700;line-height:1;color:#fff}
-.card .tx{font-size:13px;color:#c3c7e0;flex:1}
-.lb{min-height:38px;padding:7px 12px;font-size:14px}
-.card .risk{font-size:13px;font-weight:700}
-.card .why{font-size:12px;color:#ff8fa3}
-.card .ok{font-size:12px;font-weight:700;color:#7cff6b}
-.card.v{border-color:#ff2e88aa;background:#1e1424}
-.card.r-u{box-shadow:inset 0 -3px 0 #b388ff}.card.r-s{box-shadow:inset 0 -3px 0 #ffb02e,0 0 0 1px #ffb02e66;background:linear-gradient(160deg,#2a1d06,#12131c 60%)}.card.r-s .rar{color:#ffb02e}.card.r-r{box-shadow:inset 0 -3px 0 #ffe14d}
-.card .rar{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}.card.r-u .rar{color:#b388ff}.card.r-r .rar{color:#ffe14d}
-.card.dead{border-color:#555;background:#121212}
+/* cartes : cadre BD néon encré (même dessin que cartes_base/cadre.py, adapté à la lecture en jeu) */
+.card{flex:none;align-self:flex-start;scroll-snap-align:start;width:150px;aspect-ratio:2/3;padding:0;border:0;background:none;color:#0b0614;font:inherit;text-align:center;cursor:pointer;position:relative;transition:transform .12s,filter .12s;filter:drop-shadow(0 6px 10px #000a)}
+.card .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
+.card:hover:not([disabled]),.card:focus-visible{transform:translateY(-8px);outline:none;filter:drop-shadow(0 10px 16px #000c) drop-shadow(0 0 10px var(--rc))}
+.card .pp{position:absolute;left:7.6%;right:7.6%;top:56.2%;bottom:6.6%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;padding:3px 2px}
+.card .kw{display:flex;align-items:center;gap:3px;font:italic 900 9.5px/1 'Arial Black','Chakra Petch',sans-serif;color:#0b0614;align-self:flex-start;margin-left:2px}
+.card .kw svg{width:13px;height:13px;flex:none}
+.card .tx{font-size:11.5px;font-weight:700;line-height:1.18;color:#0b0614}
+.card .st{display:flex;flex-direction:column;gap:1px;width:100%;margin-top:auto;background:#1b1030;border-radius:4px;padding:2px 3px;line-height:1.15}.card .st:empty{display:none}
+.card .risk{font-size:10.5px;font-weight:700}
+.card .why{font-size:10px;color:#ff8fa3}
+.card .ok{font-size:10px;font-weight:700;color:#7cff6b}
 .card[disabled]{opacity:.45;cursor:not-allowed}
+.lb{min-height:38px;padding:7px 12px;font-size:14px}
 .btn{font:inherit;font-weight:700;padding:11px 18px;min-height:44px;border-radius:9px;border:0;background:var(--mag);color:#fff;cursor:pointer}
 .btn:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .btn.alt{background:#262a42}
@@ -567,6 +565,49 @@ const CARDS={
   couronne:{n:'Couronne',h:2,mv:4,exit:1,rep:5,big:'+4',tx:'Avance de 4. Maîtrise les virages. +5 réputation.',r:'s',who:9},
   surch:{n:'Surchauffe',h:0,dead:1,big:'—',tx:'Moteur fatigué : carte inutile. Disparaît à la fin de la course.'}
 };
+
+/* ---------- cartes : cadre BD néon encré ---------- */
+const DEPART=['accel','virage','deboite','refroidir'];
+const RAR={depart:['Départ','#9aa6b8','#4a5262'],c:['Commune','#2ee6ff','#0f6a80'],u:['Peu commune','#b46bff','#55289a'],r:['Rare','#ffc93a','#9a6a08'],dead:['Malus','#6b6f7a','#2a2c33']};
+const rarOf=id=>{const c=CARDS[id];if(c.dead)return 'dead';if(DEPART.includes(id))return 'depart';if(c.r==='s')return 's'+c.who;return c.r||'depart';};
+const rarInfo=k=>k[0]==='s'?(B=>['Signature · '+B.n,B.color,B.color])(LIST[+k.slice(1)]):RAR[k];
+const cutR=(x,y,w,h,c)=>`M${x+c},${y}L${x+w-c},${y}L${x+w},${y+c}L${x+w},${y+h-c}L${x+w-c},${y+h}L${x+c},${y+h}L${x},${y+h-c}L${x},${y+c}Z`;
+const CF={IX:34,IY:104,IW:532,IH:360,TY:492};
+let CDEF=0;function cardDefs(){const ks=['depart','c','u','r','dead',...LIST.map((_,i)=>'s'+i)];
+  const g=ks.map(k=>{const r=rarInfo(k);return `<linearGradient id="hrg-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${r[1]}"/><stop offset="1" stop-color="${r[2]}"/></linearGradient>`;}).join('');
+  const d=document.createElement('div');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML=`<svg width="0" height="0"><defs>${g}<pattern id="hrht" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3.5" cy="3.5" r="1.3" fill="#0b0614" opacity=".28"/></pattern><clipPath id="hrclip"><path d="${cutR(CF.IX,CF.IY,CF.IW,CF.IH,18)}"/></clipPath><filter id="hrglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs></svg>`;
+  (document.body||document.documentElement).appendChild(d);}
+const KWI={virage:'<path d="M-6,8 L-6,-1 Q-6,-7 0,-7 L4,-7" fill="none" stroke="#0b0614" stroke-width="3.2" stroke-linecap="round"/><path d="M2,-12 L8,-7 L2,-2 Z" fill="#0b0614"/>',
+  epuise:'<path d="M0,-9 C5,-3 7,1 5,6 C3,10 -3,10 -5,6 C-7,1 -3,-2 0,-9 Z" fill="none" stroke="#0b0614" stroke-width="2.6"/><line x1="-9" y1="9" x2="9" y2="-9" stroke="#0b0614" stroke-width="3" stroke-linecap="round"/>'};
+const kwHTML=(k,col,lab)=>`<span class="kw"><svg viewBox="-18 -18 36 36"><circle r="17" fill="#0b0614"/><circle r="14" fill="${col}"/>${KWI[k]}</svg>${lab}</span>`;
+function tachoSVG(cx,cy,cost,col,dead){const r=58;let o=`<circle cx="${cx}" cy="${cy}" r="${r+7}" fill="#0b0614"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#1b1030" stroke="${col}" stroke-width="5"/>`;
+  for(let i=0;i<9;i++){const a=(150+240*i/8)*Math.PI/180,r0=r-5,r1=r-(i%2?11:17);o+=`<line x1="${(cx+r0*Math.cos(a)).toFixed(1)}" y1="${(cy+r0*Math.sin(a)).toFixed(1)}" x2="${(cx+r1*Math.cos(a)).toFixed(1)}" y2="${(cy+r1*Math.sin(a)).toFixed(1)}" stroke="${i>=7?'#ff3b5c':'#f4ecdd'}" stroke-width="4" stroke-linecap="round"/>`;}
+  if(!dead){const a=(150+240*Math.min(cost,6)/6)*Math.PI/180;o+=`<line x1="${cx}" y1="${cy}" x2="${(cx+(r-14)*Math.cos(a)).toFixed(1)}" y2="${(cy+(r-14)*Math.sin(a)).toFixed(1)}" stroke="#ff3b5c" stroke-width="4" stroke-linecap="round" opacity=".9"/>`;}
+  return o+`<text x="${cx}" y="${cy+19}" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="56" fill="#f4ecdd" stroke="#0b0614" stroke-width="6" paint-order="stroke">${dead?'—':cost}</text><text x="${cx}" y="${cy+50}" text-anchor="middle" font-size="22" fill="${col}">⚡</text>`;}
+/* carte complète : o.big (texte du gros chiffre), o.st (infos de jeu : risque, blocage…), attr */
+function cardFace(id,o){if(!CDEF){CDEF=1;cardDefs();}o=o||{};const c=CARDS[id],rk=rarOf(id),[rn,col]=rarInfo(rk),{IX,IY,IW,IH,TY}=CF,W=600,H=900,TH=H-TY-46;
+  const nm=c.n.toUpperCase(),fs=nm.length<=11?54:nm.length<=15?44:nm.length<=19?36:30;
+  const fy=ILL[id]!=null?ILL[id]:.5,ih=IW*4/3;
+  const big=o.big!=null?o.big:c.big;const bw=Math.max(110,40+String(big).length*34);
+  const lab=rn.toUpperCase(),lw=30+lab.length*17;
+  const svg=`<svg class="fr" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+<path d="${cutR(4,4,W-8,H-8,34)}" fill="#0b0614"/><path d="${cutR(14,14,W-28,H-28,28)}" fill="url(#hrg-${rk})"/><path d="${cutR(14,14,W-28,H-28,28)}" fill="url(#hrht)"/>
+<path d="M118,26 L${W-30},26 L${W-46},92 L102,92 Z" fill="#0b0614"/><path d="M124,32 L${W-38},32 L${W-52},86 L110,86 Z" fill="#1b1030"/><path d="M124,32 L${W-38},32 L${W-40},40 L122,40 Z" fill="${col}" opacity=".55"/>
+<text x="${(118+W-46)/2+8}" y="${59+fs*.36}" text-anchor="middle" font-family="Bangers,Impact,'Arial Black',sans-serif" letter-spacing="1.5" font-size="${fs}" fill="#f4ecdd" stroke="#0b0614" stroke-width="7" paint-order="stroke">${esc(nm)}</text>
+<path d="${cutR(IX-8,IY-8,IW+16,IH+16,24)}" fill="#0b0614"/>
+<g clip-path="url(#hrclip)">${ILL[id]!=null?`<image href="img/cartes/${id}.jpg" x="${IX}" y="${(IY-fy*(ih-IH)).toFixed(0)}" width="${IW}" height="${ih.toFixed(0)}" preserveAspectRatio="xMidYMid slice"/>`:`<rect x="${IX}" y="${IY}" width="${IW}" height="${IH}" fill="#2a1a4a"/><rect x="${IX}" y="${IY}" width="${IW}" height="${IH}" fill="url(#hrht)" opacity=".6"/>`}</g>
+<path d="${cutR(IX,IY,IW,IH,18)}" fill="none" stroke="${col}" stroke-width="4" opacity=".9"/>
+<path d="M${IX+IW-bw-18},${IY+IH-78} L${IX+IW+6},${IY+IH-78} L${IX+IW-10},${IY+IH+10} L${IX+IW-bw-34},${IY+IH+10} Z" fill="#0b0614"/>
+<text x="${IX+IW-bw/2-12}" y="${IY+IH-12}" text-anchor="middle" font-family="Bangers,Impact,'Arial Black',sans-serif" font-size="72" fill="${col}">${esc(big)}</text>
+${tachoSVG(72,70,c.h,col,c.dead)}
+<path d="${cutR(34,TY,W-68,TH,16)}" fill="#0b0614"/><path d="${cutR(40,TY+6,W-80,TH-12,12)}" fill="#f4ecdd"/>
+<path d="M${W/2-lw/2-12},${TY-18} L${W/2+lw/2+12},${TY-18} L${W/2+lw/2},${TY+14} L${W/2-lw/2},${TY+14} Z" fill="#0b0614"/>
+<text x="${W/2}" y="${TY+7}" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="26" letter-spacing="2" fill="${col}">${esc(lab)}</text>
+<path d="${cutR(14,14,W-28,H-28,28)}" fill="none" stroke="${col}" stroke-width="3" filter="url(#hrglow)" opacity=".8"/></svg>`;
+  let tx=c.tx;const kw=[];if(c.exit){tx=tx.replace(/\s*Maîtrise les virages\./,'');kw.push(kwHTML('virage',col,'Maîtrise les virages'));}
+  if(c.exhaust){tx=tx.replace(EX,'');kw.push(kwHTML('epuise',col,'S\'épuise'));}
+  return {col,html:`${svg}<span class="pp">${kw.join('')}<span class="tx">${tx}</span><span class="st">${o.st||''}</span></span>`};}
 const POOL=Object.keys(CARDS).filter(id=>CARDS[id].r&&CARDS[id].r!=='s');
 const RARE={c:'Commune',u:'Peu commune',r:'Rare',s:'Signature'};
 function rewardCards(){const out=[],t=run?repTier():0,nb=t>=3?4:3,pr=t>=1?.22:.12,pu=t>=1?.6:.45;let guard=0;while(out.length<nb&&guard++<80){const x=Math.random(),r=x<pr?'r':x<pu?'u':'c';const o=POOL.filter(id=>CARDS[id].r===r&&!out.includes(id));if(o.length)out.push(pick(o));}return out;}
@@ -1040,7 +1081,8 @@ function render(){
   $('cards').innerHTML=R.hand.map((id,k)=>{const c=CARDS[id],w=why(c),boom=!w&&R.eng+c.h>ENGMAX,pv=(!w&&speedOf(c)&&!c.dead)?preview(c):null;
     const risk=pv&&pv.crossed?(c.exit?'<span class="ok">Virage : aucun risque</span>':pv.pct?`<span class="risk" style="color:${pv.pct<30?'#ffe14d':pv.pct<55?'#ffb347':'#ff4d6d'}">Tête-à-queue ${pv.pct} %</span><span class="why">Virage MAX ${pv.worst} pris à ${pv.speed}</span>`:`<span class="ok">Virage MAX ${pv.worst} : ça passe</span>`):'';
     const blk=pv&&pv.blk?`<span class="why" style="color:#ffb347">Bloqué après +${pv.gain} : ${esc(blkName(pv.blk))}</span>`:'';
-    return `<button class="card ${c.exit?'v':''} ${c.dead?'dead':''} ${c.r?'r-'+c.r:''}" data-k="${k}" ${w?'disabled':''}><span class="cost">${c.dead?'—':c.h+'°'}</span><h3>${c.n}</h3>${ill(id)}<span class="big">${(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big}</span><span class="tx">${c.tx}</span>${blk}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
+    const F=cardFace(id,{big:(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big,st:`${blk}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}`});
+    return `<button class="card" style="--rc:${F.col}" data-k="${k}" ${w?'disabled':''} aria-label="${esc(c.n)} : ${esc(c.tx)}">${F.html}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
 }
 $('lanes').addEventListener('click',e=>{const b=e.target.closest('.lb');if(b&&!b.disabled)changeLane(+b.dataset.d);});
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('heatrun-mute',muted?'1':'0');}catch(e){}$('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';if(muted)voStop();};
@@ -1186,7 +1228,7 @@ function finishRace(){
   post={mode:'race',kind:def.kind,place,N,cash,rep:rp,line,won,picked:false,rew:won?rewardCards():[]};
   openPost();
 }
-const cardHTML=(id,attr)=>{const c=CARDS[id];return `<button class="card ${c.exit?'v':''} ${c.r?'r-'+c.r:''}" ${attr}><span class="cost">${c.h}°</span><h3>${c.n}</h3>${ill(id)}<span class="big">${c.big}</span><span class="tx">${c.tx}</span>${c.r?`<span class="rar">${RARE[c.r]}</span>`:''}</button>`;};
+const cardHTML=(id,attr)=>{const c=CARDS[id],F=cardFace(id);return `<button class="card" style="--rc:${F.col}" ${attr} aria-label="${esc(c.n)} : ${esc(c.tx)}">${F.html}</button>`;};
 function openPost(){['intro','map','end'].forEach(id=>$(id).classList.remove('on'));repCheck();renderPost();$('post').classList.add('on');$('post').scrollTop=0;}
 
 /* ---------- carte ---------- */
