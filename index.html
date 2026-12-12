@@ -500,7 +500,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 <section class="panel" id="post"><div class="wrap" id="postIn"></div></section>
 <section class="panel" id="end"><div class="wrap" id="endIn"></div></section>
 
-<script src="lib/three.js"></script><script src="gfx3d.js"></script>
+<script src="lib/three.js"></script><script src="lib/GLTFLoader.js"></script><script src="gfx3d.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -615,7 +615,7 @@ function myIni(){const g=(run.car&&run.car.id?run.car:GARAGE.find(x=>x.id===run.
 function streetRacers(n,bonus){const names=shuffle(NAMES),cols=shuffle(RCOL);return Array.from({length:n},(_,k)=>{const st=pick(stylePool()),S=STYLES[st],mb=men(1)?1:0;return{name:names[k],color:cols[k%cols.length],style:st,tag:S.tag,model:pick(['std','std','muscle','coupe']),lo:S.lo+bonus+mb,hi:S.hi+bonus+mb,ini:Math.max(1,({normal:5,brute:5,bloqueur:4,prudent:3,nitro:7,finisseur:4,collant:6,chauffard:5,provoc:5}[st]||5)+ri(-1,1)+(DIFF>=2?1:0))};});}
 const PAINTS=['#2ee6ff','#ff2e88','#ffe14d','#ff6a2e','#f4f4f4'];
 const GARAGE=[
-  {id:'runner',ini:5,plan:'Un peu de tout : Accélérer en ligne droite, garde les Virages pour les cases roses et la Nitro pour le sprint final.',n:'Runner GT',model:'std',color:'#2ee6ff',hp:30,tag:'Polyvalente',tx:'Équilibrée, un peu de tout.',deck:['accel','accel','accel','virage','virage','deboite','nitro','refroidir']},
+  {id:'runner',ini:5,plan:'Un peu de tout : Accélérer en ligne droite, garde les Virages pour les cases roses et la Nitro pour le sprint final.',n:'La Carrée',model:'carree',color:'#2ee6ff',hp:30,tag:'Polyvalente',tx:'Une petite sportive des années 80, sans rien dessus. Équilibrée, un peu de tout.',deck:['accel','accel','accel','virage','virage','deboite','nitro','refroidir']},
   {id:'brutus',ini:4,plan:'Puissance brute : les Rapports longs (+4) creusent l\'écart en ligne droite, mais une seule carte refroidit. Coup de volant écarte un rival collé à toi.',n:'Brutus V8',model:'muscle',color:'#ff6a2e',hp:34,tag:'Puissance',tx:'Lourde et rapide en ligne droite, chauffe vite.',deck:['accel','accel','rapport','rapport','virage','deboite','coup','refroidir']},
   {id:'libellule',ini:6,plan:'Peu de puissance mais 4 cartes sûres en virage (Virage, Corde) : c\'est là que tu doubles. Carrosserie faible : évite les chocs.',n:'Libellule',model:'coupe',color:'#ffe14d',hp:24,tag:'Agilité',tx:'Fragile mais reine des virages.',deck:['virage','virage','corde','deboite','deboite','accel','accel','discret','refroidir']},
   {id:'taureau',ini:3,plan:'Carrosserie énorme. ★ Bélier pousse la voiture devant toi : parfait pour forcer un passage dans le trafic.',n:'Le Taureau',rival:0,hp:40,tag:'Tank',tx:'Encaisse tout et pousse les autres.',deck:['accel','accel','accel','belier','rapport','deboite','refroidir','virage']},
@@ -1347,7 +1347,7 @@ function drawCarIn(c,B,sc){const k=c.getContext('2d');k.clearRect(0,0,c.width,c.
 const TH={};function thumb(i){if(!G3.ok)return '';if(TH[i]==null){const B=LIST[i];try{TH[i]=G3.show.thumb(B.model,B.color,{});}catch(e){console.error(e);TH[i]='';}}return TH[i];}
 function heroCar(g,mode){if(!G3.ok)return;g=g||curCar();try{G3.show.mount($('heroGL'),g.model,g.color,Object.assign(carOpts(g),mode?{mode}:{}));if(mode==='pick')lotSync();}catch(e){console.error(e);}}
 function lotSync(){if(!G3.ok||!G3.show.lineup)return;try{G3.show.lineup(GARAGE.map(g=>({model:g.model,color:g.color,o:carOpts(g),lock:!carOK(g)})),CSEL);}catch(e){console.error(e);}}
-const CTH={};function cthumb(g){if(!G3.ok)return '';if(CTH[g.id]==null){try{CTH[g.id]=G3.show.thumb(g.model,g.color,{spoiler:g.model==='std'?1:0});}catch(e){console.error(e);CTH[g.id]='';}}return CTH[g.id];}
+const CTH={};window.addEventListener('g3cars',()=>{for(const k in CTH)delete CTH[k];});function cthumb(g){if(!G3.ok)return '';if(CTH[g.id]==null){try{CTH[g.id]=G3.show.thumb(g.model,g.color,{spoiler:g.model==='std'?1:0});}catch(e){console.error(e);CTH[g.id]='';}}return CTH[g.id];}
 function renderListOnly(){renderList(true);}
 function renderList(only){
   const bt=beaten();

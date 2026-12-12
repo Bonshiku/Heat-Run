@@ -124,7 +124,31 @@ function makeWheel(r,tw,rimMat,style,cal,side){
   const cap=new T.Mesh(new T.CylinderGeometry(r*.13,r*.13,.03,10),rimMat);cap.position.y=out+s*.012;sp.add(cap);
   if(cal){const c=box(.16,.12,.05,cal,0,0,0);c.position.set(r*.38,r*.28,s*(tw/2-.03));c.rotation.z=-.6;w.add(c);}
   return w;}
+/* ---------- voitures modélisées dans Blender (.glb) ----------
+   Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
+   matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
+const GLB={carree:{url:'modeles/carree.glb',scene:null}};let GLBV=0;
+function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
+  for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
+let onGLB=()=>{};
+const GLBMAT={Glass:()=>mGlass(),Carbon:()=>mCarbon(),Chrome:()=>mChrome(),Tire:()=>mTire(),Rim:()=>mRim(),Tail:()=>mTail(),Head:()=>mHead(),FlameCore:()=>mAmber()};
+function makeGLBCar(src0,color,o){
+  const g=new T.Group(),P=paintMat(color),src=src0.clone(true);
+  src.traverse(n=>{if(n.isMesh){const nm=n.material&&n.material.name;n.material=nm==='Paint'?P:(GLBMAT[nm]||mDark)();}});
+  src.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(src),L=bb.max.x-bb.min.x,W=bb.max.z-bb.min.z,top=bb.max.y;
+  const wheels=[];
+  for(const k of['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']){const w0=src.getObjectByName(k);if(!w0)continue;
+    // même montage que makeWheel : la roue tourne avec sp.rotation.y (axe de l'essieu), braque avec w.rotation.y
+    const w=new T.Group(),sp=new T.Group(),inner=new T.Group();w.position.copy(w0.position);sp.rotation.x=Math.PI/2;inner.rotation.x=-Math.PI/2;
+    w0.parent.remove(w0);w0.position.set(0,0,0);inner.add(w0);sp.add(inner);w.add(sp);w.userData.sp=sp;g.add(w);wheels.push(w);}
+  g.add(src);
+  let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
+  const shd=new T.Mesh(new T.PlaneGeometry(L*1.15,W*1.3),new T.MeshBasicMaterial({map:GLOW,color:0x000000,transparent:true,opacity:.85,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=.012;g.add(shd);
+  g.userData={L,W,wheels,glow,bar:null,paint:P,top};
+  if(INK)inkOutline(g);
+  return g;}
 function makeCar(model,color,o){
+  if(GLB[model]&&GLB[model].scene)return makeGLBCar(GLB[model].scene,color,o||{});
   o=o||{};const S=SPEC[model]||SPEC.std,g=new T.Group(),P=paintMat(color),parts=o.parts||[],has=p=>parts.includes(p);
   const {L,W,H,b0}=S,wide=has('chassis'),wr=S.wr*(has('pneus')?1.03:1),top=b0+H,yb=b0+.03;
   const [cl,ch,cx,fr,rk]=S.cab,wx=L/2-.78*(L/3.75)**.5,ar=wr+.035;
@@ -555,7 +579,7 @@ function signTex(o){return ctex(384,150,(k,w,h)=>{k.fillStyle='#0b0c12';k.fillRe
 drive.frame=(D,now,o)=>{
   const v=drive.v;if(!v||!v.size())return false;
   const dt=Math.min(.05,(now-drive.last)/1000);drive.last=now;
-  const md=o.model||'std',ck=md+'|'+o.paint+'|'+(o.flashy?1:0)+'|'+(o.parts||[]).join(',');
+  const md=o.model||'std',ck=GLBV+'|'+md+'|'+o.paint+'|'+(o.flashy?1:0)+'|'+(o.parts||[]).join(',');
   if(drive.carKey!==ck){if(drive.car)v.scene.remove(drive.car);drive.car=makeCar(md,o.paint,{spoiler:md==='std'?1:0,glow:o.flashy?o.paint:null,parts:o.parts});v.scene.add(drive.car);drive.carKey=ck;}
   const off=D.off*5;
   for(const p of drive.props){let z=-(((p.z-off)%LOOPZ+LOOPZ)%LOOPZ)+12;p.m.position.set(p.x,0,z);p.m.visible=true;p.zz=z;}
@@ -883,12 +907,12 @@ function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.u
   ud.lock=new T.PointLight(0xff2030,0,6,2);g.add(ud.lock);
   ud.smoke=[];const st=smokeTex();for(let i=0;i<14;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:st,color:0xb8bcc8,transparent:true,opacity:0,depthWrite:false}));sp.visible=false;g.add(sp);ud.smoke.push({s:sp,life:0});}
   return g;}
-show.lineup=(list,sel)=>{if(!show.v)show.init();const ud=show.lot.userData,k=JSON.stringify(list);
+show.lineup=(list,sel)=>{if(!show.v)show.init();show.lastLine=[list,sel];const ud=show.lot.userData,k=GLBV+JSON.stringify(list);
   if(ud.key!==k){ud.cars.forEach(c=>show.lot.remove(c));ud.cars=list.map((c,i)=>{const m=makeCar(c.model,c.color,c.o||{});
       if(c.lock){const tarp=new T.MeshLambertMaterial({color:0x1d1f25});m.traverse(o=>{if(o.isSprite||(o.material&&o.material.blending===T.AdditiveBlending))o.visible=false;else if(o.isMesh)o.material=tarp;});m.scale.set(1.03,1.06,1.05);}
       m.position.set(i*LSP,0,0);m.rotation.y=-Math.PI/2;m.userData.lock=!!c.lock;show.lot.add(m);return m;});ud.key=k;ud.camX=null;}
   if(ud.sel!==sel){ud.sel=sel;ud.selT=performance.now();ud.puff=1;}};
-show.setCar=(model,color,o)=>{const k=model+color+JSON.stringify(o||{});show.flic=!!(o&&o.flic);if(o&&o.rim)show.rim.color.set(o.rim);if(show.key===k)return;if(show.car)show.turn.remove(show.car);show.car=makeCar(model,color,o);show.turn.add(show.car);show.key=k;show.rim.color.set(o&&o.rim||0x9fb4d8);};
+show.setCar=(model,color,o)=>{show.lastCar=[model,color,o];const k=GLBV+model+color+JSON.stringify(o||{});show.flic=!!(o&&o.flic);if(o&&o.rim)show.rim.color.set(o.rim);if(show.key===k)return;if(show.car)show.turn.remove(show.car);show.car=makeCar(model,color,o);show.turn.add(show.car);show.key=k;show.rim.color.set(o&&o.rim||0x9fb4d8);};
 show.install=()=>{show.fxT=performance.now();};
 show.enter=()=>{show.enterT=performance.now();show.exitT=null;show.y0=null;show.gyaw=0;};show.exit=()=>{show.enterT=null;show.exitT=performance.now();show.y0=null;};show.unexit=()=>{show.exitT=null;show.y0=null;if(show.car)show.car.rotation.z=0;};
 show.mount=(el,model,color,o)=>{if(!show.v)show.init();if(show.v.canvas.parentNode!==el)el.prepend(show.v.canvas);show.setCar(model,color,o);show.host=el;show.mode=o&&o.mode||'hero';};
@@ -1114,5 +1138,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   {const cx=look.x*.6+cam.position.x*.4,cz=look.z*.6+cam.position.z*.4,nr=cine.lamps.map(l=>({l,d:Math.hypot(l.x-cx,l.z-cz)})).sort((a,b)=>a.d-b.d);cine.lights.forEach((p,i)=>{const n=nr[i];if(n){p.position.copy(n.l);p.visible=true;}else p.visible=false;});}
   v.render();};
 
+onGLB=()=>{if(show.car&&show.lastCar)show.setCar(...show.lastCar);if(show.lastLine)show.lineup(...show.lastLine);};
+loadGLB();
 window.G3={ok:true,race,drive,show,cine,makeCar};
 })();
