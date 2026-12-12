@@ -5,17 +5,19 @@ Pour les illustrations, nomme chaque fichier avec l'**identifiant** de la carte 
 « Maîtrise les virages » veut dire que la carte permet de passer une case de virage sans tête-à-queue. ⚡ est la chauffe du moteur.
 
 ## Deck de départ
+La Carrée commence sans Nitro : 4 Accélérer, 2 Virage, 1 Déboîter, 1 Lever le pied.
+
 | id | Nom | ⚡ | Effet | Idée d'illustration |
 |---|---|---|---|---|
 | accel | Accélérer | 2 | Avance de 3 cases. | Pied au plancher, compte-tours qui grimpe, voiture qui s'arrache |
 | virage | Virage | 1 | Avance de 2. Maîtrise les virages. | Voiture inclinée dans une épingle, traces de pneus |
 | deboite | Déboîter | 1 | Passe sur la voie la plus libre, puis avance de 2. | Écart brusque entre deux voitures |
-| nitro | Nitro | 4 | Avance de 5 cases. | Flammes bleues à l'échappement, décor étiré |
 | refroidir | Lever le pied | 0 | Avance de 1. Moteur −3. | Pied qui se lève, vapeur qui sort du capot |
 
 ## Communes
 | id | Nom | ⚡ | Effet | Idée d'illustration |
 |---|---|---|---|---|
+| nitro | Nitro | 4 | Avance de 5 cases. | Flammes bleues à l'échappement, décor étiré |
 | rapport | Rapport long | 3 | Avance de 4 cases. | Main sur le levier de vitesse, passage de rapport |
 | corde | Corde | 1 | Avance de 2. Maîtrise les virages. Si tu passes un virage : +1 case. | Roue qui frôle le vibreur à la corde |
 | drift | Drift | 3 | Avance de 3. Maîtrise les virages. Si tu passes un virage : moteur −2. | Voiture en glisse, gros nuage de fumée |
