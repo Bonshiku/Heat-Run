@@ -22,14 +22,30 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #board{position:relative;min-height:200px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .panel canvas{position:static;inset:auto}
-#bottom{padding:10px 12px 14px;border-top:1px solid #ffffff14;background:#0b0c14}
-#info{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:12px}
-#energy{display:flex;gap:6px;align-items:center;font-weight:700}
-.gauge{display:flex;gap:3px}.gauge i{width:14px;height:22px;border-radius:3px;background:#ffffff1a}.gauge i.on{background:#2ee6ff}.gauge i.warm{background:#ffb347}.gauge i.hot{background:#ff4d4d;box-shadow:0 0 10px #ff4d4d99}
-#energy .note{font-weight:500}
-#piles{font-size:13px;color:var(--mute)}
-#endTurn{margin-left:auto}
-#cards{display:flex;gap:12px;overflow-x:auto;padding:10px 4px 4px 10px;scroll-snap-type:x mandatory}
+#bottom{--pc:#2ee6ff;position:relative;padding:22px 14px 10px;background:radial-gradient(ellipse 60% 120% at 50% 110%,#221a3a,#120e1f 60%,#0b0814);display:grid;grid-template-columns:200px minmax(0,1fr) 190px;grid-template-rows:auto auto 1fr;grid-template-areas:"eng cards gear" "up cards down" "mute cards piles";gap:8px 14px;overflow:visible}
+#bottom::before{content:'';position:absolute;inset:0;background:radial-gradient(#ffffff10 1px,transparent 1.4px) 0 0/7px 7px;pointer-events:none}
+#bottom .dashbg{position:absolute;left:0;right:0;top:-30px;width:100%;height:60px;pointer-events:none}
+#bottom .wheel{position:absolute;left:50%;bottom:0;width:min(1000px,72vw);aspect-ratio:1;transform:translate(-50%,67%);pointer-events:none;filter:drop-shadow(0 -6px 14px #000c)}
+#bottom .wheel svg{width:100%;height:100%;display:block}
+#info{display:contents}
+#lanes{display:contents}
+#energy{grid-area:eng;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;text-align:center}
+#energy .tacho{width:132px;height:112px;display:block;filter:drop-shadow(0 4px 8px #000a)}
+#energy .note{font-weight:500;font-size:12px;color:#c3c7e0;line-height:1.2}
+#piles{grid-area:piles;position:relative;z-index:1;align-self:end;justify-self:end;font-size:12px;color:#c3c7e0;background:#0b0614;border:2px solid #2c2542;border-top:3px solid var(--pc);border-radius:6px 6px 10px 10px;padding:6px 10px;text-align:center}
+#piles::before{content:'BOÎTE À GANTS';display:block;font:10px/1 Impact,'Arial Black',sans-serif;letter-spacing:.14em;color:var(--pc);margin-bottom:3px}
+#mute{grid-area:mute;position:relative;z-index:1;align-self:end;justify-self:start}
+#bottom .lb{position:relative;z-index:1;min-height:40px;padding:8px 16px 8px 14px;font-size:14px;font-weight:800;background:linear-gradient(#2c2542,#1b1030);color:#f4ecdd;border:3px solid #0b0614;border-radius:22px 8px 8px 22px;box-shadow:0 3px 0 #0b0614,inset 0 1px 0 #ffffff22}
+#bottom .lb[data-d="-1"]{grid-area:up;justify-self:end;transform:rotate(-6deg)}
+#bottom .lb[data-d="1"]{grid-area:down;justify-self:start;transform:rotate(6deg);border-radius:8px 22px 22px 8px}
+#bottom .lb:not([disabled]){border-color:var(--pc);box-shadow:0 3px 0 #0b0614,0 0 12px color-mix(in srgb,var(--pc) 45%,transparent)}#bottom .lb:not([disabled]):hover{color:#fff;filter:brightness(1.25)}
+#bottom .lb[disabled]{opacity:.4}
+#endTurn{grid-area:gear;position:relative;z-index:1;justify-self:center;width:112px;height:112px;border-radius:50%;padding:10px;background:radial-gradient(circle at 35% 30%,#ff7ab8,#ff2e88 45%,#9a0f4e);border:5px solid #0b0614;box-shadow:0 6px 0 #0b0614,0 0 18px #ff2e8866;color:#fff;font:700 14px/1.1 inherit;text-shadow:0 2px 0 #0b0614}
+#endTurn::after{content:'';position:absolute;left:50%;top:100%;width:18px;height:34px;transform:translateX(-50%);background:linear-gradient(90deg,#3a3550,#8a86a0,#3a3550);border:3px solid #0b0614;border-top:0;z-index:-1}
+#endTurn[disabled]{filter:grayscale(.7) brightness(.6)}
+#cards{grid-area:cards;position:relative;z-index:2;display:flex;justify-content:center;align-items:flex-end;padding:8px 10px 0;overflow-x:auto;overflow-y:visible;min-height:240px}
+#cards .card{margin:0 -10px;transform-origin:50% 120%;transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 4deg)) translateY(calc(var(--o) * 1px))}
+#cards .card:hover:not([disabled]),#cards .card:focus-visible{transform:translateY(-26px) scale(1.06);z-index:5}
 /* cartes : cadre BD néon encré (même dessin que cartes_base/cadre.py, adapté à la lecture en jeu) */
 .card{flex:none;align-self:flex-start;scroll-snap-align:start;width:150px;aspect-ratio:2/3;padding:0;border:0;background:none;color:#0b0614;font:inherit;text-align:center;cursor:pointer;position:relative;transition:transform .12s,filter .12s;filter:drop-shadow(0 6px 10px #000a)}
 .card .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -380,7 +396,8 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 .fgo{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:12px 26px;border-radius:14px;background:#07080dd9;border:2px solid var(--fc);box-shadow:0 0 30px color-mix(in srgb,var(--fc) 45%,transparent);animation:fgo .5s cubic-bezier(.2,1.5,.3,1)}
 .fgo span{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#c9cde6}.fgo b{font-size:28px;font-style:italic;color:var(--fc)}
 @keyframes fgo{from{opacity:0;transform:scale(1.6)}}
-@media(max-width:600px){.card{width:128px;min-height:150px}#hud{gap:2px 12px;font-size:11px;padding-top:6px;padding-bottom:6px}#hud b{font-size:15px}.bar{width:70px}#hud>div:first-child{flex-basis:100%}#info{gap:6px}#energy .note{display:none}#piles{display:none}#mute{display:none}}
+@media(max-width:700px){#bottom{grid-template-columns:1fr 1fr;grid-template-areas:"eng gear" "up down" "cards cards" "mute piles"}#bottom .wheel{display:none}#cards{justify-content:flex-start}#cards .card{margin:0 2px;transform:none}#energy .tacho{width:100px;height:86px}#endTurn{width:88px;height:88px;font-size:12px}}
+@media(max-width:600px){.card{width:128px}#hud{gap:2px 12px;font-size:11px;padding-top:6px;padding-bottom:6px}#hud b{font-size:15px}.bar{width:70px}#hud>div:first-child{flex-basis:100%}#info{gap:6px}#energy .note{display:none}#piles{display:none}#mute{display:none}}
 @media(prefers-reduced-motion:reduce){.card,.card:hover{transition:none;transform:none}}
 #tuto{position:fixed;inset:0;z-index:60;display:none}#tuto.on{display:block}
 #tuto .hole{position:absolute;border-radius:14px;border:2px solid #ff2e88;box-shadow:0 0 0 9999px #05060bcc,0 0 26px #ff2e88aa;transition:all .35s cubic-bezier(.3,.8,.3,1);pointer-events:none}
@@ -421,6 +438,8 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
   <div id="board"><canvas id="gl"></canvas><canvas id="cv"></canvas><div id="toast"></div><div id="rIntro"></div></div>
   <div id="tuto"><div class="hole"></div><div class="tb"></div></div>
   <div id="bottom">
+    <svg class="dashbg" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0,60 L0,26 Q250,2 500,2 Q750,2 1000,26 L1000,60 Z" fill="#141022"/><path d="M0,26 Q250,2 500,2 Q750,2 1000,26" fill="none" stroke="#0b0614" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="M0,26 Q250,2 500,2 Q750,2 1000,26" fill="none" stroke="var(--pc)" stroke-width="2.5" vector-effect="non-scaling-stroke" opacity=".9"/></svg>
+    <div class="wheel" aria-hidden="true"><svg viewBox="-260 -260 520 520"><circle r="236" fill="none" stroke="#0b0614" stroke-width="58"/><circle r="236" fill="none" stroke="#1d1830" stroke-width="44"/><circle r="236" fill="none" stroke="#2c2542" stroke-width="10" stroke-dasharray="6 22"/><circle r="258" fill="none" stroke="var(--pc)" stroke-width="3" opacity=".7"/><circle r="214" fill="none" stroke="var(--pc)" stroke-width="2" opacity=".45"/><path d="M-214,10 L-70,-10 L-60,40 L-200,70 Z M214,10 L70,-10 L60,40 L200,70 Z M-34,60 L34,60 L26,214 L-26,214 Z" fill="#1d1830" stroke="#0b0614" stroke-width="10" stroke-linejoin="round"/><circle r="78" fill="#1d1830" stroke="#0b0614" stroke-width="12"/><circle r="58" fill="#0b0614"/><text y="18" text-anchor="middle" font-family="Bangers,Impact,sans-serif" font-size="50" fill="var(--pc)">HR</text><rect x="-14" y="-262" width="28" height="52" rx="6" fill="var(--pc)" stroke="#0b0614" stroke-width="6"/></svg></div>
     <div id="info"><div id="energy"></div><div id="lanes" class="row" style="gap:8px"></div><div id="piles"></div><button class="btn alt" id="mute" style="min-height:36px;padding:6px 12px"></button><button class="btn" id="endTurn">Fin du tour (E)</button></div>
     <div id="cards"></div>
   </div>
@@ -1073,7 +1092,8 @@ function render(){
   <div>Carrosserie ${run.hp}/${run.max}<div class="bar"><i style="width:${f*100}%;background:${hpc}"></i></div></div>
   <div title="Chaque étoile : +5 % de tête-à-queue, +15 % de réputation">Recherche${R.heat?` · rép. ×${(1+R.heat*.15).toFixed(2).replace(/0$/,'')}`:''}<b>${stars(R.heat)}</b></div>
   <div>Case<b>${me.p} / ${R.T.len}</b></div><div>Cash<b>${run.cash} $</b></div><div>Réputation<b>${run.rep} <small style="font-size:11px;color:#ffe14d">${REPT[repTier()].n}</small></b></div>`;
-  $('energy').innerHTML=`Moteur ${R.eng}/${ENGMAX}<span class="gauge">${Array.from({length:ENGMAX},(_,i)=>`<i class="${i<R.eng?(i>=7?'hot':i>=4?'warm':'on'):''}"></i>`).join('')}</span><span class="note">refroidit de ${coolOf()} en fin de tour</span>${R.aspi?'<span class="note" style="color:#2ee6ff;font-weight:700">Aspiration : +1 au prochain déplacement</span>':''}`;
+  $('bottom').style.setProperty('--pc',run.paint);
+  $('energy').innerHTML=`${tachoDash(R.eng)}<span>Moteur ${R.eng}/${ENGMAX}</span><span class="note">refroidit de ${coolOf()} en fin de tour</span>${R.aspi?'<span class="note" style="color:#2ee6ff;font-weight:700">Aspiration : +1 au prochain déplacement</span>':''}`;
   const cost=R.free>0?0:1,lb=(d,lab)=>{const w=laneWhy(d),boom=!w&&R.eng+cost>ENGMAX;return `<button class="btn alt lb" data-d="${d}" ${w?'disabled':''} title="${esc(w||'')}">${lab} · ${cost}°${boom?' ⚠':''}</button>`;};
   $('lanes').innerHTML=lb(-1,'↑ Voie')+lb(1,'↓ Voie');
   $('piles').textContent=`Pioche ${R.pile.length} · Défausse ${R.disc.length}`;
@@ -1082,7 +1102,7 @@ function render(){
     const risk=pv&&pv.crossed?(c.exit?'<span class="ok">Virage : aucun risque</span>':pv.pct?`<span class="risk" style="color:${pv.pct<30?'#ffe14d':pv.pct<55?'#ffb347':'#ff4d6d'}">Tête-à-queue ${pv.pct} %</span><span class="why">Virage MAX ${pv.worst} pris à ${pv.speed}</span>`:`<span class="ok">Virage MAX ${pv.worst} : ça passe</span>`):'';
     const blk=pv&&pv.blk?`<span class="why" style="color:#ffb347">Bloqué après +${pv.gain} : ${esc(blkName(pv.blk))}</span>`:'';
     const F=cardFace(id,{big:(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big,st:`${blk}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}`});
-    return `<button class="card" style="--rc:${F.col}" data-k="${k}" ${w?'disabled':''} aria-label="${esc(c.n)} : ${esc(c.tx)}">${F.html}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
+    const nH=R.hand.length,dc=k-(nH-1)/2;return `<button class="card" style="--rc:${F.col};--i:${k};--n:${nH};--o:${(dc*dc*4).toFixed(1)}" data-k="${k}" ${w?'disabled':''} aria-label="${esc(c.n)} : ${esc(c.tx)}">${F.html}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
 }
 $('lanes').addEventListener('click',e=>{const b=e.target.closest('.lb');if(b&&!b.disabled)changeLane(+b.dataset.d);});
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('heatrun-mute',muted?'1':'0');}catch(e){}$('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';if(muted)voStop();};
@@ -1228,6 +1248,12 @@ function finishRace(){
   post={mode:'race',kind:def.kind,place,N,cash,rep:rp,line,won,picked:false,rew:won?rewardCards():[]};
   openPost();
 }
+function tachoDash(e){const r=56,cx=66,cy=62,ang=v=>(150+240*v/ENGMAX)*Math.PI/180,pt=(v,rr)=>[(cx+rr*Math.cos(ang(v))).toFixed(1),(cy+rr*Math.sin(ang(v))).toFixed(1)];
+  let o=`<svg class="tacho" viewBox="0 0 132 112"><circle cx="${cx}" cy="${cy}" r="${r+5}" fill="#0b0614"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#1b1030" stroke="var(--pc)" stroke-width="3"/>`;
+  const a0=pt(8,r-7),a1=pt(ENGMAX,r-7);o+=`<path d="M${a0[0]},${a0[1]} A${r-7},${r-7} 0 0 1 ${a1[0]},${a1[1]}" fill="none" stroke="#ff3b5c" stroke-width="7" opacity="${e>=8?1:.55}"/>`;
+  for(let v=0;v<=ENGMAX;v++){const p0=pt(v,r-3),p1=pt(v,r-(v%2?10:15));o+=`<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="${v>=8?'#ff3b5c':'#f4ecdd'}" stroke-width="2.5" stroke-linecap="round"/>`;if(v%2===0){const q=pt(v,r-24);o+=`<text x="${q[0]}" y="${+q[1]+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#c3c7e0">${v}</text>`;}}
+  const n=pt(Math.min(e,ENGMAX),r-12),hot=e>=8;o+=`<line x1="${cx}" y1="${cy}" x2="${n[0]}" y2="${n[1]}" stroke="${hot?'#ff3b5c':'#ffb347'}" stroke-width="4" stroke-linecap="round"${hot?' style="filter:drop-shadow(0 0 4px #ff3b5c)"':''}/><circle cx="${cx}" cy="${cy}" r="7" fill="#0b0614" stroke="#ffb347" stroke-width="2"/>`;
+  return o+`<text x="${cx}" y="${cy+34}" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="22" fill="${hot?'#ff3b5c':'#f4ecdd'}" stroke="#0b0614" stroke-width="4" paint-order="stroke">${e}°</text></svg>`;}
 const cardHTML=(id,attr)=>{const c=CARDS[id],F=cardFace(id);return `<button class="card" style="--rc:${F.col}" ${attr} aria-label="${esc(c.n)} : ${esc(c.tx)}">${F.html}</button>`;};
 function openPost(){['intro','map','end'].forEach(id=>$(id).classList.remove('on'));repCheck();renderPost();$('post').classList.add('on');$('post').scrollTop=0;}
 
