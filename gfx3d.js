@@ -1127,7 +1127,7 @@ show.init=()=>{const c=document.createElement('canvas');c.className='g3show';con
   const key=new T.SpotLight(0xffd2a0,2.4,30,.6,.7,1.2);key.position.set(3,7,5);S.add(key);S.add(key.target);show.key3=key;ground.rotation.x=-Math.PI/2;stage.add(ground);
   const lp=makeLamp();lp.position.set(-3.6,0,-2.6);lp.rotation.y=Math.PI*.3;stage.add(lp);show.lamp=new T.Vector3(-2.9,5.2,-1.3);
   seed=31;for(let i=0;i<16;i++){const w=rr(6,12),h=rr(10,34),b=makeBuilding(w,h,8,i%3!==0);b.position.set(i*9-70,0,-rr(26,40));stage.add(b);}
-  buildCity(S);show.shop=buildShop(S);show.lot=buildLot(S);show.amb=S.children.filter(o=>o.isHemisphereLight||o.isDirectionalLight).map(o=>({o,i:o.intensity}));
+  buildCity(S);buildVista(S);show.shop=buildShop(S);show.lot=buildLot(S);show.amb=S.children.filter(o=>o.isHemisphereLight||o.isDirectionalLight).map(o=>({o,i:o.intensity}));
   show.rain=makeRain(900,30,14,24);S.add(show.rain);
   show.turn=new T.Group();S.add(show.turn);
   show.spark=new T.Group();for(let i=0;i<26;i++){const sp=glowSprite(i%3?0xffc35a:0x7cf9ff,.35+.2*(i%4),1);show.spark.add(sp);}show.spark.visible=false;S.add(show.spark);
@@ -1136,6 +1136,54 @@ show.init=()=>{const c=document.createElement('canvas');c.className='g3show';con
   show.last=performance.now();
 };
 
+
+/* ---------- ÉCRAN TITRE : la ville vue de très loin, depuis une voie rapide où passent des courses ---------- */
+const VLANES=[.6,-3.4],VCOL=['#2ee6ff','#ff2e88','#ffb347','#b388ff','#7cff6b','#ff6a2e','#ffe14d','#e8e8ff'],VMOD=['carree','muscle','coupe','pickup','super','nitro','ghost','std'];
+function buildVista(S){const g=show.vista=new T.Group();g.visible=false;S.add(g);seed=413;
+  const sky=new T.Mesh(new T.SphereGeometry(480,24,12),new T.MeshBasicMaterial({map:skyTex(),side:T.BackSide,fog:false,depthWrite:false}));sky.position.set(0,-150,10);g.add(sky);
+  g.add(new T.AmbientLight(0x6a6f9a,.6));const fill=new T.DirectionalLight(0xffb27a,.6);fill.position.set(-30,14,30);g.add(fill);
+  // lueur de la ville sur l'horizon
+  const halo=glowSprite(0xff7a5a,420,.4);halo.material.fog=false;halo.position.set(20,-6,-380);g.add(halo);
+  const halo2=glowSprite(0xff2e88,200,.22);halo2.material.fog=false;halo2.position.set(-80,0,-370);g.add(halo2);
+  // la ville, en contrebas, très loin : tapis de lumières puis les tours
+  const base=-20;const vg=new T.Mesh(new T.PlaneGeometry(900,400),new T.MeshLambertMaterial({color:0x0b0a12}));vg.rotation.x=-Math.PI/2;vg.position.set(0,base,-260);g.add(vg);
+  for(let i=0;i<700;i++){const z=-rr(150,320),c=rnd()<.75?0xffb35a:rnd()<.5?0x9fe9df:0xff5ab0,s=glowSprite(c,rr(1,2.4)*(1+(-z)/200),rr(.45,.95));s.position.set(rr(-420,420),base+.5,z);g.add(s);}
+  for(let i=0;i<80;i++){const cx=Math.abs(rr(-1,1))**1.3*(rnd()<.5?-1:1)*260,far=-rr(300,345),h=rr(9,24)*(1.5-Math.abs(cx)/260),w=rr(7,15),b=makeBuilding(w,h,rr(10,16),rnd()<.5);b.position.set(cx,base,far);g.add(b);}
+  for(let i=0;i<6;i++){const h=rr(36,50),w=rr(8,12),b=makeBuilding(w,h,12,false);b.position.set(rr(-110,110),base,-rr(310,330));g.add(b);const r=glowSprite(0xff2020,6,.9);r.position.set(b.position.x,base+h+2,b.position.z);g.add(r);g.userData.blink=(g.userData.blink||[]).concat(r);}
+  // la voie rapide en viaduc
+  const road=new T.Mesh(new T.PlaneGeometry(700,9.4),new T.MeshPhongMaterial({color:0x1d1e24,shininess:110,specular:0x5a5a66}));road.rotation.x=-Math.PI/2;road.position.set(0,.005,-1.4);g.add(road);
+  const sh=new T.Mesh(new T.PlaneGeometry(700,30),new T.MeshPhongMaterial({color:0x15161b,shininess:40,specular:0x222228}));sh.rotation.x=-Math.PI/2;sh.position.set(0,-.01,18);g.add(sh);
+  for(let x=-350;x<350;x+=7)g.add(box(3,.02,.14,mDash(),x,.02,-1.4));
+  for(const z of[3.1,-5.9])g.add(box(700,.02,.14,M('vedge',()=>new T.MeshBasicMaterial({color:0xe0b040})),0,.02,z));
+  const rail=new T.MeshPhongMaterial({color:0x8a8f9c,shininess:80,specular:0x666666});g.add(box(700,.22,.08,rail,0,.62,-6.6));for(let x=-350;x<350;x+=4)g.add(box(.1,.6,.1,rail,x,.3,-6.6));
+  g.add(box(700,.12,4,new T.MeshLambertMaterial({color:0x101018}),0,-.06,-8.6));
+  for(let x=-336;x<340;x+=16){const lp=makeLamp();lp.position.set(x+4,0,-6.9);g.add(lp);}
+  // les pilotes : des groupes de 2 à 4 qui passent en trombe, parfois suivis par la police
+  g.userData.cars=[];g.userData.next=0;g.userData.n=0;
+  return g;}
+function vistaCar(model,color,o){const m=makeCar(model,color,o||{}),L=m.userData.L||4,W=m.userData.W||1.9;
+  for(const z of[-1,1]){const h=glowSprite(0xfff4dc,.9,.9);h.position.set(L/2+.1,.6,z*W*.34);m.add(h);const t=glowSprite(0xff2030,.8,.9);t.position.set(-L/2-.05,.62,z*W*.36);m.add(t);}
+  const tr=glowSprite(0xff2040,1,.45);tr.scale.set(14,.32,1);tr.position.set(-L/2-7,.6,0);m.add(tr);m.userData.trail=tr;
+  const beam=glowSprite(0xfff1d0,1,.25);beam.scale.set(16,.6,1);beam.position.set(L/2+8,.45,0);m.add(beam);
+  return m;}
+function vistaSpawn(){const ud=show.vista.userData,n=2+Math.floor(rnd()*3),v0=rr(26,34),cop=ud.n%3===2;ud.n++;let x=ud.n?-140:-60;
+  for(let k=0;k<n+(cop?1:0);k++){const isCop=cop&&k===n,mi=Math.floor(rnd()*VMOD.length);
+    const m=isCop?vistaCar('std','#1a1c2a',{cop:1}):vistaCar(VMOD[mi],VCOL[Math.floor(rnd()*VCOL.length)]);
+    if(isCop){m.userData.siren=[glowSprite(0xff2030,2.2,0),glowSprite(0x2050ff,2.2,0)];m.userData.siren.forEach((s,i)=>{s.position.set(0,1.75,(i?1:-1)*.4);m.add(s);});}
+    const lane=Math.floor(rnd()*2);show.vista.add(m);ud.cars.push({m,x,lane,z:VLANES[lane],v:v0+rr(-3,4)+(isCop?3:0),ph:rnd()*6,cop:isCop});x-=rr(6,14);}
+  ud.next=rr(2.6,4.2);}
+function vistaFrame(now,dt,v){const ud=show.vista.userData;ud.next-=dt;if(ud.next<=0)vistaSpawn();
+  for(let i=ud.cars.length-1;i>=0;i--){const c=ud.cars[i];c.ph+=dt;
+    // ça se bat : changements de voie et petites variations de vitesse
+    if(rnd()<dt*.35){c.lane=1-c.lane;}const tz=VLANES[c.lane],dz=tz-c.z;c.z+=dz*Math.min(1,dt*2.2);
+    const vx=c.v+Math.sin(c.ph*1.7)*3;c.x+=vx*dt;c.m.position.set(c.x,0,c.z);c.m.rotation.y=-dz*.06;c.m.rotation.x=-dz*.015;
+    for(const w of c.m.userData.wheels||[])w.userData.sp.rotation.y-=vx*dt*.5;
+    if(c.m.userData.siren){const f=Math.sin(now/70)>0;c.m.userData.siren[0].material.opacity=f?1:.1;c.m.userData.siren[1].material.opacity=f?.1:1;}
+    if(c.x>170){show.vista.remove(c.m);ud.cars.splice(i,1);}}
+  (ud.blink||[]).forEach((r,i)=>r.material.opacity=Math.sin(now/600+i*1.3)>.3?.95:.15);
+  // caméra au ras du bas-côté, qui suit à peine les voitures
+  let px=0,cnt=0;for(const c of ud.cars)if(Math.abs(c.x)<40){px+=c.x;cnt++;}ud.cx=(ud.cx||0)+((cnt?px/cnt*.04:0)-(ud.cx||0))*Math.min(1,dt*2);
+  const sw=Math.sin(now/3100),nar=v.w/v.h<1.1;v.cam.position.set(ud.cx+sw*.3,2.4+Math.sin(now/2300)*.05,nar?18:11.5);v.cam.lookAt(ud.cx*.5,.4,-60);}
 /* ---------- LE GARAGE : une planque en parking souterrain, toutes les voitures alignées ---------- */
 const LSP=3.9;
 function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.userData={tubes:[],lamps:[],cars:[],key:'',motes:[]};
@@ -1172,6 +1220,10 @@ show.enter=()=>{show.enterT=performance.now();show.exitT=null;show.y0=null;show.
 show.mount=(el,model,color,o)=>{if(!show.v)show.init();if(show.v.canvas.parentNode!==el)el.prepend(show.v.canvas);show.setCar(model,color,o);show.host=el;show.mode=o&&o.mode||'hero';};
 show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offsetParent)return;if(!v.size())return;
   const dt=Math.min(.05,(now-show.last)/1000);show.last=now;
+  if(show.mode==='vista'){show.vista.visible=true;show.stage.visible=show.city.visible=show.rain.visible=show.shop.visible=show.lot.visible=show.turn.visible=false;show.spark.visible=show.ring.visible=false;
+    show.amb.forEach(a=>a.o.intensity=a.i*.4);show.lights.forEach(l=>l.intensity=0);show.key3.intensity=0;show.rim.intensity=0;
+    vistaFrame(now,dt,v);v.scene.fog.color.set(0x2a1e36);v.scene.fog.density=.0026;v.render();return;}
+  show.vista.visible=false;show.key3.intensity=2.4;show.rim.intensity=1.2;
   const pick=show.mode==='pick',hero=!pick&&show.mode!=='boss'&&show.mode!=='garage'&&show.mode!=='event';show.stage.visible=!hero&&!pick;show.city.visible=hero;show.rain.visible=!hero&&!pick;show.shop.visible=false;show.lot.visible=pick;if(!pick)show.amb.forEach(a=>a.o.intensity=a.i);show.turn.visible=!pick||!show.lot.userData.cars.length;show.lights.forEach(l=>{l.color.set(pick?0xd6e4ff:0xffa24a);l.intensity=pick?1.05:1.7;l.distance=pick?9.5:26;});if(!hero){show.turn.position.set(0,0,0);show.key3.position.set(3,7,5);show.key3.target.position.set(0,0,0);show.key3.intensity=2.4;}
   stepRain(show.rain,dt);const sw=Math.sin(now/2600),sw2=Math.sin(now/3700);
   // voiture fixe, de trois-quarts face ; la caméra respire à peine
@@ -1214,9 +1266,9 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
 show.thumb=(model,color,o)=>{if(!show.v)show.init();const v=show.v,c=v.canvas,old=c.parentNode,st=c.getAttribute('style');
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:240px;height:150px';document.body.appendChild(host);host.appendChild(c);
   c.style.cssText='width:240px;height:150px;display:block';
-  const pk=show.key,pcar=show.car,lotV=show.lot.visible,turnV=show.turn.visible,ambI=show.amb.map(q=>q.o.intensity);show.lot.visible=false;show.turn.visible=true;show.amb.forEach(q=>q.o.intensity=q.i);show.setCar(model,color,o);show.stage.visible=true;show.city.visible=false;show.rain.visible=true;show.turn.position.set(0,0,0);show.key3.position.set(3,7,5);show.key3.target.position.set(0,0,0);show.key3.intensity=2.4;v.scene.fog.color.set(BG);v.scene.fog.density=.03;show.turn.rotation.y=-.6;v.size();v.cam.position.set(3.7,1.8,3.6);v.cam.lookAt(0,.55,0);placeLights(show.lights,[show.lamp],0,0);
+  const visV=show.vista.visible;show.vista.visible=false;const pk=show.key,pcar=show.car,lotV=show.lot.visible,turnV=show.turn.visible,ambI=show.amb.map(q=>q.o.intensity);show.lot.visible=false;show.turn.visible=true;show.amb.forEach(q=>q.o.intensity=q.i);show.setCar(model,color,o);show.stage.visible=true;show.city.visible=false;show.rain.visible=true;show.turn.position.set(0,0,0);show.key3.position.set(3,7,5);show.key3.target.position.set(0,0,0);show.key3.intensity=2.4;v.scene.fog.color.set(BG);v.scene.fog.density=.03;show.turn.rotation.y=-.6;v.size();v.cam.position.set(3.7,1.8,3.6);v.cam.lookAt(0,.55,0);placeLights(show.lights,[show.lamp],0,0);
   v.r.render(v.scene,v.cam);let url='';try{url=c.toDataURL('image/jpeg',.85);}catch(e){}
-  show.lot.visible=lotV;show.turn.visible=turnV;show.amb.forEach((q,i)=>q.o.intensity=ambI[i]);
+  show.lot.visible=lotV;show.turn.visible=turnV;show.vista.visible=visV;show.amb.forEach((q,i)=>q.o.intensity=ambI[i]);
   if(old)old.prepend(c);host.remove();if(st)c.setAttribute('style',st);else c.removeAttribute('style');v.w=0;
   if(pcar&&pcar!==show.car){show.turn.remove(show.car);show.turn.add(pcar);show.car=pcar;show.key=pk;}else if(!pcar)show.key='';
   return url;};

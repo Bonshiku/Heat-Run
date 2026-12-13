@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heat Run — prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 /* VOICE: nuit street, nerveux, jeu de cartes au tour par tour
    IDEA: une table de jeu posée sur une rue de nuit : la route est un plateau de cases
@@ -308,7 +308,7 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 .mkick{margin:0 0 -26px;font-size:12px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#ffcf7a;text-shadow:0 2px 8px #000;animation:miIn .6s .15s cubic-bezier(.2,.8,.2,1) backwards}.mkick b{color:#ff2e88}
 #intro.cinebg .mmenu .logo.sm{animation:logoIn 1s cubic-bezier(.2,.8,.2,1) backwards,neon 5s 1.2s ease-in-out infinite}
 #intro.cinebg .mnav .mi{animation:miIn .55s cubic-bezier(.2,.8,.2,1) backwards}
-#intro.cinebg .mnav .mi:nth-child(1){animation-delay:.35s}#intro.cinebg .mnav .mi:nth-child(2){animation-delay:.47s}#intro.cinebg .mnav .mi:nth-child(3){animation-delay:.59s}#intro.cinebg .mnav .mi:nth-child(4){animation-delay:.71s}
+#intro.cinebg .mnav .mi:nth-child(1){animation-delay:.35s}#intro.cinebg .mnav .mi:nth-child(2){animation-delay:.47s}#intro.cinebg .mnav .mi:nth-child(3){animation-delay:.59s}#intro.cinebg .mnav .mi:nth-child(4){animation-delay:.71s}#intro.cinebg .mnav .mi:nth-child(5){animation-delay:.83s}
 .gdiag{white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#9aa0c3;background:#ffffff08;border:1px solid #ffffff14;border-radius:8px;padding:8px 10px;margin:6px 0 0;user-select:text}
 .mi.mreset span{font-size:clamp(15px,1.6vw,19px);color:#9aa0c3}.mi.mreset.on span{color:#fff}.mi.mreset.ask span{color:#ff4d6a}
 #intro.cinebg .mplate{animation:plateIn .7s .8s cubic-bezier(.2,.8,.2,1) both}
@@ -459,7 +459,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 #intro .kick{display:inline-block;padding:5px 14px 5px 12px;background:#0b0614;border-left:4px solid #2ee6ff;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);color:#f4ecdd;font-weight:700}
 #intro .blink{padding:8px 18px;background:#0b0614;border:2px solid var(--na);border-radius:6px;box-shadow:4px 4px 0 #ff2e88;font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:22px;letter-spacing:.14em;text-shadow:none}
 #intro .mmenu{padding:0 clamp(30px,5vw,76px) 0 clamp(20px,4vw,52px);background:linear-gradient(#0b0614d9,#0b0614c0),radial-gradient(circle at 10% 20%,#ff2e8833,transparent 45%),radial-gradient(circle at 90% 90%,#2ee6ff22,transparent 45%);clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);border-left:5px solid #2ee6ff;box-shadow:inset 0 0 0 1px #ffffff10}
-#intro .mkick{margin:0 0 4px;letter-spacing:.16em;line-height:1.5}
+#intro .mkick:empty{display:none}#intro .mkick{margin:0 0 4px;letter-spacing:.16em;line-height:1.5}
 #intro .mnav{margin-top:10px}
 #intro .mi{padding:8px 22px 8px 20px;color:#8b90b0;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 #intro .mi span{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;letter-spacing:.08em}
@@ -469,6 +469,58 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 #intro .mi.mreset span{font-family:inherit;font-weight:700;letter-spacing:.05em}
 #intro .mplate{border-radius:0;padding:12px 18px 12px 26px;background:linear-gradient(#0b0614e6,#0b0614cc);border:0;border-right:5px solid var(--na);clip-path:polygon(16px 0,100% 0,100% 100%,0 100%);box-shadow:none}
 #intro .mplate .nm{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;letter-spacing:.04em;text-shadow:3px 3px 0 #0b0614}
+
+/* ---------- menu principal : la Liste noire punaisée au mur ---------- */
+.mwall{position:absolute;inset:0 0 46px 0;overflow:hidden;background:
+ radial-gradient(ellipse 42% 62% at 66% 44%,#ffd9a026,#ffd9a000 72%),
+ radial-gradient(circle at 2% 4%,#ff2e8838,#ff2e8800 42%),
+ radial-gradient(circle at 100% 100%,#2ee6ff26,#2ee6ff00 46%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cpath d='M0 1.5H240M0 61.5H240M120 0V60M0 60V120M240 60V120' stroke='%23070510' stroke-width='3' fill='none'/%3E%3C/svg%3E"),
+ linear-gradient(#1c1727,#0f0b16);animation:fadeIn .5s both}
+.mwall::after{content:'';position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#intro.picking .mwall{opacity:0;pointer-events:none;transition:opacity .35s}
+.sheet{position:absolute;top:clamp(18px,8vh,80px);right:clamp(18px,4vw,64px);width:min(760px,calc(100vw - 560px));box-sizing:border-box;padding:22px 24px 20px;color:#1d1820;
+ background:radial-gradient(circle at 82% 88%,#c9b48a55,#0000 22%),radial-gradient(circle at 12% 30%,#d8c9a840,#0000 30%),linear-gradient(170deg,#f1eadb,#e2d8c3);
+ box-shadow:0 18px 40px #000c,0 2px 0 #fff8 inset;transform:rotate(-1.2deg);animation:sheetIn .6s .1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sheetIn{from{opacity:0;transform:translateY(-24px) rotate(-4deg)}}
+.sheet::before,.sheet::after{content:'';position:absolute;top:-12px;width:96px;height:28px;background:#efe6c8b8;box-shadow:0 1px 3px #0004}
+.sheet::before{left:30px;transform:rotate(-7deg)}.sheet::after{right:30px;transform:rotate(6deg)}
+.sheet .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:3px double #1d182066;padding-bottom:8px;margin-bottom:14px}
+.sheet h2{margin:0;font:400 clamp(30px,3.2vw,44px)/1 "Special Elite",Courier,monospace;letter-spacing:.06em;text-transform:uppercase}
+.sheet .sub{margin:4px 0 0;font:400 13px/1.3 "Special Elite",Courier,monospace;color:#4a4250}
+.sheet .cnt{font:400 clamp(20px,2.2vw,28px)/1 "Permanent Marker",cursive;color:#d5142e;transform:rotate(-4deg);white-space:nowrap}
+.sheet .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 14px}
+.pol{all:unset;box-sizing:border-box;position:relative;display:block;padding:6px 6px 0;background:#fbf9f4;box-shadow:0 4px 10px #0005;transform:rotate(var(--r));transition:transform .18s,box-shadow .18s;cursor:default}
+.pol::before{content:'';position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7a8a,#c8102e 60%,#6d0715);box-shadow:1px 2px 2px #0006;z-index:2}
+.pol .ph{display:block;position:relative;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--c) 45%,#0000),#0000 70%),linear-gradient(#232031,#0c0a12)}
+.pol .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.15)}
+.pol .ph .q{position:absolute;inset:0;display:grid;place-items:center;font:56px/1 Bangers,Impact,sans-serif;color:#ffffff26}
+.pol .rk{position:absolute;left:4px;top:3px;z-index:1;font:700 11px/1 "Chakra Petch",sans-serif;color:#fff;background:#0b0614cc;padding:2px 4px}
+.pol .nm{display:block;padding:5px 2px 6px;text-align:center;font:400 15px/1.05 "Permanent Marker",cursive;color:#1d1820;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pol .nk{display:block;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font:400 10px/1 "Special Elite",monospace;color:#6a6070}
+.pol svg.mk{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible;pointer-events:none;z-index:3}
+.pol svg.mk path{fill:none;stroke:#d5142e;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.pol.beat .ph{filter:grayscale(.85) brightness(.75)}
+.pol.beat .nm{text-decoration:line-through 3px #d5142e}
+.pol.cur svg.mk path{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1s .7s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pol.lock{background:#e9e4da}.pol.lock .nm{color:#8a8290}
+.pol.beat,.pol.cur{cursor:pointer}.pol.beat:hover,.pol.cur:hover,.pol.cur:focus-visible{transform:rotate(0) scale(1.08);box-shadow:0 10px 22px #0007;z-index:4}
+.pol .tg{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%) rotate(-3deg);font:400 14px/1 "Permanent Marker",cursive;color:#d5142e;white-space:nowrap;z-index:3}
+.sheet .ft{display:flex;justify-content:space-between;gap:10px;margin-top:30px;font:400 12px/1.3 "Special Elite",monospace;color:#4a4250}
+.mycar{position:absolute;right:clamp(30px,5vw,80px);bottom:clamp(14px,3vh,36px);display:flex;align-items:flex-end;gap:16px;animation:plateIn .7s .5s cubic-bezier(.2,.8,.2,1) both}
+.mycar .pol{width:190px;--r:3deg;cursor:pointer}.mycar .pol:hover{transform:rotate(0) scale(1.04)}
+.mycar .pol .nm{font-size:17px;white-space:normal}
+.mycar .men{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;text-align:center;background:#d5142e;color:#fff;font:400 15px/1.05 Bangers,Impact,sans-serif;letter-spacing:.04em;box-shadow:0 4px 10px #0007,inset 0 0 0 3px #fff3;transform:rotate(-10deg)}
+.mycar .men b{display:block;font-size:26px}
+.glist{display:grid;gap:10px;margin:14px 0}
+.gcar{display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:center;padding:10px 14px;background:#141624;border:1px solid #ffffff14;border-left:5px solid var(--c)}
+.gcar img{width:150px;height:90px;object-fit:contain}.gcar h3{margin:0 0 4px;font:400 24px/1 Bangers,Impact,sans-serif;letter-spacing:.04em;color:var(--c)}.gcar p{margin:0;font-size:13px;color:#c9cde6}
+.gcar .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9aa0c3}
+.gcar.lock{opacity:.55}.gcar.lock h3{color:#9aa0c3}.gcar.sel{background:#1c1830;box-shadow:inset 0 -3px 0 #ff2e88}
+.gsoon{color:#ffcf7a}
+@media (max-width:1100px){.sheet{width:min(620px,calc(100vw - 500px));padding:18px 16px}.sheet .grid{gap:14px 8px}.pol .nm{font-size:12px}.pol .nk{display:none}.mycar .pol{width:150px}}
+@media (max-width:900px){.mwall .sheet,.mwall .mycar{display:none}.gcar{grid-template-columns:90px 1fr}.gcar img{width:90px;height:56px}.gcar .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -485,11 +537,13 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 
 <section class="panel on menu" id="intro">
   <div class="g3host" id="heroGL"></div><div class="g3host" id="menuGL"></div><div class="mshade"></div>
+  <div class="mwall" id="mwall" hidden><div class="sheet" id="sheet"></div><div class="mycar" id="mycar"></div></div>
   <div class="press" id="press"><p class="kick">Une ville. Une Liste noire. Dix noms à rayer.</p><h1 class="logo">HEAT<br>RUN</h1><p class="blink">Appuie sur Entrée</p></div>
   <div class="mmenu" id="mmenu" hidden>
     <p class="mkick" id="mkick"></p><h1 class="logo sm">HEAT RUN</h1>
     <nav class="mnav" id="mnav" aria-label="Menu principal">
       <button class="mi" data-m="play"><span>Jouer</span><small id="miPlay">Nuit suivante</small></button>
+      <button class="mi" data-m="garage"><span>Garage</span><small id="miGar">Tes voitures</small></button>
       <button class="mi" data-m="how"><span>Comment jouer</span><small>Les règles du bitume</small></button>
       <button class="mi" data-m="opt"><span>Options</span><small>Musique, son, affichage</small></button>
       <button class="mi mreset" data-m="reset"><span>Recommencer à zéro</span><small id="miReset">Efface la Liste noire et les voitures gagnées</small></button>
@@ -499,6 +553,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
   <div class="msub" id="msub" aria-live="polite">
     <button class="mback" data-back>← Retour <kbd>Échap</kbd></button>
     <div class="pane" data-p="list"><h2>La Liste noire</h2><p>Les 10 pilotes les plus recherchés de la ville. Chaque run est une nuit sur la carte du quartier, avec un membre de la Liste qui t'attend au bout. Bats-le pour le rayer et débloquer le suivant.</p><div class="list" id="listView"></div><p class="note" id="best"></p></div>
+    <div class="pane" data-p="garage"><h2>Garage</h2><p>Ta voiture de départ, et celles que tu gagnes en rayant un nom de la Liste noire. Chaque voiture part avec son propre deck.</p><div class="glist" id="gList"></div><p class="note gsoon">Bientôt : des customs à débloquer en relevant des défis ou en battant les rivaux.</p></div>
     <div class="pane" data-p="how"><h2>Comment jouer</h2><p class="lead">Roguelite de course street au tour par tour. La route est un plateau de cases. Tes cartes font avancer ta voiture, mais chacune fait chauffer le moteur. Arrive avant les rivaux sans faire exploser ton moteur.</p>
 <ul>
     <li>À chaque tour, tu pioches <b>5 cartes</b> et tu en joues autant que tu veux.</li>
@@ -1558,16 +1613,37 @@ function musicVol(v){MUS.vol=v;try{localStorage.setItem('heatrun-music',v);}catc
   if(MUS.g&&AC)MUS.g.gain.setTargetAtTime(v*.7,AC.currentTime,.08);if(v>0&&!MUS.src)musicStart();}
 /* ---------- menu principal ---------- */
 let MSTATE='press',MSEL=0,MSUB=null;
+// écran titre : la ville au loin, des courses qui passent au premier plan
+if(G3.ok)try{const g=curCar();G3.show.mount($('heroGL'),g.model,g.color,{mode:'vista'});}catch(e){console.error(e);}
 const MITEMS=[...document.querySelectorAll('#mnav .mi')];
+/* Feuille de la Liste noire : une photo de surveillance par rival, rayée quand il est battu, entourée quand c'est le prochain */
+function MKX(){return '<svg class="mk" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M10 14 Q48 52 92 88" stroke-width="7"/><path d="M88 10 Q52 46 12 90" stroke-width="6"/></svg>';}
+function MKO(){return '<svg class="mk" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M54 2 C86 1 102 30 99 56 C96 86 70 101 44 99 C14 97 -2 74 1 46 C4 18 26 3 60 6" stroke-width="4"/></svg>';}
+function sheetHTML(){const ROT=[-3,2,-1.5,3,-2.5,1.5,-3.5,2.5,-1,3.5],MK_X=MKX(),MK_O=MKO();const bt=beaten();let best=0;try{best=+localStorage.getItem('heatrun-best')||0;}catch(e){}
+  const pols=LIST.map((B,i)=>{const st=i<bt?'beat':i===bt?'cur':'lock',th=st==='lock'?'':thumb(i);
+    return `<button class="pol ${st}" style="--r:${ROT[i]}deg;--c:${st==='lock'?'#555':B.color}" ${st==='lock'?'tabindex="-1" aria-disabled="true"':`data-pol="${i}"`} title="${st==='lock'?'Bats le pilote précédent pour découvrir ce nom':esc(B.n+' « '+B.nick+' » · '+B.car+(st==='beat'?' · revanche':''))}">
+      <span class="ph"><span class="rk">#${NLIST-i}</span>${th?`<img src="${th}" alt="">`:'<span class="q">?</span>'}</span>
+      <span class="nm">${st==='lock'?'???':esc(B.n)}<span class="nk">${st==='lock'?'&nbsp;':esc(B.nick)}</span></span>${st==='beat'?MK_X:st==='cur'?MK_O+'<span class="tg">← la prochaine</span>':''}</button>`;}).join('');
+  return `<div class="hd"><div><h2>Liste noire</h2><p class="sub">Les dix pilotes qui tiennent la ville. Raye-les un par un.</p></div><div class="cnt">${bt>=NLIST?'Tous rayés !':bt+' / '+NLIST+' rayés'}</div></div>
+  <div class="grid">${pols}</div><div class="ft"><span>${bt>=NLIST?'La ville est à toi.':'Prochaine cible : #'+(NLIST-bt)+' '+esc(LIST[bt].n)+' — '+esc(LIST[bt].car)}</span><span>${best?'Record : '+best+' rép.':''}</span></div>`;}
 function menuRefresh(){const bt=beaten(),t=Math.min(bt,NLIST-1),B=LIST[t];
   $('miPlay').textContent=bt>=NLIST?'Liste complète · rejoue contre '+B.n:`Nuit suivante : affronte #${NLIST-t} ${B.n}`;
-  let best=0;try{best=+localStorage.getItem('heatrun-best')||0;}catch(e){}
-  $('mplate').innerHTML=`<div class="lb">${bt>=NLIST?'Liste complète':'Prochaine cible'}</div><div class="nm" style="color:${B.color}">#${NLIST-t} ${esc(B.n)} « ${esc(B.nick)} »</div><div class="sb">${esc(B.car)}${best?' · record '+best+' rép.':''}</div>`;}
+  const won=GARAGE.filter(carOK).length;$('miGar').textContent=`${won} voiture${won>1?'s':''} sur ${GARAGE.length}`;
+  $('sheet').innerHTML=sheetHTML();
+  const g=curCar(),ct=cthumb(g),mm=menMax();
+  $('mycar').innerHTML=`${mm?`<div class="men" title="Niveau de Menace débloqué">☠ Menace<b>${MENSEL} / ${mm}</b></div>`:''}<button class="pol" style="--c:${g.color}" data-gar="1" title="Changer de voiture au Garage"><span class="ph">${ct?`<img src="${ct}" alt="">`:''}</span><span class="nm">Ta caisse : ${esc(g.n)}</span></button>`;
+  try{if(MSUB==='garage')garList();}catch(e){}}
+function garList(){const cur=curCar();
+  $('gList').innerHTML=GARAGE.map(g=>{const ok=carOK(g),th=ok?cthumb(g):'',B=g.rival!=null?LIST[g.rival]:null;
+    return `<div class="gcar ${ok?'':'lock'} ${g===cur?'sel':''}" style="--c:${g.color}">${th?`<img src="${th}" alt="">`:'<span></span>'}<div><span class="tag">${esc(g.tag)}</span><h3>${ok?esc(g.n):'???'}</h3><p>${ok?esc(g.tx):`Bats #${NLIST-g.rival} ${g.rival<=beaten()?esc(B.n):'???'} pour la gagner.`}</p></div>${ok?(g===cur?'<span class="note">Au volant</span>':`<button class="btn alt" data-take="${g.id}">Prendre</button>`):''}</div>`;}).join('');}
+$('gList').addEventListener('click',e=>{const b=e.target.closest('[data-take]');if(!b)return;try{localStorage.setItem('heatrun-car',b.dataset.take);}catch(err){}sfx('ok');heroCar();menuRefresh();});
+$('mwall').addEventListener('click',e=>{if(MSTATE!=='main')return;if(e.target.closest('[data-gar]')){menuSel(MITEMS.findIndex(b=>b.dataset.m==='garage'),true);menuSub('garage');sfx('ok');return;}
+  const p=e.target.closest('[data-pol]');if(!p)return;menuSel(0,true);menuAct(0);});
 function menuSel(i,quiet){MSEL=(i+MITEMS.length)%MITEMS.length;MITEMS.forEach((b,k)=>b.classList.toggle('on',k===MSEL));if(!quiet)sfx('tick');}
-function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=st==='press';$('mfoot').style.visibility=st==='press'?'hidden':'visible';
-  if(st==='main'){{const b=beaten();$('mkick').innerHTML=b>=NLIST?'Liste noire : <b>tous rayés</b> · tu es le roi de la ville':`Objectif · battre les ${NLIST} de la Liste noire · <b>${b}</b> / ${NLIST}`;}if(CINE.bg)$('intro').classList.add('cinebg');if(G3.ok)try{G3.show.skipIntro();}catch(e){}menuRefresh();menuSel(MSEL,true);menuSub(null);}}
+function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=true;$('mwall').hidden=st==='press';$('mfoot').style.visibility=st==='press'?'hidden':'visible';
+  if(st==='main'){{const b=beaten();$('mkick').innerHTML='';}if(CINE.bg)$('intro').classList.add('cinebg');if(G3.ok)try{G3.show.skipIntro();}catch(e){}menuRefresh();menuSel(MSEL,true);menuSub(null);}}
 function menuSub(k){MSUB=k;$('msub').classList.toggle('on',!!k);document.querySelectorAll('#msub .pane').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
-  if(k==='list')renderListOnly();if(k==='opt')optSync();if(k)$('msub').scrollTop=0;}
+  if(k==='list')renderListOnly();if(k==='garage')garList();if(k==='opt')optSync();if(k)$('msub').scrollTop=0;}
 let RSTT=0;
 function resetAsk(){const b=document.querySelector('.mreset'),sm=$('miReset');
   if(!b.classList.contains('ask')){b.classList.add('ask');b.querySelector('span').textContent='Sûr ? Appuie encore';sm.textContent='Toute ta progression sera effacée';clearTimeout(RSTT);RSTT=setTimeout(resetCancel,4000);return;}
