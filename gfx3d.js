@@ -139,13 +139,16 @@ let onGLB=()=>{};
 /* ---------- décors modélisés dans Blender (.glb) : tranches de 10,4 m (2 cases), origine au bord de la route ---------- */
 const DEC={};['docks_loin_a','docks_loin_b','docks_proche','grue_portique','passerelle','bollard'].forEach(k=>DEC[k]={url:'modeles/decor/'+k+'.glb',scene:null});
 const decOK=(...ks)=>ks.every(k=>DEC[k]&&DEC[k].scene);
-const DECM={},EDGES=new Map(),INKL=new T.LineBasicMaterial({color:0x07050c});
+let DECFIX=true,DECLIT=.3;const DECM={},EDGES=new Map(),INKL=new T.LineBasicMaterial({color:0x07050c});
 // matériaux Blender -> matériaux du jeu (ombrage en aplats « encre ») ; arêtes vives tracées en lignes d'encre
 const INKM=new T.MeshBasicMaterial({color:0x07050c});
 function decMat(om,o){const nm=om&&om.name||'';
   // version BD : coque d'encre (normales inversées, face avant) et textures dessinées à la main
   if(nm==='Ink')return INKM;
-  if(om&&om.map){const k=nm+om.map.uuid;return DECM[k]||(DECM[k]=new T.MeshLambertMaterial({map:om.map,color:0xffffff,emissive:0x1a1a1a}));}
+  // textures lues telles quelles (comme nos textures dessinées en code) : sinon le décodage sRGB les assombrit et les sature
+  // + une part de la texture en lumière propre (DECLIT), pour que les couleurs tiennent dans la nuit
+  if(om&&om.map){const k=nm+om.map.uuid;return DECM[k]||(DECM[k]=(()=>{const t=om.map;if(DECFIX){t.encoding=T.LinearEncoding;t.anisotropy=8;t.needsUpdate=true;}
+    return new T.MeshLambertMaterial({map:t,color:0xffffff,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?t:null});})());}
   if(nm==='Paint'&&o&&o.paint)return M('decP'+o.paint,()=>new T.MeshLambertMaterial({color:new T.Color(o.paint)}));
   return DECM[nm]||(DECM[nm]=(()=>{const c=om&&om.color?om.color.clone().convertLinearToSRGB():new T.Color(0x777777);
     if(/^Lamp/.test(nm))return new T.MeshBasicMaterial({color:c});
@@ -712,7 +715,7 @@ function buildTrack(Tk,NL){
       const TS=10.4,n=Math.max(1,Math.round(L/TS));
       for(let j=0;j<n;j++){const x=a+j*TS,f=decClone(j%2?'docks_loin_b':'docks_loin_a');f.position.set(x,0,-RW/2);W.add(f);const p=decClone('docks_proche');p.position.set(x,0,RW/2);W.add(p);}
       {const tex=race.bitPort||(race.bitPort=new T.TextureLoader().load('img/bitume_port.png'));tex.wrapS=tex.wrapT=T.RepeatWrapping;
-        const bm=M('bitPort',()=>new T.MeshLambertMaterial({map:tex}));const L2=n*TS,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
+        const bm=M('bitPort'+DECLIT,()=>new T.MeshLambertMaterial({map:tex,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?tex:null}));const L2=n*TS,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
         const uv=pl.geometry.attributes.uv,pp=pl.geometry.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(pp.getX(q)+a+L2/2)/TS,(pp.getY(q))/TS);uv.needsUpdate=true;
         pl.rotation.x=-Math.PI/2;pl.position.set(a+L2/2,.004,0);W.add(pl);}
       // grues et passerelle : trop profondes pour se tordre avec la route, elles restent rigides et sont posées sur le tracé
@@ -1497,5 +1500,7 @@ loadGLB();
 // sens des virages tel que la 3D les dessine (+1 : la voie la plus haute est à la corde), pour les règles
 race.bendJS=bendJS;
 race.dirs=(Tk,NL)=>{const RW=NL*LW,X0=-40,X1=(Tk.len+1)*CW+70,d={};if(!window.HRTrace)return d;const tr=window.HRTrace.build(Tk,{RW,X0:X0-20,X1:X1+20,CW});for(const q of tr.turns)d[q.cell]=Math.sign(q.A)||1;return d;};
-window.G3={ok:true,race,drive,show,cine,makeCar};
+// réglage du rendu des décors Blender (tests) : à appeler avant la course
+const decLook=(fix,lit)=>{DECFIX=fix;DECLIT=lit;for(const k of Object.keys(DECM))if(DECM[k].map){const t=DECM[k].map;t.encoding=fix?T.LinearEncoding:T.sRGBEncoding;t.needsUpdate=true;delete DECM[k];}};
+window.G3={ok:true,race,drive,show,cine,makeCar,decLook};
 })();
