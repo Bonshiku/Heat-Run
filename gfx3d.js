@@ -1088,7 +1088,7 @@ function buildShop(S){const g=new T.Group();S.add(g);g.visible=false;
   const door=new T.Mesh(new T.PlaneGeometry(4.6,3.2),ph(0x9a9aa4,{map:slat,shininess:30,side:T.DoubleSide}));door.rotation.y=Math.PI/2;door.position.set(-6.45,1.6,0);g.add(door);g.userData.door=door;
   const dl=new T.Mesh(new T.BoxGeometry(.12,.12,4.8),new T.MeshBasicMaterial({color:0xffb000}));dl.position.set(-6.4,3.25,0);g.add(dl);
   // néon d'enseigne
-  const sign=ctex(512,128,(x,w,h)=>{x.font='italic 900 74px sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff2e88';x.shadowBlur=18;x.fillStyle='#ffd1e6';x.fillText('HEAT RUN',w/2,h/2-4);x.shadowBlur=0;x.strokeStyle='#ff2e88';x.lineWidth=3;x.strokeText('HEAT RUN',w/2,h/2-4);});
+  const sign=ctex(512,128,(x,w,h)=>{x.font='italic 900 74px sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff2e88';x.shadowBlur=18;x.fillStyle='#ffd1e6';x.fillText('BLACKLIST',w/2,h/2-4);x.shadowBlur=0;x.strokeStyle='#ff2e88';x.lineWidth=3;x.strokeText('BLACKLIST',w/2,h/2-4);});
   const sg=new T.Mesh(new T.PlaneGeometry(4.2,1.05),new T.MeshBasicMaterial({map:sign,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));sg.position.set(-3.2,3.1,-4.55);g.add(sg);
   const sub=ctex(512,64,(x,w,h)=>{x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#2ee6ff';x.shadowBlur=12;x.fillStyle='#bff8ff';x.fillText('GARAGE · 24/24',w/2,h/2);});
   const sb=new T.Mesh(new T.PlaneGeometry(3,.38),new T.MeshBasicMaterial({map:sub,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));sb.position.set(-3.2,2.45,-4.55);g.add(sb);

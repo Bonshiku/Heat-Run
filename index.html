@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Heat Run — prototype</title>
+<title>Wanted: Blacklist — prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&family=Permanent+Marker&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
 <style>
@@ -537,6 +537,13 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 .mdeco .stk.y{background:#ffd23f}.mdeco .stk.c{background:#2ee6ff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;padding:6px;font-size:22px;transform:rotate(12deg)}.mdeco .stk.p{background:#ff2e88;color:#f4ecdd;transform:rotate(5deg)}
 .mdeco .lock{position:absolute;bottom:4px;width:38px;height:50px;filter:drop-shadow(3px 3px 0 #0b0614)}
 @media (max-width:1100px){.mdeco .old,.mdeco .stk,.mdeco .plaque{display:none}}
+
+/* titre « Wanted: Blacklist » : « Wanted » en tampon rouge, « Blacklist » en grand lettrage BD */
+.logo.wb{text-transform:uppercase;font-size:clamp(52px,8.2vw,124px)}
+.logo.wb .w{display:block;width:max-content;margin:0 0 .08em .05em;padding:.06em .22em .02em;font-size:.42em;letter-spacing:.1em;color:#ff2340;-webkit-text-stroke:0;text-shadow:none;border:.09em solid #ff2340;border-radius:.12em;box-shadow:.07em .08em 0 #0b0614,inset 0 0 0 .04em #0b0614;transform:rotate(-5deg);background:#0b0614cc}
+.logo.sm.wb{font-size:clamp(30px,3.6vw,50px)}
+#cine .logo2 h1.wb{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;text-transform:uppercase;font-size:clamp(56px,10vw,150px);-webkit-text-stroke:3px #0b0614;paint-order:stroke fill}
+#cine .logo2 h1.wb .w{display:block;width:max-content;margin:0 auto .1em;padding:.05em .25em;font-size:.4em;letter-spacing:.12em;color:#ff2340;border:.09em solid #ff2340;border-radius:.12em;transform:rotate(-4deg);text-shadow:none;-webkit-text-stroke:0}
 </style>
 </head>
 <body>
@@ -557,11 +564,11 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
     <span class="old" style="left:50%;bottom:22%;--r:-7deg;color:#7cff6b">turbo</span><span class="old" style="left:63%;bottom:6%;--r:4deg;color:#2ee6ff;font-size:62px">4ever</span><span class="old ol" style="right:1.5%;top:50%;--r:-5deg">ZOOM</span><span class="old" style="right:2%;top:34%;--r:9deg;color:#ffb347;font-size:34px">V8 crew</span>
     <div class="plaque" style="left:38.5%;bottom:5%"><b>Sortie de véhicules</b><span>Stationnement interdit</span></div>
     <div class="nopark" style="right:3%;top:16%"></div>
-    <span class="stk y" style="left:53%;bottom:7%">HEAT RUN</span><span class="stk p" style="left:60%;bottom:15%">NO LIMIT</span>
+    <span class="stk y" style="left:53%;bottom:7%">WANTED</span><span class="stk p" style="left:60%;bottom:15%">NO LIMIT</span>
     <svg class="lock" viewBox="0 0 60 80" style="left:66%"><path d="M16 34 V22 a14 14 0 0 1 28 0 V34" fill="none" stroke="#0b0614" stroke-width="10"/><path d="M16 34 V22 a14 14 0 0 1 28 0 V34" fill="none" stroke="#9aa0b5" stroke-width="5"/><rect x="6" y="32" width="48" height="42" rx="6" fill="#c9a23a" stroke="#0b0614" stroke-width="4"/><circle cx="30" cy="50" r="5" fill="#0b0614"/><rect x="28" y="52" width="4" height="12" fill="#0b0614"/></svg></div><div class="sheet" id="sheet"></div><div class="mycar" id="mycar"></div></div>
-  <div class="press" id="press"><p class="kick">Une ville. Une Liste noire. Dix noms à rayer.</p><h1 class="logo">HEAT<br>RUN</h1><p class="blink">Appuie sur Entrée</p></div>
+  <div class="press" id="press"><p class="kick">Une ville. Une Liste noire. Dix noms à rayer.</p><h1 class="logo wb"><span class="w">Wanted:</span>Blacklist</h1><p class="blink">Appuie sur Entrée</p></div>
   <div class="mmenu" id="mmenu" hidden>
-    <p class="mkick" id="mkick"></p><h1 class="logo sm">HEAT RUN</h1>
+    <p class="mkick" id="mkick"></p><h1 class="logo sm wb"><span class="w">Wanted:</span>Blacklist</h1>
     <nav class="mnav" id="mnav" aria-label="Menu principal">
       <button class="mi" data-m="play"><span>Jouer</span><small id="miPlay">Nuit suivante</small></button>
       <button class="mi" data-m="garage"><span>Garage</span><small id="miGar">Tes voitures</small></button>
@@ -615,9 +622,9 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
     <div class="pcards" id="pcards"></div>
     <div class="pinfo" id="pinfo"></div>
   </div>
-  <div class="mfoot" id="mfoot"><span><kbd>↑</kbd><kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span><kbd>Échap</kbd> Retour</span><span class="mm" id="mmNow">♪ Heat Run — thème du menu</span></div>
+  <div class="mfoot" id="mfoot"><span><kbd>↑</kbd><kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span><kbd>Échap</kbd> Retour</span><span class="mm" id="mmNow">♪ Wanted: Blacklist — thème du menu</span></div>
 </section>
-<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1>HEAT<br>RUN</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><span class="skip">Clic ou Entrée : passer</span></div>
+<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><span class="skip">Clic ou Entrée : passer</span></div>
 <div id="lore"><div class="stage" id="loreStage"></div><div class="dots" id="loreDots"></div><span class="skip">Clic : suite · Échap : passer</span></div>
 <div id="fader"></div>
 <button class="pauseBtn" id="pauseBtn" hidden aria-label="Pause">❚❚ <span>Pause</span></button>
@@ -1627,7 +1634,7 @@ function musicStart(){if(MUS.vol<=0||MUS.src)return;const ac=acx();if(!ac)return
   if(!buf){if(MUS.loading)return;MUS.loading=true;fetch(T.f).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(bf=>{MUS.bufs[T.f]=bf;MUS.loading=false;musicStart();}).catch(e=>{MUS.loading=false;console.warn('musique indisponible',e);});return;}
   const sr=ac.createBufferSource();sr.buffer=buf;sr.loop=true;sr.loopStart=T.a;sr.loopEnd=Math.min(T.b,buf.duration);sr.connect(MUS.g);
   const t=ac.currentTime;MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setValueAtTime(0,t);MUS.g.gain.linearRampToValueAtTime(MUS.vol*.7,t+1.2);sr.start(t,T.a);MUS.src=sr;musicLabel();}
-function musicLabel(){const T=TRACKS[MUS.tr];$('mmNow').textContent='♪ Heat Run — '+T.n;}
+function musicLabel(){const T=TRACKS[MUS.tr];$('mmNow').textContent='♪ Wanted: Blacklist — '+T.n;}
 function musicTrack(i){MUS.tr=(i+TRACKS.length)%TRACKS.length;try{localStorage.setItem('heatrun-track4',MUS.tr);}catch(e){}musicLabel();
   if(MUS.src){const old=MUS.src;MUS.src=null;try{old.stop();}catch(e){}}musicStart();}
 function musicVol(v){MUS.vol=v;try{localStorage.setItem('heatrun-music',v);}catch(e){}
