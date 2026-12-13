@@ -5,7 +5,7 @@
 'use strict';
 function fail(){window.G3={ok:false};}
 if(!window.THREE)return fail();
-try{const c=document.createElement('canvas');if(!(c.getContext('webgl')||c.getContext('experimental-webgl')))return fail();}catch(e){return fail();}
+let MAXV=256;try{const c=document.createElement('canvas'),g=c.getContext('webgl')||c.getContext('experimental-webgl');if(!g)return fail();MAXV=g.getParameter(g.MAX_VERTEX_UNIFORM_VECTORS)||256;const lc=g.getExtension('WEBGL_lose_context');if(lc)lc.loseContext();}catch(e){return fail();}
 const T=THREE;
 const CW=4,LW=2.7;            // largeur d'une case (le long de la route), largeur d'une voie
 const BG=0x07080e;
@@ -41,15 +41,17 @@ let INK=true;try{INK=localStorage.getItem('heatrun-style')!=='classic';}catch(e)
 const INKSNAP=`vec3 inkD=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
   float inkB=max(.03,dot(diffuseColor.rgb,vec3(.3,.59,.11)));float inkL=dot(inkD,vec3(.3,.59,.11))/inkB;
   float inkS=inkL<.12?.16:inkL<.45?.4:inkL<1.1?.85:1.3;inkD*=inkS/max(inkL,1e-3);`;
+// plusieurs retouches de shader sur un même matériau (encre + courbure de la piste) : on les enchaîne au lieu de s'écraser
+function addPatch(m,name,fn){const P=m.userData.patchFns||(m.userData.patchFns={});P[name]=fn;
+  m.onBeforeCompile=sh=>{for(const k of Object.keys(P).sort())P[k](sh);};m.customProgramCacheKey=()=>Object.keys(P).sort().join('+')+m.type;m.needsUpdate=true;}
 function inkMat(m){if(!m||m.userData.ink)return;m.userData.ink=1;if(!(m.isMeshLambertMaterial||m.isMeshPhongMaterial))return;
   const ph=m.isMeshPhongMaterial;
-  m.onBeforeCompile=sh=>{const f=sh.fragmentShader;
+  addPatch(m,'ink',sh=>{const f=sh.fragmentShader;
     const a=ph?'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + reflectedLight.indirectSpecular + totalEmissiveRadiance;'
              :'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;';
     if(f.indexOf(a)<0)return;
     sh.fragmentShader=f.replace(a,INKSNAP+(ph?'vec3 inkP=reflectedLight.directSpecular+reflectedLight.indirectSpecular;inkP*=step(.22,dot(inkP,vec3(.33)))*1.4;vec3 outgoingLight=inkD+inkP+totalEmissiveRadiance;'
-                                           :'vec3 outgoingLight=inkD+totalEmissiveRadiance;'));};
-  m.customProgramCacheKey=()=>'ink'+(ph?'p':'l');m.needsUpdate=true;}
+                                           :'vec3 outgoingLight=inkD+totalEmissiveRadiance;'));});}
 function inkScene(root){root.traverse(o=>{if(!o.isMesh||!o.material)return;if(Array.isArray(o.material))o.material.forEach(inkMat);else inkMat(o.material);});}
 const OUTM=new T.MeshBasicMaterial({color:0x07050c,side:T.BackSide});
 function inkOutline(g,w){w=w||.035;const list=[];g.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&!o.material.transparent&&!o.material.isMeshBasicMaterial&&!o.userData.out)list.push(o);});
@@ -396,21 +398,29 @@ race.init=(canvas)=>{const v=race.v=makeView(canvas,{fov:38,fog:.013});
   setWorld('centre');
 };
 /* ---------- VIRAGES : la piste entière est courbée dans le vertex shader ---------- */
-const BNP=64;
+// le tracé est échantillonné en BNP points (x, z, hauteur, dégagement gauche/droite codé) ; plus de points si la carte graphique le permet
+const BNP=MAXV>=1024?192:MAXV>=512?160:MAXV>=256?128:64;
 const BEND={u:{uBend:{value:0},uPath:{value:Array.from({length:BNP},()=>new T.Vector4())},uX0:{value:0},uDX:{value:1}}};
+race.BEND=BEND;
 const BEND_GLSL=`uniform float uBend;uniform vec4 uPath[${BNP}];uniform float uX0;uniform float uDX;
 float bendTh=0.;
 float bTanh(float x){float e=exp(2.*clamp(x,-4.,4.));return (e-1.)/(e+1.);}
+vec2 bCR(vec2 a,vec2 b,vec2 c,vec2 d,float t){float t2=t*t,t3=t2*t;return .5*((2.*b)+(-a+c)*t+(2.*a-5.*b+4.*c-d)*t2+(-a+3.*b-3.*c+d)*t3);}
 vec3 bendP(vec3 p){bendTh=0.;if(uBend<.5)return p;float f=(p.x-uX0)/uDX;float fc=clamp(f,0.,${BNP-1}.0-.001);float fi=floor(fc);int i=int(fi);float t=fc-fi;
-  vec4 a=uPath[0];vec4 b=uPath[1];
-  for(int k=0;k<${BNP-1};k++){if(k==i){a=uPath[k];b=uPath[k+1];}}
-  float th=mix(a.z,b.z,t);vec2 s=mix(a.xy,b.xy,t);float ex=(f-fc)*uDX;float az=abs(p.z);float z=az<12.?p.z:sign(p.z)*(12.+9.*bTanh((az-12.)/9.));
-  bendTh=th;float c=cos(th),sn=sin(th);return vec3(s.x+ex*c-z*sn,p.y,s.y+ex*sn+z*c);}
+  vec4 a=uPath[0];vec4 b=uPath[0];vec4 c=uPath[1];vec4 d=uPath[1];
+  for(int k=0;k<${BNP};k++){if(k==i-1)a=uPath[k];if(k==i){b=uPath[k];}if(k==i+1)c=uPath[k];if(k==i+2)d=uPath[k];}
+  if(i==0)a=b;if(i+2>${BNP-1})d=c;
+  vec2 tb=c.xy-a.xy,tc=d.xy-b.xy;float t0=atan(tb.y,tb.x),t1=atan(tc.y,tc.x),dt=t1-t0;dt-=6.2831853*floor((dt+3.1415927)/6.2831853);
+  float th=t0+dt*t;vec2 s=bCR(a.xy,b.xy,c.xy,d.xy,t);float hh=mix(b.z,c.z,t);
+  float lL=min(floor(b.w/256.),floor(c.w/256.))/10.,lR=min(mod(b.w,256.),mod(c.w,256.))/10.;
+  float ex=(f-fc)*uDX;float az=abs(p.z);float z=az<12.?p.z:sign(p.z)*(12.+9.*bTanh((az-12.)/9.));
+  float lim=z>0.?lR:lL;float fl=1.;if(abs(z)>lim){fl=clamp(1.-(abs(z)-lim)/1.5,0.,1.);z=sign(z)*lim;}
+  bendTh=th;float cs=cos(th),sn=sin(th);return vec3(s.x+ex*cs-z*sn,(p.y>0.?p.y*fl:p.y)+hh,s.y+ex*sn+z*cs);}
 vec3 bendV(vec3 v){float c=cos(bendTh),s=sin(bendTh);return vec3(c*v.x-s*v.z,v.y,s*v.x+c*v.z);}
 `;
 function bendMat(m){if(!m||m.userData.bendOK||m.userData.noBend)return;m.userData.bendOK=1;
   const t=m.type,lit=/Lambert|Phong|Standard/.test(t),vn=/Phong|Standard/.test(t);
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,BEND.u);let v=sh.vertexShader;
+  addPatch(m,'bend',sh=>{Object.assign(sh.uniforms,BEND.u);let v=sh.vertexShader;
     if(t==='SpriteMaterial')v=v.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );','vec4 bws = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); bws.xyz = bendP( bws.xyz ); vec4 mvPosition = viewMatrix * bws;');
     else v=v.replace('#include <project_vertex>',`vec4 mvPosition = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
@@ -419,25 +429,40 @@ mvPosition = instanceMatrix * mvPosition;
 vec4 bwp = modelMatrix * mvPosition; bwp.xyz = bendP( bwp.xyz ); mvPosition = viewMatrix * bwp; gl_Position = projectionMatrix * mvPosition;
 ${lit?'transformedNormal = normalize( mat3( viewMatrix ) * bendV( ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz ) );':''}
 ${vn?'#ifndef FLAT_SHADED\nvNormal = normalize( transformedNormal );\n#endif':''}`);
-    sh.vertexShader=BEND_GLSL+v;};
-  m.customProgramCacheKey=()=>'bend'+t;m.needsUpdate=true;}
+    sh.vertexShader=BEND_GLSL+v;});}
 function bendScene(o){o.traverse(x=>{x.frustumCulled=false;const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(bendMat);});}
-// tracé : chaque case « virage » tourne la route de 30 à 45° (répartis sur ~7 cases), en revenant vers l'axe
-function buildPath(Tk,X0,X1){const turns=[];let cum=0;
-  for(let i=0;i<=Tk.len;i++)if(Tk.t[i]==='virage'){const A=.85+rnd()*.35,s=cum>.3?-1:cum<-.3?1:(rnd()<.5?-1:1);cum+=s*A;turns.push({xc:i*CW+CW/2,A:s*A});}
-  const SPAN=24,th=x=>{let a=0;for(const q of turns){const k=(x-(q.xc-SPAN/2))/SPAN;a+=q.A*(k<=0?0:k>=1?1:k*k*(3-2*k));}return a;};
+// tracé : la forme vient de trace.js (MAX, lieu, relief) ; repli sur l'ancien zigzag doux si le module manque
+function buildPath(Tk,X0,X1,RW){let th,hf=()=>0;
+  if(window.HRTrace){const tr=window.HRTrace.build(Tk,{RW,X0,X1});th=tr.th;hf=tr.h;race.turns=tr.turns;}
+  else{const turns=[];let cum=0;for(let i=0;i<=Tk.len;i++)if(Tk.t[i]==='virage'){const A=.85+rnd()*.35,s=cum>.3?-1:cum<-.3?1:(rnd()<.5?-1:1);cum+=s*A;turns.push({xc:i*CW+CW/2,A:s*A});}
+    const SPAN=24;th=x=>{let a=0;for(const q of turns){const k=(x-(q.xc-SPAN/2))/SPAN;a+=q.A*(k<=0?0:k>=1?1:k*k*(3-2*k));}return a;};race.turns=turns;}
   const DX=(X1-X0)/(BNP-1),P=BEND.u.uPath.value;let px=X0,pz=0,x=X0;const st=.25;
-  for(let k=0;k<BNP;k++){const xt=X0+k*DX;while(x<xt-1e-6){const h=Math.min(st,xt-x),a=th(x+h/2);px+=Math.cos(a)*h;pz+=Math.sin(a)*h;x+=h;}P[k].set(px,pz,th(xt),0);}
-  BEND.u.uX0.value=X0;BEND.u.uDX.value=DX;race.turns=turns;}
+  for(let k=0;k<BNP;k++){const xt=X0+k*DX;while(x<xt-1e-6){const h=Math.min(st,xt-x),a=th(x+h/2);px+=Math.cos(a)*h;pz+=Math.sin(a)*h;x+=h;}P[k].set(px,pz,hf(xt),0);}
+  // dégagement de chaque côté : là où un autre bout de la route passe (épingles, lacets), le décor s'arrête et s'aplatit
+  const tan=k=>{const a=P[Math.max(0,k-1)],b=P[Math.min(BNP-1,k+1)];return Math.atan2(b.y-a.y,b.x-a.x);};
+  const near=(qx,qz,k,d)=>{let m=1e9;const w=(2*d+need)/DX;for(let j=0;j<BNP;j++){if(Math.abs(j-k)<=w)continue;const dx=P[j].x-qx,dz=P[j].y-qz,dd=dx*dx+dz*dz;if(dd<m)m=dd;}return Math.sqrt(m);};
+  const need=RW/2+1.5,code=[];
+  for(let k=0;k<BNP;k++){const a=tan(k),nx=-Math.sin(a),nz=Math.cos(a),lim=[25.5,25.5];
+    [-1,1].forEach((sg,si)=>{for(let d=RW/2+.6;d<=22;d+=.5){if(near(P[k].x+nx*sg*d,P[k].y+nz*sg*d,k,d)<need){lim[si]=Math.max(RW/2+.4,d-1.5);break;}}});
+    code.push(Math.round(lim[0]*10)*256+Math.round(lim[1]*10));}
+  for(let k=0;k<BNP;k++)P[k].w=code[k];
+  BEND.u.uX0.value=X0;BEND.u.uDX.value=DX;}
 const BV=new T.Vector3();
-function bendJS(x,y,z,out,noComp){if(BEND.off){(out||BV).set(x,y,z);(out||BV).th=0;return out||BV;}const u=BEND.u,P=u.uPath.value,f=(x-u.uX0.value)/u.uDX.value,fc=Math.min(BNP-1-.001,Math.max(0,f)),i=Math.floor(fc),t=fc-i,a=P[i],b=P[i+1];
-  const th=a.z+(b.z-a.z)*t,sx=a.x+(b.x-a.x)*t,sz=a.y+(b.y-a.y)*t,ex=(f-fc)*u.uDX.value,az=Math.abs(z),zz=noComp||az<12?z:Math.sign(z)*(12+9*Math.tanh((az-12)/9)),c=Math.cos(th),s=Math.sin(th);
-  (out||BV).set(sx+ex*c-zz*s,y,sz+ex*s+zz*c);(out||BV).th=th;return out||BV;}
+const cr=(a,b,c,d,t)=>{const t2=t*t,t3=t2*t;return .5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);};
+// même calcul que le shader (positions des lampes, de la caméra, des étiquettes)
+function bendJS(x,y,z,out,noComp){out=out||BV;if(BEND.off){out.set(x,y,z);out.th=0;return out;}const u=BEND.u,P=u.uPath.value,f=(x-u.uX0.value)/u.uDX.value,fc=Math.min(BNP-1-.001,Math.max(0,f)),i=Math.floor(fc),t=fc-i;
+  const b=P[i],c=P[i+1],a=i>0?P[i-1]:b,d=i+2<=BNP-1?P[i+2]:c;
+  const t0=Math.atan2(c.y-a.y,c.x-a.x),t1=Math.atan2(d.y-b.y,d.x-b.x);let dt=t1-t0;dt-=2*Math.PI*Math.floor((dt+Math.PI)/(2*Math.PI));const th=t0+dt*t;
+  const sx=cr(a.x,b.x,c.x,d.x,t),sz=cr(a.y,b.y,c.y,d.y,t),hh=b.z+(c.z-b.z)*t;
+  const lL=Math.min(Math.floor(b.w/256),Math.floor(c.w/256))/10,lR=Math.min(b.w%256,c.w%256)/10;
+  const ex=(f-fc)*u.uDX.value,az=Math.abs(z);let zz=noComp||az<12?z:Math.sign(z)*(12+9*Math.tanh((az-12)/9)),fl=1;const lim=zz>0?lR:lL;
+  if(!noComp&&Math.abs(zz)>lim){fl=Math.min(1,Math.max(0,1-(Math.abs(zz)-lim)/1.5));zz=Math.sign(zz)*lim;}
+  const cs=Math.cos(th),s=Math.sin(th);out.set(sx+ex*cs-zz*s,(y>0?y*fl:y)+hh,sz+ex*s+zz*cs);out.th=th;out.h=hh;return out;}
 const lz=(l,NL)=>(l-(NL-1)/2)*LW;
 function buildTrack(Tk,NL){
   const W=race.world;while(W.children.length)W.remove(W.children[0]);
   seed=Tk.len*131+NL*17+(Tk.t.indexOf('virage')+3)*7;
-  const len=Tk.len,RW=NL*LW,X0=-40,X1=(len+1)*CW+70,XL=X1-X0,xc=(X0+X1)/2;buildPath(Tk,X0-20,X1+20);
+  const len=Tk.len,RW=NL*LW,X0=-40,X1=(len+1)*CW+70,XL=X1-X0,xc=(X0+X1)/2;buildPath(Tk,X0-20,X1+20,RW);
   const road=new T.Mesh(new T.PlaneGeometry(XL,RW+.5,Math.ceil(XL/2),1),new T.MeshPhongMaterial({color:0x17181d,shininess:90,specular:0x3a3a40}));road.rotation.x=-Math.PI/2;road.position.set(xc,0,0);W.add(road);
   setWorld(Tk.world);const WD=race.W;
   // pointillés et séparations de cases
@@ -721,16 +746,19 @@ race.frame=(R,now,NL,vis,o)=>{o=o||{};
   const sh=R.shake>0?R.shake:0,jx=(Math.random()-.5)*.5*sh,jy=(Math.random()-.5)*.35*sh;
   const near=(NL<=2?.86:NL>=4?1.12:1)*.86;
   const asp=v.w/v.h,kk=Math.max(0,Math.min(1,(1.4-asp)/.4));// écran étroit (téléphone en portrait) : caméra derrière la voiture
-  const hb0=bendJS(race.camX,0,0,new T.Vector3()),ca=Math.cos(hb0.th),sa=Math.sin(hb0.th),loc=(dx,y,dz,o)=>o.set(hb0.x+dx*ca-dz*sa,y,hb0.z+dx*sa+dz*ca);
-  loc(-5-7*kk,(17-2*kk)*near+jy,(14.5-13*kk)*near,v.cam.position);v.cam.position.x+=jx;const LK=loc(8.5-4.5*kk,0,-.6*(1-kk),new T.Vector3());
+  // cap de la caméra lissé (regarde un peu devant) : elle suit les épingles sans à-coups ; hauteur = relief de la route
+  const hb0=bendJS(race.camX,0,0,new T.Vector3()),tgt=bendJS(race.camX+2,0,0,new T.Vector3()).th;
+  if(race.camTh==null||fresh)race.camTh=tgt;{let d=tgt-race.camTh;d-=2*Math.PI*Math.floor((d+Math.PI)/(2*Math.PI));race.camTh+=d*Math.min(1,dt*3);}
+  const ca=Math.cos(race.camTh),sa=Math.sin(race.camTh),hy=Math.max(hb0.h||0,bendJS(race.camX+10,0,0,new T.Vector3()).h||0),loc=(dx,y,dz,o)=>o.set(hb0.x+dx*ca-dz*sa,y+hy,hb0.z+dx*sa+dz*ca);
+  loc(-5-7*kk,(17-2*kk)*near+jy,(14.5-13*kk)*near,v.cam.position);v.cam.position.x+=jx;const LK=bendJS(race.camX+8.5-4.5*kk,0,-.6*(1-kk),new T.Vector3(),true);
   // départ : la caméra part au ras de ta voiture puis s'élève jusqu'à la vue de jeu
   const iu=(now-(race.introT||0))/3000;
-  if(iu<1&&!o.noIntro){const pb=bendJS(mx,0,lz(me.vl,NL),new T.Vector3()),c2=Math.cos(pb.th),s2=Math.sin(pb.th),pl=(dx,y,dz)=>new T.Vector3(pb.x+dx*c2-dz*s2,y,pb.z+dx*s2+dz*c2);
+  if(iu<1&&!o.noIntro){const pb=bendJS(mx,0,lz(me.vl,NL),new T.Vector3()),c2=Math.cos(pb.th),s2=Math.sin(pb.th),ph=pb.h||0,pl=(dx,y,dz)=>new T.Vector3(pb.x+dx*c2-dz*s2,y+ph,pb.z+dx*s2+dz*c2);
     const w=iu<.3?0:Math.min(1,(iu-.3)/.7),e=w*w*(3-2*w),orb=(1-e);
     const p1=pl(-5.2+3.4*Math.min(1,iu/.3),1.25,3.0+1.5*orb*Math.sin(iu*2.2)),l1=pl(2.2,.55,-.2);
     v.cam.position.lerpVectors(p1,v.cam.position.clone(),e);LK.lerpVectors(l1,LK.clone(),e);}
   v.cam.lookAt(LK);
-  {const hb=bendJS(race.camX,0,0,new T.Vector3());race.sky.position.set(hb.x-race.camX*.15,0,hb.z);race.sky.rotation.y=-hb.th;}
+  {const hb=bendJS(race.camX,0,0,new T.Vector3());race.sky.position.set(hb.x-race.camX*.15,hb.h||0,hb.z);race.sky.rotation.y=-hb.th;}
   race.rain.position.set(race.camX+8,0,0);if(race.rain.visible)stepRain(race.rain,dt);for(const f of race.anim)f(now);
   {const near2=race.lamps.map((l,i)=>({i,d:Math.abs(l.x-race.camX-6)+Math.abs(l.z)*.3})).sort((a,b)=>a.d-b.d);race.lights.forEach((p,k)=>{const n=near2[k];if(n){p.position.copy(race.lampsB[n.i]);p.visible=true;}else p.visible=false;});}
   const blink=Math.floor(now/420)%2===0;for(const h of race.hazards){if(h.userData.banned){h.visible=false;continue;}h.material.opacity=blink?1:.12;}
