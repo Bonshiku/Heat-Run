@@ -776,7 +776,7 @@ function zonesFor(place,len,world){const m=f=>Math.round(len*f),r=Math.random();
   return r<.35?[{a:0,b:m(.5),k:'ville'},{a:m(.5)+1,b:m(.8),k:'tunnel'},{a:m(.8)+1,b:len,k:'ville'}]:[{a:0,b:len,k:'ville'}];}
 function genTrack(len,place,world){
   const t=Array(len+1).fill('route'),lim=Array(len+1).fill(0),closed=Array(len+1).fill(-1),jam=Array(len+1).fill(-1);
-  for(let i=ri(4,5);i<len-1;i+=ri(4,7)){t[i]='virage';lim[i]=ri(2,4);if(Math.random()<.3)closed[i]=pick([0,NLANE-1]);}
+  for(let i=ri(4,5);i<len-1;i+=lim[i]===2?ri(7,9):ri(4,7)){t[i]='virage';lim[i]=ri(2,4);if(Math.random()<.3)closed[i]=pick([0,NLANE-1]);}   // une épingle (MAX 2) demande de la place avant le virage suivant
   let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;}}
   t[len]='arrivee';
   // pas de case virage dans la station de métro, le long du cargo, sur le barrage ni sur un pont (leurs courbes sont douces et sans MAX)

@@ -393,7 +393,7 @@ race.init=(canvas)=>{const v=race.v=makeView(canvas,{fov:38,fog:.013});
   const flame=new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false});
   race.flame=new T.Group();for(const z of[-.4,.4]){const c=new T.Mesh(new T.ConeGeometry(.16,1.3,8),flame);c.rotation.z=Math.PI/2;c.position.set(-.65,0,z);race.flame.add(c);}
   const fg=glowSprite(0x6fd0ff,2.6,.8);fg.position.x=-.6;race.flame.add(fg);
-  race.ring=glowDecal(0xffffff,5.2,4.2,.22);race.ring.position.y=.02;v.scene.add(race.ring);
+  race.ring=glowDecal(0xffffff,5.2,4.2,.22);race.ring.material.userData.noBend=1;race.ring.position.y=.02;v.scene.add(race.ring);
   race.fogBox=new T.Mesh(new T.PlaneGeometry(1,1,80,1),new T.MeshBasicMaterial({color:0x05060a,transparent:true,opacity:.82,depthWrite:false}));race.fogBox.rotation.x=-Math.PI/2;race.fogBox.position.y=.05;v.scene.add(race.fogBox);
   setWorld('centre');
 };
@@ -430,6 +430,13 @@ vec4 bwp = modelMatrix * mvPosition; bwp.xyz = bendP( bwp.xyz ); mvPosition = vi
 ${lit?'transformedNormal = normalize( mat3( viewMatrix ) * bendV( ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz ) );':''}
 ${vn?'#ifndef FLAT_SHADED\nvNormal = normalize( transformedNormal );\n#endif':''}`);
     sh.vertexShader=BEND_GLSL+v;});}
+// objets « rigides » (voitures) : ils ne se tordent pas avec la route ; on les place nous-mêmes au bon endroit, tournés selon le cap
+const RIG=new Map();
+function rigid(o){o.traverse(x=>{if(!x.material)return;const one=m=>{if(!m||m.userData.noBend)return m;let q=RIG.get(m);if(!q){q=m.clone();q.userData={noBend:1};RIG.set(m,q);}return q;};
+  x.material=Array.isArray(x.material)?x.material.map(one):one(x.material);});
+  const u=o.userData,sw=m=>m&&RIG.get(m)||m;if(u.bar)u.bar=u.bar.map(sw);if(u.paint)u.paint=sw(u.paint);if(u.mat)u.mat=sw(u.mat);if(u.line)u.line=sw(u.line);}
+const RV=new T.Vector3();
+function placeRigid(m,lx,lz0,yaw,ox){bendJS(lx,0,lz0,RV,true);m.position.set(RV.x-(ox||0),RV.y,RV.z);m.rotation.y=yaw-RV.th;}
 function bendScene(o){o.traverse(x=>{x.frustumCulled=false;const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(bendMat);});}
 // tracé : la forme vient de trace.js (MAX, lieu, relief) ; repli sur l'ancien zigzag doux si le module manque
 function buildPath(Tk,X0,X1,RW){let th,hf=()=>0;
@@ -485,7 +492,7 @@ function buildTrack(Tk,NL){
       cg.add(box(CW*.86,.85,.5,sm,0,.45,z-LW*.25));cg.add(box(CW*.86,.85,.5,sm,0,.45,z+LW*.25));
       for(const x of[-1.4,0,1.4]){const c=new T.Mesh(new T.ConeGeometry(.22,.6,10),M('cone',()=>new T.MeshLambertMaterial({color:0xff6a10,emissive:0x331000})));c.position.set(x,.3,z);cg.add(c);}
       const bl=glowSprite(0xffa020,1.6,1);bl.position.set(0,1.05,z);cg.add(bl);race.hazards.push(bl);}
-    if(k==='trafic'){const z=lz(Tk.jam[i],NL),car=makeCar(['std','coupe','pickup','ghost'][i%4],['#4d515e','#6b5a48','#3e4a5c','#5c3e3e'][i%4]);car.position.set(0,0,z);car.rotation.y=.12;cg.add(car);
+    if(k==='trafic'){const z=lz(Tk.jam[i],NL),car=makeCar(['std','coupe','pickup','ghost'][i%4],['#4d515e','#6b5a48','#3e4a5c','#5c3e3e'][i%4]);rigid(car);placeRigid(car,cg.position.x,z,.12,cg.position.x);cg.add(car);
       for(const x of[1.85,-1.85])for(const s of[-1,1]){const h=glowSprite(0xffa020,1.1,1);h.position.set(x,.6,z+s*.7);cg.add(h);race.hazards.push(h);}
       const tri=new T.Mesh(new T.ConeGeometry(.3,.5,3),M('tri',()=>new T.MeshBasicMaterial({color:0xff3020})));tri.position.set(-3,.25,z);cg.add(tri);}
     if(k==='arrivee'){const ch=new T.Mesh(new T.PlaneGeometry(CW,RW),new T.MeshLambertMaterial({map:CHECK}));CHECK.repeat.set(2,NL*1.4);ch.rotation.x=-Math.PI/2;ch.position.y=.02;cg.add(ch);
@@ -722,17 +729,17 @@ function buildTrack(Tk,NL){
 }
 function syncCars(R,NL,now,o){
   if(race.R!==R){while(race.carG.children.length)race.carG.remove(race.carG.children[0]);
-    for(const c of R.cars){c._m=makeCar(c.model||'std',c.color,{spoiler:c.player,parts:c.parts,glow:c.player&&o.flashy?c.color:null,cop:c.cop,van:c.van});race.carG.add(c._m);bendScene(c._m);
-      if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);bendScene(c._g);}}
+    for(const c of R.cars){c._m=makeCar(c.model||'std',c.color,{spoiler:c.player,parts:c.parts,glow:c.player&&o.flashy?c.color:null,cop:c.cop,van:c.van});race.carG.add(c._m);rigid(c._m);
+      if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);rigid(c._g);}}
     race.R=R;}
-  for(const c of R.cars)if(!c._m){c._m=makeCar(c.model||'std',c.color,{cop:c.cop,van:c.van});race.carG.add(c._m);bendScene(c._m);if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);bendScene(c._g);}}
+  for(const c of R.cars)if(!c._m){c._m=makeCar(c.model||'std',c.color,{cop:c.cop,van:c.van});race.carG.add(c._m);rigid(c._m);if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);rigid(c._g);}}
   for(const c of R.cars){const m=c._m;if(!m)continue;
     const sp=c.spinT&&now-c.spinT<900?(now-c.spinT)/900*Math.PI*3:0;
-    m.position.set(c.vx*CW+CW/2,0,lz(c.vl,NL));{const ty=c.van&&c.bar>=R.turn?Math.PI/2:0;m.userData.yaw=(m.userData.yaw||0)+(ty-(m.userData.yaw||0))*.12;}m.rotation.y=sp-(c.lane-c.vl)*.6+(m.userData.yaw||0);
+    rigid(m);{const ty=c.van&&c.bar>=R.turn?Math.PI/2:0;m.userData.yaw=(m.userData.yaw||0)+(ty-(m.userData.yaw||0))*.12;}placeRigid(m,c.vx*CW+CW/2,lz(c.vl,NL),sp-(c.lane-c.vl)*.6+(m.userData.yaw||0));
     const mv=(c.p-c.vx);for(const w of m.userData.wheels)w.userData.sp.rotation.y-=mv*.9;
     if(m.userData.bar){const on=Math.floor(now/160)%2;m.userData.bar[0].color.setHex(on?0xff2030:0x300508);m.userData.bar[1].color.setHex(on?0x081030:0x2050ff);}
     if(c._g){const show=R.phase==='player'&&!c.done&&c.intent&&c.style!=='fantome'&&(c.intent.to!==c.p||c.intent.lane!==c.lane);c._g.visible=!!show;
-      if(show)c._g.position.set(c.intent.to*CW+CW/2,0,lz(c.intent.lane,NL));}
+      if(show)placeRigid(c._g,c.intent.to*CW+CW/2,lz(c.intent.lane,NL),0);}
   }
 }
 race.frame=(R,now,NL,vis,o)=>{o=o||{};
@@ -766,7 +773,7 @@ race.frame=(R,now,NL,vis,o)=>{o=o||{};
   for(let i=0;i<race.cells.length;i++)race.cells[i].visible=i<=vis;
   const fx0=(vis+1)*CW,fx1=(race.len+2)*CW;if(fx1>fx0){race.fogBox.visible=true;race.fogBox.scale.set(fx1-fx0+40,race.RW+.4,1);race.fogBox.position.set((fx0+fx1+40)/2,.05,0);}else race.fogBox.visible=false;
   // repère du joueur, nitro
-  race.ring.position.set(me._m.position.x,.02,me._m.position.z);race.ring.material.color.set(me.color);
+  race.ring.position.set(me._m.position.x,me._m.position.y+.02,me._m.position.z);race.ring.rotation.z=-me._m.rotation.y;race.ring.material.color.set(me.color);
   if(R.boost>now){if(race.flame.parent!==me._m)me._m.add(race.flame);race.flame.position.set(-me._m.userData.L/2,.42,0);race.flame.scale.set(1+Math.random()*.5,1,1);race.flame.visible=true;}else race.flame.visible=false;
   BEND.u.uBend.value=BEND.off?0:1;v.render();BEND.u.uBend.value=0;
   race.chk=(race.chk||0)+1;if(race.safe<3&&race.chk%15===0&&race.chk<=900)try{race.check();}catch(e){}

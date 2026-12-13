@@ -14,13 +14,13 @@ function rng(seed){let s=(seed>>>0)||1;return()=>(s=(s*16807)%2147483647)/214748
 // style de virage par type de zone
 const STYLE={docks:'sec',indus:'sec',cargo:'sec',pont:'large',ville:'rue',boulevard:'rue',tunnel:'large',metro:'large',
   express:'large',corniche:'cote',montagne:'lacet',barrage:'large'};
-function shapeFor(lim,style,r){
+function shapeFor(lim,style,r,RW){const half=(RW||8.1)/2;
   // renvoie {A: angle (radians, sans signe), R: rayon, kind}
   if(lim>=4){const a=(25+r()*10)*D;return{A:a,R:style==='sec'||style==='rue'?18:style==='lacet'?20:32,kind:'courbe'};}
   if(lim===3){
     if((style==='sec'||style==='rue')&&r()<.3)return{A:70*D,R:6,kind:'chicane'};
-    const a=style==='rue'||style==='sec'?90*D:(60+r()*30)*D;return{A:a,R:style==='sec'||style==='rue'?8:style==='lacet'?9:12,kind:'virage'};}
-  const a=(150+r()*30)*D;return{A:a,R:style==='lacet'?8.5:9.5,kind:'epingle'};}
+    const a=style==='rue'||style==='sec'?90*D:(60+r()*30)*D;return{A:a,R:Math.max(style==='sec'||style==='rue'?8:style==='lacet'?9:12,half+7),kind:'virage'};}
+  const a=(150+r()*30)*D;return{A:a,R:half+(style==='lacet'?7:8),kind:'epingle'};}
 function build(Tk,opt){opt=opt||{};
   const r=rng((Tk.len*7919+(Tk.seed||0)*131+Tk.t.indexOf('virage')*17)|0);
   const RW=opt.RW||8.1,Z=Tk.zones&&Tk.zones.length?Tk.zones:[{a:0,b:Tk.len,k:'ville'}];
@@ -38,9 +38,10 @@ function build(Tk,opt){opt=opt||{};
   const ok=(list,xEnd)=>{const P=trace(list,xEnd);const n=P.length;for(let i=n-1;i>=Math.max(0,n-40);i--)for(let j=0;j<i-30;j++){const dx=P[i][0]-P[j][0],dz=P[i][1]-P[j][1];if(dx*dx+dz*dz<clear*clear)return false;}return true;};
   const V=[];for(let i=0;i<=Tk.len;i++)if(Tk.t[i]==='virage')V.push(i);
   let lastLacet=1,lastPin=0;
-  V.forEach((i,k)=>{const z=zoneAt(i),st=STYLE[z.k]||'large',sh=shapeFor(Tk.lim[i],st,r);
+  V.forEach((i,k)=>{const z=zoneAt(i),st=STYLE[z.k]||'large',sh=shapeFor(Tk.lim[i],st,r,RW);
     const xc=i*CW+CW/2,gp=k?(i-V[k-1])*CW:99,gn=k<V.length-1?(V[k+1]-i)*CW:99;
-    let span=Math.max(10,sh.A*sh.R);span=Math.min(span,Math.max(10,Math.min(gp,gn)*1.6-4));
+    let span=Math.max(10,sh.A*sh.R);const room=Math.max(10,Math.min(gp,gn)*1.6-4);
+    if(span>room){sh.A=Math.max(sh.A*.5,room/sh.R);span=Math.max(10,sh.A*sh.R);}   // pas assez de place : virage moins fermé plutôt que plus serré
     // sens : lacets alternés dans la montagne, sinon au hasard ; on garde le sens qui ne recoupe pas la route
     let s=st==='lacet'&&sh.kind==='epingle'?-lastLacet:sh.kind==='epingle'&&lastPin?-lastPin:(r()<.5?-1:1);
     const xEnd=Math.min(X1,xc+span/2+40);let q=null;
