@@ -127,7 +127,7 @@ function makeWheel(r,tw,rimMat,style,cal,side){
 /* ---------- voitures modélisées dans Blender (.glb) ----------
    Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
    matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
-const GLB={carree:{url:'modeles/carree.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null}};let GLBV=0;
+const GLB={carree:{url:'modeles/carree.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null}};let COPN=0;let GLBV=0;
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
@@ -154,7 +154,7 @@ function makeGLBCar(src0,color,o){
   if(INK)inkOutline(g);
   return g;}
 function makeCar(model,color,o){
-  if(o&&o.cop&&GLB.patrouille.scene)return makeGLBCar(GLB.patrouille.scene,color,Object.assign({},o,{keepPaint:1}));
+  if(o&&o.cop){const cops=['patrouille','banalisee'].filter(k=>GLB[k].scene);if(cops.length)return makeGLBCar(GLB[cops[(COPN++)%cops.length]].scene,color,Object.assign({},o,{keepPaint:1}));}
   if(GLB[model]&&GLB[model].scene)return makeGLBCar(GLB[model].scene,color,o||{});
   o=o||{};const S=SPEC[model]||SPEC.std,g=new T.Group(),P=paintMat(color),parts=o.parts||[],has=p=>parts.includes(p);
   const {L,W,H,b0}=S,wide=has('chassis'),wr=S.wr*(has('pneus')?1.03:1),top=b0+H,yb=b0+.03;
