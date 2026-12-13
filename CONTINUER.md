@@ -21,7 +21,7 @@ Tu reprends avec moi le développement de mon jeu **Heat Run**. **Réponds toujo
 - **Artifact claude.ai** (mon jeu en ligne) : https://claude.ai/artifact/V9pzLEAUBjEdXmQEwZNvQV
   - slug `e3fb6816-20f3-4c0b-b294-a52c4e38a78e`, titre « Wanted: Blacklist — prototype » (ancien nom Heat Run) ;
   - il est **public**, donc pour republier il faut `shared_live: "public"` et `artifact_title: "Wanted: Blacklist — prototype"` ;
-  - dernière version en ligne connue : `1797192323-2f71` (13/12 : nouveau menu Liste noire taguée, écran titre ville au loin, titre Wanted: Blacklist)
+  - dernière version en ligne connue : `1797197059-2bf5` (13/12 : voitures Blender de départ, pilotes de rue, trafic civil, bus sur 2 cases)
   - fichiers : `index.html`, `gfx3d.js`, `trace.js`, `audio/`, `img/`, `lib/`, `vo/r1–r5.mp3`, `modeles/*.gltf.json`.
   - **Les .glb ne sont pas acceptés par l'artifact** : à la publication, convertir chaque `modeles/X.glb` en `modeles/X.gltf.json` (glTF JSON, binaire en base64 dans `buffers[0].uri`) et remplacer `.glb'` par `.gltf.json'` dans la ligne `const GLB=` d'une copie de `gfx3d.js`. Le dépôt garde les .glb.
 - **L'archive `heat-run.zip`** contient la version la plus récente, y compris des modifications **pas encore publiées** (voir plus bas). Pars de l'archive, pas de l'artifact.
