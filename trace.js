@@ -9,7 +9,7 @@
    Expose window.HRTrace.build(Tk, opt) -> { th(x), h(x), turns, arcs } (x = distance le long de la route, 4 par case). */
 (function(root){
 'use strict';
-const CW=4,D=Math.PI/180;
+let CW=4;const D=Math.PI/180;
 function rng(seed){let s=(seed>>>0)||1;return()=>(s=(s*16807)%2147483647)/2147483647;}
 // style de virage par type de zone
 const STYLE={docks:'sec',indus:'sec',cargo:'sec',pont:'large',ville:'rue',boulevard:'rue',tunnel:'large',metro:'large',
@@ -21,7 +21,7 @@ function shapeFor(lim,style,r,RW){const half=(RW||8.1)/2;
     if((style==='sec'||style==='rue')&&r()<.3)return{A:70*D,R:6,kind:'chicane'};
     const a=style==='rue'||style==='sec'?90*D:(60+r()*30)*D;return{A:a,R:Math.max(style==='sec'||style==='rue'?8:style==='lacet'?9:12,half+7),kind:'virage'};}
   const a=(150+r()*30)*D;return{A:a,R:half+(style==='lacet'?7:8),kind:'epingle'};}
-function build(Tk,opt){opt=opt||{};
+function build(Tk,opt){opt=opt||{};CW=opt.CW||4;
   const r=rng((Tk.len*7919+(Tk.seed||0)*131+Tk.t.indexOf('virage')*17)|0);
   const RW=opt.RW||8.1,Z=Tk.zones&&Tk.zones.length?Tk.zones:[{a:0,b:Tk.len,k:'ville'}];
   const zoneAt=i=>{for(const z of Z)if(i>=z.a&&i<=z.b)return z;return Z[Z.length-1];};

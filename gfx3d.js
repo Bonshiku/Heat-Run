@@ -7,7 +7,7 @@ function fail(){window.G3={ok:false};}
 if(!window.THREE)return fail();
 let MAXV=256;try{const c=document.createElement('canvas'),g=c.getContext('webgl')||c.getContext('experimental-webgl');if(!g)return fail();MAXV=g.getParameter(g.MAX_VERTEX_UNIFORM_VECTORS)||256;const lc=g.getExtension('WEBGL_lose_context');if(lc)lc.loseContext();}catch(e){return fail();}
 const T=THREE;
-const CW=4,LW=2.7;            // largeur d'une case (le long de la route), largeur d'une voie
+const CW=5.2,LW=2.9;          // longueur d'une case (le long de la route) : assez pour une voiture + un espace, même à l'intérieur d'un virage ; largeur d'une voie
 const BG=0x07080e;
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const rr=(a,b)=>a+rnd()*(b-a);
@@ -440,7 +440,7 @@ function placeRigid(m,lx,lz0,yaw,ox){bendJS(lx,0,lz0,RV,true);m.position.set(RV.
 function bendScene(o){o.traverse(x=>{x.frustumCulled=false;const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(bendMat);});}
 // tracé : la forme vient de trace.js (MAX, lieu, relief) ; repli sur l'ancien zigzag doux si le module manque
 function buildPath(Tk,X0,X1,RW){let th,hf=()=>0;
-  if(window.HRTrace){const tr=window.HRTrace.build(Tk,{RW,X0,X1});th=tr.th;hf=tr.h;race.turns=tr.turns;}
+  if(window.HRTrace){const tr=window.HRTrace.build(Tk,{RW,X0,X1,CW});th=tr.th;hf=tr.h;race.turns=tr.turns;}
   else{const turns=[];let cum=0;for(let i=0;i<=Tk.len;i++)if(Tk.t[i]==='virage'){const A=.85+rnd()*.35,s=cum>.3?-1:cum<-.3?1:(rnd()<.5?-1:1);cum+=s*A;turns.push({xc:i*CW+CW/2,A:s*A});}
     const SPAN=24;th=x=>{let a=0;for(const q of turns){const k=(x-(q.xc-SPAN/2))/SPAN;a+=q.A*(k<=0?0:k>=1?1:k*k*(3-2*k));}return a;};race.turns=turns;}
   const DX=(X1-X0)/(BNP-1),P=BEND.u.uPath.value;let px=X0,pz=0,x=X0;const st=.25;
@@ -735,11 +735,11 @@ function syncCars(R,NL,now,o){
   for(const c of R.cars)if(!c._m){c._m=makeCar(c.model||'std',c.color,{cop:c.cop,van:c.van});race.carG.add(c._m);rigid(c._m);if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);rigid(c._g);}}
   for(const c of R.cars){const m=c._m;if(!m)continue;
     const sp=c.spinT&&now-c.spinT<900?(now-c.spinT)/900*Math.PI*3:0;
-    rigid(m);{const ty=c.van&&c.bar>=R.turn?Math.PI/2:0;m.userData.yaw=(m.userData.yaw||0)+(ty-(m.userData.yaw||0))*.12;}placeRigid(m,c.vx*CW+CW/2,lz(c.vl,NL),sp-(c.lane-c.vl)*.6+(m.userData.yaw||0));
+    rigid(m);m.scale.setScalar(.92);{const ty=c.van&&c.bar>=R.turn?Math.PI/2:0;m.userData.yaw=(m.userData.yaw||0)+(ty-(m.userData.yaw||0))*.12;}placeRigid(m,c.vx*CW+CW/2,lz(c.vl,NL),sp-(c.lane-c.vl)*.6+(m.userData.yaw||0));
     const mv=(c.p-c.vx);for(const w of m.userData.wheels)w.userData.sp.rotation.y-=mv*.9;
     if(m.userData.bar){const on=Math.floor(now/160)%2;m.userData.bar[0].color.setHex(on?0xff2030:0x300508);m.userData.bar[1].color.setHex(on?0x081030:0x2050ff);}
     if(c._g){const show=R.phase==='player'&&!c.done&&c.intent&&c.style!=='fantome'&&(c.intent.to!==c.p||c.intent.lane!==c.lane);c._g.visible=!!show;
-      if(show)placeRigid(c._g,c.intent.to*CW+CW/2,lz(c.intent.lane,NL),0);}
+      if(show){placeRigid(c._g,c.intent.to*CW+CW/2,lz(c.intent.lane,NL),0);c._g.scale.setScalar(.92);}}
   }
 }
 race.frame=(R,now,NL,vis,o)=>{o=o||{};
@@ -751,7 +751,7 @@ race.frame=(R,now,NL,vis,o)=>{o=o||{};
   const me=P0(R),mx=me.vx*CW+CW/2;
   const kk0=Math.max(0,Math.min(1,(1.4-v.w/v.h)/.4));race.camX+=(mx+CW*.3*(1-kk0)-race.camX)*Math.min(1,dt*5);
   const sh=R.shake>0?R.shake:0,jx=(Math.random()-.5)*.5*sh,jy=(Math.random()-.5)*.35*sh;
-  const near=(NL<=2?.86:NL>=4?1.12:1)*.86;
+  const near=(NL<=2?.86:NL>=4?1.12:1)*.86*1.1;
   const asp=v.w/v.h,kk=Math.max(0,Math.min(1,(1.4-asp)/.4));// écran étroit (téléphone en portrait) : caméra derrière la voiture
   // cap de la caméra lissé (regarde un peu devant) : elle suit les épingles sans à-coups ; hauteur = relief de la route
   const hb0=bendJS(race.camX,0,0,new T.Vector3()),tgt=bendJS(race.camX+2,0,0,new T.Vector3()).th;
