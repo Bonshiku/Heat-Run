@@ -801,7 +801,7 @@ let DIFF=1;try{const v=localStorage.getItem('heatrun-diff');if(v!=null)DIFF=Math
 const DF=()=>DIFFS[DIFF],dk=n=>Math.max(1,Math.round(n*DF().dmg));
 function setDiff(i){DIFF=(i+DIFFS.length)%DIFFS.length;try{localStorage.setItem('heatrun-diff',DIFF);}catch(e){}}
 function myIni(){const g=(run.car&&run.car.id?run.car:GARAGE.find(x=>x.id===run.car))||GARAGE[0];return (g.ini||5)+(has('turbo')?1:0)+(has('moteur')?1:0);}
-function streetRacers(n,bonus){const names=shuffle(NAMES),cols=shuffle(RCOL);return Array.from({length:n},(_,k)=>{const st=pick(stylePool()),S=STYLES[st],mb=men(1)?1:0;return{name:names[k],color:cols[k%cols.length],style:st,tag:S.tag,model:pick(['std','std','muscle','coupe']),lo:S.lo+bonus+mb,hi:S.hi+bonus+mb,ini:Math.max(1,({normal:5,brute:5,bloqueur:4,prudent:3,nitro:7,finisseur:4,collant:6,chauffard:5,provoc:5}[st]||5)+ri(-1,1)+(DIFF>=2?1:0))};});}
+function streetRacers(n,bonus){const names=shuffle(NAMES),cols=shuffle(RCOL);return Array.from({length:n},(_,k)=>{const st=pick(stylePool()),S=STYLES[st],mb=men(1)?1:0;return{name:names[k],color:cols[k%cols.length],style:st,tag:S.tag,model:pick(['pickup','hatch','mini4x4','bulle']),lo:S.lo+bonus+mb,hi:S.hi+bonus+mb,ini:Math.max(1,({normal:5,brute:5,bloqueur:4,prudent:3,nitro:7,finisseur:4,collant:6,chauffard:5,provoc:5}[st]||5)+ri(-1,1)+(DIFF>=2?1:0))};});}
 const PAINTS=['#2ee6ff','#ff2e88','#ffe14d','#ff6a2e','#f4f4f4'];
 const GARAGE=[
   {id:'runner',ini:5,plan:'Un peu de tout : Accélérer en ligne droite, garde les Virages pour les cases roses et Déboîter pour sortir du trafic. La Nitro se gagne en route.',n:'La Carrée',model:'carree',color:'#2ee6ff',hp:30,tag:'Polyvalente',tx:'Une petite sportive des années 80, sans rien dessus. Équilibrée, un peu de tout.',deck:['accel','accel','accel','accel','virage','virage','deboite','refroidir']},
@@ -1280,7 +1280,7 @@ $('lanes').addEventListener('click',e=>{const b=e.target.closest('.lb');if(b&&!b
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('heatrun-mute',muted?'1':'0');}catch(e){}$('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';if(muted)voStop();};
 $('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';
 
-const MODELS={std:[18,30],muscle:[20,34],coupe:[16,31],pickup:[23,38],ghost:[19,33],nitro:[16,28],super:[22,32]};
+const MODELS={std:[18,30],muscle:[20,34],coupe:[16,31],pickup:[23,38],ghost:[19,33],nitro:[16,28],super:[22,32],carree:[18,30],roadster:[16,31],brutus:[20,34],hatch:[18,30],mini4x4:[20,28],bulle:[16,26]};
 function carShape(x,y,col,glow,s,rot,model,cx){
   const k=cx||g,m=model||'std',[w,l]=MODELS[m]||MODELS.std,t=performance.now();
   k.save();k.translate(x,y);k.rotate(Math.PI/2+(rot||0));k.scale(s,s);
