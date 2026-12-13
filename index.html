@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heat Run — prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&family=Permanent+Marker&family=Rubik+Spray+Paint&family=Sedgwick+Ave+Display&family=Allerta+Stencil&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&family=Permanent+Marker&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
 <style>
 /* VOICE: nuit street, nerveux, jeu de cartes au tour par tour
    IDEA: une table de jeu posée sur une rue de nuit : la route est un plateau de cases
@@ -472,37 +472,36 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 
 /* ---------- menu principal : la Liste noire punaisée au mur ---------- */
 .mwall{position:absolute;inset:0 0 46px 0;overflow:hidden;background:
- radial-gradient(ellipse 40% 70% at 64% 0%,#ffd9a040,#ffd9a000 70%),
- radial-gradient(circle at 0% 0%,#ff2e8840,#ff2e8800 40%),
- radial-gradient(circle at 100% 100%,#2ee6ff30,#2ee6ff00 45%),
- radial-gradient(ellipse 120% 40% at 50% 110%,#000a,#0000 70%),
- url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='180'%3E%3Cpath d='M0 .5H360' stroke='%23000' stroke-opacity='.45' stroke-width='2'/%3E%3Cpath d='M0 2.5H360' stroke='%23fff' stroke-opacity='.05' stroke-width='1'/%3E%3Cg fill='%23000' fill-opacity='.55'%3E%3Ccircle cx='45' cy='45' r='4'/%3E%3Ccircle cx='225' cy='45' r='4'/%3E%3Ccircle cx='135' cy='135' r='4'/%3E%3Ccircle cx='315' cy='135' r='4'/%3E%3C/g%3E%3C/svg%3E"),
- url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .08 0 0 0 0 .1 0 0 0 .7 -.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E"),
- linear-gradient(#34343b,#23232a 70%,#1a1a20);animation:fadeIn .5s both}
-.mwall::after{content:'';position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+ radial-gradient(ellipse 45% 75% at 64% -5%,#ffd9a033,#ffd9a000 70%),
+ radial-gradient(circle at 0% 0%,#ff2e8833,#ff2e8800 40%),
+ radial-gradient(circle at 100% 100%,#2ee6ff2a,#2ee6ff00 45%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='180'%3E%3Cg fill='none' stroke='%230b0614' stroke-linecap='round'%3E%3Cpath d='M0 1.5H360' stroke-width='4'/%3E%3Cpath d='M0 5H360' stroke='%23ffffff' stroke-opacity='.08' stroke-width='2'/%3E%3C/g%3E%3Cg fill='%230b0614'%3E%3Ccircle cx='45' cy='45' r='5'/%3E%3Ccircle cx='225' cy='45' r='5'/%3E%3Ccircle cx='135' cy='135' r='5'/%3E%3Ccircle cx='315' cy='135' r='5'/%3E%3C/g%3E%3C/svg%3E"),
+ radial-gradient(circle,#0b061455 1.3px,#0000 1.6px) 0 0/7px 7px,
+ linear-gradient(#3b3a4c,#2d2c3c 60%,#232232);animation:fadeIn .5s both}
+.mwall::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#0b0614 1.4px,#0000 1.8px) 0 0/6px 6px;-webkit-mask:linear-gradient(#0000 55%,#000);mask:linear-gradient(#0000 55%,#000);opacity:.5}
 #intro.picking .mwall{opacity:0;pointer-events:none;transition:opacity .35s}
 .sheet{position:absolute;top:clamp(10px,4vh,44px);right:clamp(18px,4vw,64px);width:min(800px,calc(100vw - 540px));box-sizing:border-box;color:#f4ecdd}
 .tw-h{position:relative;display:flex;align-items:flex-end;gap:18px;margin:0 0 6px 10px}
-.tw-h h2{margin:0;font:400 clamp(54px,6vw,92px)/.9 "Rubik Spray Paint",Bangers,sans-serif;color:#f4ecdd;text-shadow:0 0 18px #ffffff30,4px 5px 0 #0009;transform:rotate(-4deg);transform-origin:left bottom;filter:url(#spray);animation:sprayIn .5s .1s both}
-.tw-h .cnt{font:400 clamp(26px,2.8vw,40px)/1 "Rubik Spray Paint",Bangers,sans-serif;color:#ff2340;text-shadow:0 0 14px #ff234066,3px 3px 0 #0009;transform:rotate(-8deg);margin-bottom:10px;filter:url(#spray);animation:sprayIn .4s .45s both}
+.tw-h h2{margin:0;font:400 clamp(58px,6.4vw,98px)/.95 "Sedgwick Ave Display",cursive;color:#f4ecdd;-webkit-text-stroke:4px #0b0614;paint-order:stroke fill;text-shadow:5px 6px 0 #ff2e88,9px 11px 0 #0b0614;transform:rotate(-4deg);transform-origin:left bottom;animation:sprayIn .5s .1s both}
+.tw-h .cnt{font:400 clamp(30px,3vw,44px)/1 Bangers,Impact,sans-serif;letter-spacing:.04em;color:#ffd23f;-webkit-text-stroke:3px #0b0614;paint-order:stroke fill;text-shadow:3px 4px 0 #0b0614;transform:rotate(-8deg);margin-bottom:14px;animation:sprayIn .4s .45s both}
 @keyframes sprayIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
 .tw-g{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:clamp(8px,2.2vh,26px) 30px}
 .tg{all:unset;box-sizing:border-box;position:relative;justify-self:start;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;padding:4px 10px 6px;transform:rotate(var(--r));cursor:default;animation:sprayIn .35s var(--d) both}
-.tg .no{font:400 clamp(16px,1.5vw,22px)/1 "Allerta Stencil",monospace;color:#f4ecdd;background:#f4ecdd;-webkit-background-clip:text;opacity:.75;letter-spacing:.04em}
-.tg .nm{position:relative;display:block;justify-self:start;font:400 clamp(36px,4vw,60px)/1 "Sedgwick Ave Display",cursive;color:var(--c);white-space:nowrap;text-shadow:0 0 12px color-mix(in srgb,var(--c) 45%,#0000),3px 3px 0 #000a;filter:url(#spray)}
-.tg .nm i{position:absolute;top:78%;width:2px;border-radius:0 0 2px 2px;background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 30%,#0000));opacity:.75}
-.tg .cr{grid-column:2;font:400 clamp(10px,.9vw,13px)/1.2 "Allerta Stencil",monospace;color:#f4ecddaa;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tg svg.mk{position:absolute;inset:-8px -14px;width:calc(100% + 28px);height:calc(100% + 16px);overflow:visible;pointer-events:none;filter:url(#spray)}
+.tg .no{font:400 clamp(20px,1.8vw,26px)/1 Bangers,Impact,sans-serif;color:#f4ecdd;-webkit-text-stroke:2px #0b0614;paint-order:stroke fill;text-shadow:2px 2px 0 #0b0614;letter-spacing:.04em}
+.tg .nm{position:relative;display:block;justify-self:start;font:400 clamp(36px,4vw,60px)/1 "Sedgwick Ave Display",cursive;color:var(--c);white-space:nowrap;-webkit-text-stroke:3px #0b0614;paint-order:stroke fill;text-shadow:4px 4px 0 #0b0614}
+.tg .nm i{position:absolute;top:74%;width:5px;border-radius:0 0 4px 4px;background:var(--c);border:2px solid #0b0614;border-top:0;z-index:-1}
+.tg .cr{grid-column:2;margin-top:4px;font:700 clamp(10px,.9vw,13px)/1.2 "Chakra Petch",sans-serif;color:#c9cde6;text-shadow:1px 1px 0 #0b0614;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg svg.mk{position:absolute;inset:-8px -14px;width:calc(100% + 28px);height:calc(100% + 16px);overflow:visible;pointer-events:none}
 .tg svg.mk path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.tg.beat .nm{opacity:.55;filter:url(#spray) saturate(.4)}.tg .nm svg.mk{inset:-4px -10px;width:calc(100% + 20px);height:calc(100% + 8px)}.tg.beat svg.mk path{stroke:#0c0c10;stroke-width:4;opacity:.88}
-.tg.cur svg.mk path{stroke:#ff2340;stroke-width:5;stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1s .9s ease-out forwards}
+.tg.beat .nm{color:color-mix(in srgb,var(--c) 45%,#3b3a4c)}.tg.beat .nm i{display:none}.tg .nm svg.mk{inset:-4px -10px;width:calc(100% + 20px);height:calc(100% + 8px)}.tg.beat svg.mk path{stroke:#0b0614;stroke-width:6}
+.tg.cur svg.mk{inset:-16px -26px;width:calc(100% + 52px);height:calc(100% + 32px);z-index:-1}.tg.cur svg.mk path.o{stroke:#0b0614;stroke-width:10}.tg.cur svg.mk path{stroke:#ff2340;stroke-width:5;stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1s .9s ease-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 .tg.cur .ar{position:absolute;left:calc(100% + 18px);top:34%;white-space:nowrap;font:400 22px/1 "Rubik Spray Paint",Bangers,sans-serif;color:#ff2340;transform:rotate(-6deg);text-shadow:2px 2px 0 #0009;animation:sprayIn .3s 1.6s both}
-.tg.lock .nm{color:#55555d;text-shadow:none;filter:none;opacity:.6}.tg.lock .no{opacity:.35}
-.tg.lock::before{content:'';position:absolute;inset:-4px -14px;background:#3a3a41;opacity:.92;transform:skewX(-6deg);box-shadow:0 0 0 3px #3a3a4155;border-radius:2px}
+.tg.lock .nm{color:#4b4a5c;-webkit-text-stroke:0;text-shadow:none}.tg.lock .no{opacity:.4}
+.tg.lock::before{content:'';position:absolute;inset:-4px -14px;background:radial-gradient(circle,#0b061440 1.2px,#0000 1.5px) 0 0/5px 5px,#45445a;border:3px solid #0b0614;transform:skewX(-6deg);box-shadow:4px 4px 0 #0b0614}
 .tg.lock>*{position:relative}
 .tg.beat,.tg.cur{cursor:pointer}.tg.beat:hover,.tg.cur:hover,.tg.cur:focus-visible{transform:rotate(0) scale(1.05)}
-.tw-f{margin:14px 0 0 12px;font:400 13px/1.3 "Allerta Stencil",monospace;color:#f4ecddaa;letter-spacing:.06em;text-transform:uppercase}
+.tw-f{margin:18px 0 0 12px;font:700 13px/1.3 "Chakra Petch",sans-serif;color:#c9cde6;letter-spacing:.06em;text-transform:uppercase}
 .pol{all:unset;box-sizing:border-box;position:relative;display:block;padding:6px 6px 0;background:#fbf9f4;box-shadow:0 4px 10px #0005;transform:rotate(var(--r));transition:transform .18s,box-shadow .18s;cursor:default}
 .pol::before{content:'';position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7a8a,#c8102e 60%,#6d0715);box-shadow:1px 2px 2px #0006;z-index:2}
 .pol .ph{display:block;position:relative;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--c) 45%,#0000),#0000 70%),linear-gradient(#232031,#0c0a12)}
@@ -541,7 +540,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 
 <section class="panel on menu" id="intro">
   <div class="g3host" id="heroGL"></div><div class="g3host" id="menuGL"></div><div class="mshade"></div>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="spray" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></svg><div class="mwall" id="mwall" hidden><div class="sheet" id="sheet"></div><div class="mycar" id="mycar"></div></div>
+  <div class="mwall" id="mwall" hidden><div class="sheet" id="sheet"></div><div class="mycar" id="mycar"></div></div>
   <div class="press" id="press"><p class="kick">Une ville. Une Liste noire. Dix noms à rayer.</p><h1 class="logo">HEAT<br>RUN</h1><p class="blink">Appuie sur Entrée</p></div>
   <div class="mmenu" id="mmenu" hidden>
     <p class="mkick" id="mkick"></p><h1 class="logo sm">HEAT RUN</h1>
@@ -1623,8 +1622,8 @@ const MITEMS=[...document.querySelectorAll('#mnav .mi')];
 /* Feuille de la Liste noire : une photo de surveillance par rival, rayée quand il est battu, entourée quand c'est le prochain */
 /* Liste noire taguée à la bombe sur le mur : un nom par rival, barré quand il est battu, entouré quand c'est le prochain, effacé (repeint) tant qu'il est inconnu */
 function sheetHTML(){const bt=beaten(),R=[-3,2,-1.5,2.5,-2,1.5,-2.5,3,-1,2];
-  const strike=i=>`<svg class="mk" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M3 ${26+i%3} L16 ${10+i%4} L28 ${30-i%3} L42 ${8+i%3} L55 ${29-i%4} L69 ${9+i%2} L82 ${27-i%3} L97 ${12+i%3}"/></svg>`;
-  const circ='<svg class="mk" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M60 2 C88 1 100 12 99 22 C97 35 72 39 46 38 C18 37 1 31 2 20 C3 8 24 2 66 5"/></svg>';
+  const strike=i=>`<svg class="mk" viewBox="0 0 100 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M3 ${26+i%3} L16 ${10+i%4} L28 ${30-i%3} L42 ${8+i%3} L55 ${29-i%4} L69 ${9+i%2} L82 ${27-i%3} L97 ${12+i%3}"/></svg>`;
+  const cp='M60 2 C88 1 100 12 99 22 C97 35 72 39 46 38 C18 37 1 31 2 20 C3 8 24 2 66 5',circ=`<svg class="mk" viewBox="-6 -6 112 52" preserveAspectRatio="none" overflow="visible"><path class="o" vector-effect="non-scaling-stroke" d="${cp}"/><path vector-effect="non-scaling-stroke" d="${cp}"/></svg>`;
   const drips=(n,k)=>[0,1,2].slice(0,1+k%3).map(j=>`<i style="left:${12+((k*37+j*29)%70)}%;height:${10+((k*13+j*7)%22)}px"></i>`).join('');
   const tags=LIST.map((B,i)=>{const st=i<bt?'beat':i===bt?'cur':'lock';
     return `<button class="tg ${st}" style="--r:${R[i]}deg;--c:${st==='lock'?'#55555d':B.color};--d:${(.3+i*.08).toFixed(2)}s" ${st==='lock'?'tabindex="-1" aria-disabled="true"':`data-pol="${i}"`} title="${st==='lock'?'Bats le pilote précédent pour découvrir ce nom':esc(B.n+' « '+B.nick+' » · '+B.car+(st==='beat'?' · revanche':''))}">
