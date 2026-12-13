@@ -16,13 +16,31 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 'Chakra Petch',system-ui,sans-serif;overflow:hidden}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#hud{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 16px;font-size:13px;color:var(--mute);border-bottom:1px solid #ffffff14}
-#hud b{display:block;font-size:20px;line-height:1.1;color:var(--ink)}
+#app{--pc:#2ee6ff}
+#hud{position:relative;z-index:3;display:flex;align-items:center;gap:8px 16px;padding:6px 16px 8px 10px;font-size:12px;color:#c3c7e0;background:radial-gradient(#ffffff10 1px,transparent 1.4px) 0 0/7px 7px,linear-gradient(#141022,#0b0814);border-bottom:4px solid #0b0614;box-shadow:0 2px 0 var(--pc),0 6px 14px #000a}
+#hud .hpos{display:flex;align-items:flex-end;gap:2px;padding:2px 18px 2px 14px;background:#0b0614;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);border-left:4px solid var(--pc);line-height:.9}
+#hud .hpos b{font:44px/0.9 Bangers,Impact,sans-serif;color:var(--pc);text-shadow:2px 2px 0 #000;letter-spacing:1px}#hud .hpos sup{font:700 18px/1 "Chakra Petch",sans-serif;vertical-align:top;margin-left:1px}
+#hud .hpos small{font:22px/1 Bangers,Impact,sans-serif;color:#9aa0c3;padding-bottom:3px}
+#hud .hrt{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:260px}
+#hud .hpl{font:20px/1 Bangers,Impact,sans-serif;letter-spacing:1px;color:#f4ecdd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .hsub{font-size:12px;color:#9aa0c3;white-space:nowrap}
+#hud .hlab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9aa0c3;white-space:nowrap}#hud .hlab b{font-size:15px;color:#f4ecdd}
+#hud .hprog{flex:1;min-width:140px;display:flex;flex-direction:column;gap:5px}
+#hud .htrack{position:relative;height:10px;background:#0b0614;border:2px solid #2c2542;border-radius:6px;margin-right:22px}
+#hud .htrack i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,transparent,var(--pc));border-radius:4px}
+#hud .htrack em{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--pc);border:3px solid #0b0614;border-radius:50%;box-shadow:0 0 8px var(--pc)}
+#hud .hflag{position:absolute;right:-24px;top:50%;transform:translateY(-55%);font-size:16px}
+#hud .hcell{display:flex;flex-direction:column;gap:5px}
+#hud .hbar{width:110px;height:10px;background:#0b0614;border:2px solid #2c2542;border-radius:6px;overflow:hidden}#hud .hbar i{display:block;height:100%}
+#hud .hstar{font-size:17px;line-height:1;color:#ffb347;letter-spacing:1px}#hud .hstar.hot{color:#ff4d6d;text-shadow:0 0 8px #ff4d6d}#hud .hstar s{text-decoration:none;color:#2c2542}
+#hud .hchip{display:flex;flex-direction:column;align-items:center;padding:3px 12px;background:#0b0614;border:2px solid #2c2542;border-radius:8px;min-width:64px}
+#hud .hchip b{font:20px/1 Bangers,Impact,sans-serif;letter-spacing:1px;color:#f4ecdd}#hud .hchip span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#ffe14d}
+#mute{display:none!important}
 .bar{width:110px;height:8px;background:#ffffff1f;border-radius:4px;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;border-radius:4px}
 #board{position:relative;min-height:200px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .panel canvas{position:static;inset:auto}
-#bottom{--pc:#2ee6ff;position:relative;padding:12px 12px 6px;background:radial-gradient(ellipse 60% 120% at 50% 110%,#221a3a,#120e1f 60%,#0b0814);display:grid;grid-template-columns:196px minmax(0,1fr) 170px;grid-template-rows:auto auto 1fr;grid-template-areas:"eng cards gear" "up cards piles" "mute cards piles";gap:4px 10px;overflow:visible}
+#bottom{--pc:#2ee6ff;position:relative;padding:12px 12px 6px;background:radial-gradient(ellipse 60% 120% at 50% 110%,#221a3a,#120e1f 60%,#0b0814);display:grid;grid-template-columns:196px minmax(0,1fr) 170px;grid-template-rows:auto auto 1fr;grid-template-areas:"eng cards gear" "up cards gear" "mute cards piles";gap:4px 10px;overflow:visible}
 #bottom::before{content:'';position:absolute;inset:0;background:radial-gradient(#ffffff10 1px,transparent 1.4px) 0 0/7px 7px;pointer-events:none}
 #bottom .dashbg{position:absolute;left:0;right:0;top:-14px;width:100%;height:28px;pointer-events:none}
 #bottom .wheel{position:absolute;left:50%;bottom:0;width:min(760px,56vw);aspect-ratio:1;transform:translate(-50%,72%);opacity:.5;pointer-events:none;filter:drop-shadow(0 -6px 14px #000c)}
@@ -44,7 +62,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bottom .steer .lb[data-d="-1"]{align-items:flex-start;padding-left:2px}#bottom .steer .lb[data-d="1"]{align-items:flex-end;padding-right:2px}
 #bottom .steer .lb:not([disabled]):hover b{filter:brightness(1.4)}
 #bottom .steer .lb[disabled]{opacity:.3}
-#endTurn{grid-area:gear;position:relative;z-index:1;justify-self:center;width:150px;height:64px;border-radius:32px;padding:10px;background:radial-gradient(circle at 35% 30%,#ff7ab8,#ff2e88 45%,#9a0f4e);border:5px solid #0b0614;box-shadow:0 6px 0 #0b0614,0 0 18px #ff2e8866;color:#fff;font:700 13px/1.1 inherit;text-shadow:0 2px 0 #0b0614}
+#endTurn{grid-area:gear;position:relative;z-index:1;justify-self:center;align-self:center;width:150px;height:64px;border-radius:32px;padding:10px;background:radial-gradient(circle at 35% 30%,#ff7ab8,#ff2e88 45%,#9a0f4e);border:5px solid #0b0614;box-shadow:0 6px 0 #0b0614,0 0 18px #ff2e8866;color:#fff;font:700 13px/1.1 inherit;text-shadow:0 2px 0 #0b0614}
 #endTurn::after{content:'';position:absolute;left:50%;top:100%;width:14px;height:14px;transform:translateX(-50%);background:linear-gradient(90deg,#3a3550,#8a86a0,#3a3550);border:3px solid #0b0614;border-top:0;z-index:-1}
 #endTurn[disabled]{filter:grayscale(.7) brightness(.6)}
 #cards{grid-area:cards;position:relative;z-index:2;display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:10px 6px 0;overflow-x:auto;overflow-y:visible}
@@ -355,7 +373,7 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 #lore .dots b{color:#ff2e88}
 
 #fader{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:100;transition:opacity .45s ease}#fader.on{opacity:1;pointer-events:auto}
-.pauseBtn{position:fixed;top:10px;right:12px;z-index:70;font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#141624e6;border:1px solid #ffffff26;border-radius:9px;padding:8px 12px;min-height:38px;cursor:pointer}
+.pauseBtn{position:fixed;top:12px;right:12px;z-index:70;font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#0b0614;border:2px solid #2c2542;border-radius:9px;padding:8px 12px;min-height:38px;cursor:pointer}
 .pauseBtn:hover,.pauseBtn:focus-visible{border-color:var(--na);outline:none}
 @media(max-width:600px){.pauseBtn span{display:none}}
 #hud,#driveHud{padding-right:130px!important}
@@ -401,7 +419,7 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 .fgo span{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#c9cde6}.fgo b{font-size:28px;font-style:italic;color:var(--fc)}
 @keyframes fgo{from{opacity:0;transform:scale(1.6)}}
 @media(max-width:700px){#bottom{grid-template-columns:1fr 1fr;grid-template-areas:"eng gear" "up down" "cards cards" "mute piles"}#bottom .wheel{display:none}#cards{justify-content:flex-start}#cards .card{margin:0 2px;transform:none}#energy .tacho{width:100px;height:86px}#endTurn{width:88px;height:88px;font-size:12px}}
-@media(max-width:600px){.card{width:128px}#hud{gap:2px 12px;font-size:11px;padding-top:6px;padding-bottom:6px}#hud b{font-size:15px}.bar{width:70px}#hud>div:first-child{flex-basis:100%}#info{gap:6px}#energy .note{display:none}#piles{display:none}#mute{display:none}}
+@media(max-width:600px){.card{width:128px}#hud{flex-wrap:wrap;gap:4px 10px}#hud .hpos b{font-size:32px}#hud .hrt{max-width:none;flex:1}#hud .hprog{flex-basis:100%;order:9}#hud .hbar{width:70px}#hud .hchip{min-width:0;padding:2px 8px}#info{gap:6px}#energy .note{display:none}#piles{display:none}#mute{display:none}}
 @media(prefers-reduced-motion:reduce){.card,.card:hover{transition:none;transform:none}}
 #tuto{position:fixed;inset:0;z-index:60;display:none}#tuto.on{display:block}
 #tuto .hole{position:absolute;border-radius:14px;border:2px solid #ff2e88;box-shadow:0 0 0 9999px #05060bcc,0 0 26px #ff2e88aa;transition:all .35s cubic-bezier(.3,.8,.3,1);pointer-events:none}
@@ -1091,11 +1109,15 @@ const nRacers=()=>R.def.kind==='poursuite'?R.cars.length:R.cars.filter(c=>!c.cop
 function render(){
   if(!R)return;
   const me=P(),f=run.hp/run.max,hpc=f>.5?'#7cff6b':f>.25?'#ffb347':'#ff4d6d';
-  $('hud').innerHTML=`<div>${esc(R.def.n)}${run.men?` · ☠${run.men}`:''} · tour ${R.turn} · cible ${esc(LIST[run.target].n)}<b>${placeOf()}<small>/${nRacers()}</small></b></div>
-  <div>Carrosserie ${run.hp}/${run.max}<div class="bar"><i style="width:${f*100}%;background:${hpc}"></i></div></div>
-  <div title="Chaque étoile : +5 % de tête-à-queue, +15 % de réputation">Recherche${R.heat?` · rép. ×${(1+R.heat*.15).toFixed(2).replace(/0$/,'')}`:''}<b>${stars(R.heat)}</b></div>
-  <div>Case<b>${me.p} / ${R.T.len}</b></div><div>Cash<b>${run.cash} $</b></div><div>Réputation<b>${run.rep} <small style="font-size:11px;color:#ffe14d">${REPT[repTier()].n}</small></b></div>`;
-  $('bottom').style.setProperty('--pc',run.paint);
+  const pl=placeOf(),nr=nRacers(),prog=Math.max(0,Math.min(1,me.p/R.T.len)),rt=REPT[repTier()].n;
+  $('hud').innerHTML=`<div class="hpos" title="Ta place"><b>${pl}<sup>${pl===1?'er':'e'}</sup></b><small>/${nr}</small></div>
+  <div class="hrt"><span class="hpl">${esc(R.def.n)}</span><span class="hsub">Tour ${R.turn}${run.men?` · ☠ Menace ${run.men}`:''} · cible <b style="color:${LIST[run.target].color}">${esc(LIST[run.target].n)}</b></span></div>
+  <div class="hprog" title="Case ${me.p} sur ${R.T.len}"><span class="hlab">Case <b>${me.p}</b>/${R.T.len}</span><div class="htrack"><i style="width:${prog*100}%"></i><em style="left:${prog*100}%"></em><span class="hflag">🏁</span></div></div>
+  <div class="hcell" title="Carrosserie"><span class="hlab">Carrosserie <b style="color:${hpc}">${run.hp}</b>/${run.max}</span><div class="hbar"><i style="width:${f*100}%;background:${hpc}"></i></div></div>
+  <div class="hcell" title="Chaque étoile : +5 % de tête-à-queue, +15 % de réputation"><span class="hlab">Recherche${R.heat?` · rép. ×${(1+R.heat*.15).toFixed(2).replace(/0$/,'')}`:''}</span><span class="hstar${R.heat>=3?' hot':''}">${'★'.repeat(R.heat)}<s>${'★'.repeat(Math.max(0,5-R.heat))}</s></span></div>
+  <div class="hchip" title="Cash"><b>${run.cash} $</b><span>Cash</span></div>
+  <div class="hchip" title="Réputation"><b>${run.rep}</b><span>${esc(rt)}</span></div>`;
+  $('app').style.setProperty('--pc',run.paint);
   $('energy').innerHTML=`${tachoDash(R.eng)}<span>Moteur ${R.eng}/${ENGMAX}</span><span class="note">refroidit de ${coolOf()} en fin de tour</span>${R.aspi?'<span class="note" style="color:#2ee6ff;font-weight:700">Aspiration : +1 au prochain déplacement</span>':''}`;
   const cost=R.free>0?0:1,lb=(d,lab)=>{const w=laneWhy(d),boom=!w&&R.eng+cost>ENGMAX;return `<button class="btn alt lb" data-d="${d}" ${w?'disabled':''} title="${esc(w||'')}">${lab} · ${cost}°${boom?' ⚠':''}</button>`;};
   $('lanes').innerHTML=`<div class="steer" title="Changer de voie">${lb(-1,'<b>↶</b>Voie ↑<br>')}<svg viewBox="-40 -40 80 80"><circle r="33" fill="none" stroke="#0b0614" stroke-width="11"/><circle r="33" fill="none" stroke="#2c2542" stroke-width="7"/><circle r="38" fill="none" stroke="var(--pc)" stroke-width="1.5" opacity=".8"/><path d="M-31,2 L-10,-2 L-8,7 L-29,12 Z M31,2 L10,-2 L8,7 L29,12 Z M-5,9 L5,9 L4,31 L-4,31 Z" fill="#2c2542" stroke="#0b0614" stroke-width="2"/><circle r="11" fill="#1b1030" stroke="#0b0614" stroke-width="3"/><rect x="-3" y="-39" width="6" height="9" rx="1.5" fill="var(--pc)"/></svg>${lb(1,'<b>↷</b>Voie ↓<br>')}</div>`;
