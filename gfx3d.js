@@ -86,6 +86,8 @@ const SPEC={
   ghost: {L:4.25,W:1.84,H:.5, b0:.23,wr:.34,nose:.4,cab:[1.7,.38,-.25,.52,.5],duck:.02,tum:.1},
   nitro: {L:3.35,W:1.74,H:.54,b0:.25,wr:.33,nose:.42,cab:[1.45,.44,-.4,.52,.15],duck:0,tum:.12},
   super: {L:4.25,W:2.0, H:.42,b0:.2, wr:.33, nose:.22,cab:[1.15,.28,-.25,.78,.8],duck:.08,tum:.18}};
+// modèles Blender : gabarit de secours (avant chargement, fantômes) pris sur la voiture codée la plus proche
+SPEC.roadster=SPEC.coupe;SPEC.brutus=SPEC.muscle;SPEC.carree=SPEC.carree||SPEC.std;
 const DECAL={};
 function decalTex(kind,col){const k=kind+col;if(DECAL[k])return DECAL[k];
   const t=ctex(512,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle=col;g.strokeStyle=col;
@@ -129,7 +131,7 @@ function makeWheel(r,tw,rimMat,style,cal,side){
 /* ---------- voitures modélisées dans Blender (.glb) ----------
    Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
    matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
-const GLB={carree:{url:'modeles/carree.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null}};let COPN=0;let GLBV=0;
+const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/roadster.glb',scene:null},brutus:{url:'modeles/brutus.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null}};let COPN=0;let GLBV=0;
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
@@ -1138,7 +1140,7 @@ show.init=()=>{const c=document.createElement('canvas');c.className='g3show';con
 
 
 /* ---------- ÉCRAN TITRE : la ville vue de très loin, depuis une voie rapide où passent des courses ---------- */
-const VLANES=[.6,-3.4],VCOL=['#2ee6ff','#ff2e88','#ffb347','#b388ff','#7cff6b','#ff6a2e','#ffe14d','#e8e8ff'],VMOD=['carree','muscle','coupe','pickup','super','nitro','ghost','std'];
+const VLANES=[.6,-3.4],VCOL=['#2ee6ff','#ff2e88','#ffb347','#b388ff','#7cff6b','#ff6a2e','#ffe14d','#e8e8ff'],VMOD=['carree','brutus','roadster','pickup','super','nitro','ghost','std'];
 function buildVista(S){const g=show.vista=new T.Group();g.visible=false;S.add(g);seed=413;
   const sky=new T.Mesh(new T.SphereGeometry(480,24,12),new T.MeshBasicMaterial({map:skyTex(),side:T.BackSide,fog:false,depthWrite:false}));sky.position.set(0,-150,10);g.add(sky);
   g.add(new T.AmbientLight(0x6a6f9a,.6));const fill=new T.DirectionalLight(0xffb27a,.6);fill.position.set(-30,14,30);g.add(fill);
