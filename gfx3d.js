@@ -533,12 +533,12 @@ function buildTrack(Tk,NL){
       const ov=new T.Mesh(new T.PlaneGeometry(CW-.15,RW),new T.MeshBasicMaterial({color:0xff2e88,transparent:true,opacity:.14,blending:T.AdditiveBlending,depthWrite:false}));ov.rotation.x=-Math.PI/2;ov.position.y=.016;cg.add(ov);
       const cm=new T.MeshLambertMaterial({map:CURB.clone()});cm.map.needsUpdate=true;cm.map.repeat.set(2,1);
       for(const s of[-1,1])cg.add(box(CW,.09,.5,cm,0,.045,s*(RW/2-.25)));
-      // une étiquette par voie : à la corde le MAX du virage ; vers l'extérieur MAX +1 par voie, mais des cases en plus (traits)
-      const inner=(Tk.dir&&Tk.dir[i]>0)?NL-1:0;
-      for(let l=0;l<NL;l++){const o=Math.abs(l-inner),n=1+o*(Tk.lim[i]===2?2:1),z=lz(l,NL);
-        const lab=new T.Mesh(new T.PlaneGeometry(LW*1.15,LW*.58),new T.MeshBasicMaterial({map:textTex('MAX '+(Tk.lim[i]+o),o?'#ffe14d':'#ffe6f1',256,128,'700 72px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));
-        lab.rotation.x=-Math.PI/2;lab.position.set(0,.03,z);cg.add(lab);
-        for(let k=1;k<n;k++)for(const e of[-1,1]){const t=new T.Mesh(new T.PlaneGeometry(.16,LW*.2),M('subc',()=>new T.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:.8,depthWrite:false})));t.rotation.x=-Math.PI/2;t.position.set(-CW/2+CW*k/n,.025,z+e*LW*.36);cg.add(t);}/* traits courts au bord de la voie : une case de plus à parcourir */}
+      // corde (verte) : +1 case si on respecte le MAX ; extérieur (jaune) : MAX +1 ; voies du milieu : MAX du virage
+      const inner=(Tk.dir&&Tk.dir[i]>0)?NL-1:0,outer=NL-1-inner;
+      for(let l=0;l<NL;l++){const co=l===inner,ex=NL>1&&l===outer,z=lz(l,NL);
+        const txt=co?'MAX '+Tk.lim[i]+' · +1':'MAX '+(Tk.lim[i]+(ex?1:0)),col=co?'#7cff6b':ex?'#ffe14d':'#ffe6f1';
+        const lab=new T.Mesh(new T.PlaneGeometry(co?LW*1.5:LW*1.15,LW*.58),new T.MeshBasicMaterial({map:textTex(txt,col,co?336:256,128,'700 72px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));
+        lab.rotation.x=-Math.PI/2;lab.position.set(0,.03,z);cg.add(lab);}
       const sign=box(2.2,.9,.1,new T.MeshBasicMaterial({map:CHEV}),0,1.25,-(RW/2+1.2));cg.add(sign);for(const x of[-.8,.8])cg.add(box(.08,1,.08,mDark(),x,.5,-(RW/2+1.2)));
       const sg=glowSprite(0xffb020,2.4,.25);sg.position.set(0,1.25,-(RW/2+.9));cg.add(sg);
     }
