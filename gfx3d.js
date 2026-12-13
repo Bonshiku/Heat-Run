@@ -137,20 +137,24 @@ function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{liveDone(k);}catch(e){console.error(e);}try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
 /* ---------- décors modélisés dans Blender (.glb) : tranches de 10,4 m (2 cases), origine au bord de la route ---------- */
-const DEC={};['docks_loin_a','docks_loin_b','docks_proche','grue_portique','conteneur','passerelle','bollard'].forEach(k=>DEC[k]={url:'modeles/decor/'+k+'.glb',scene:null});
+const DEC={};['docks_loin_a','docks_loin_b','docks_proche','grue_portique','passerelle','bollard'].forEach(k=>DEC[k]={url:'modeles/decor/'+k+'.glb',scene:null});
 const decOK=(...ks)=>ks.every(k=>DEC[k]&&DEC[k].scene);
 const DECM={},EDGES=new Map(),INKL=new T.LineBasicMaterial({color:0x07050c});
 // matériaux Blender -> matériaux du jeu (ombrage en aplats « encre ») ; arêtes vives tracées en lignes d'encre
+const INKM=new T.MeshBasicMaterial({color:0x07050c});
 function decMat(om,o){const nm=om&&om.name||'';
+  // version BD : coque d'encre (normales inversées, face avant) et textures dessinées à la main
+  if(nm==='Ink')return INKM;
+  if(om&&om.map){const k=nm+om.map.uuid;return DECM[k]||(DECM[k]=new T.MeshLambertMaterial({map:om.map,color:0xffffff,emissive:0x1a1a1a}));}
   if(nm==='Paint'&&o&&o.paint)return M('decP'+o.paint,()=>new T.MeshLambertMaterial({color:new T.Color(o.paint)}));
   return DECM[nm]||(DECM[nm]=(()=>{const c=om&&om.color?om.color.clone().convertLinearToSRGB():new T.Color(0x777777);
     if(/^Lamp/.test(nm))return new T.MeshBasicMaterial({color:c});
     if(nm==='Glass')return new T.MeshPhongMaterial({color:c,shininess:120,specular:0x99aabb,transparent:true,opacity:.55});
     const e=om&&om.emissive&&om.emissive.getHex()?om.emissive.clone().convertLinearToSRGB():null;
     return /Rail|Steel|Yellow/.test(nm)?new T.MeshPhongMaterial({color:c,shininess:50,specular:0x333333,emissive:e||0}):new T.MeshLambertMaterial({color:c,emissive:e||0});})());}
-function decClone(k,o){const src=DEC[k].scene.clone(true);const lines=[];
+function decClone(k,o){const src=DEC[k].scene.clone(true);const lines=[];let hull=false;src.traverse(n=>{if(n.isMesh&&n.material&&n.material.name==='Ink')hull=true;});
   src.traverse(n=>{if(!n.isMesh)return;n.material=Array.isArray(n.material)?n.material.map(m=>decMat(m,o)):decMat(n.material,o);
-    if(INK&&!(o&&o.noInk)){let eg=EDGES.get(n.geometry);if(!eg){eg=new T.EdgesGeometry(n.geometry,28);EDGES.set(n.geometry,eg);}lines.push([n,eg]);}});
+    if(INK&&!hull&&!(o&&o.noInk)){let eg=EDGES.get(n.geometry);if(!eg){eg=new T.EdgesGeometry(n.geometry,28);EDGES.set(n.geometry,eg);}lines.push([n,eg]);}});
   for(const [n,eg] of lines){const l=new T.LineSegments(eg,INKL);l.userData.out=1;n.add(l);}
   return src;}
 // voitures des décors construits au démarrage : reconstruites dès que leur modèle Blender est chargé
