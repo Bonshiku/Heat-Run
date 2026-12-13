@@ -505,8 +505,11 @@ function buildTrack(Tk,NL){
       cg.add(box(CW*.86,.85,.5,sm,0,.45,z-LW*.25));cg.add(box(CW*.86,.85,.5,sm,0,.45,z+LW*.25));
       for(const x of[-1.4,0,1.4]){const c=new T.Mesh(new T.ConeGeometry(.22,.6,10),M('cone',()=>new T.MeshLambertMaterial({color:0xff6a10,emissive:0x331000})));c.position.set(x,.3,z);cg.add(c);}
       const bl=glowSprite(0xffa020,1.6,1);bl.position.set(0,1.05,z);cg.add(bl);race.hazards.push(bl);}
-    if(k==='trafic'){const z=lz(Tk.jam[i],NL),car=makeCar(CIVIL[i%CIVIL.length],'#5c5f6b',{keepPaint:1});{const f=Math.min(1,(CW-.5)/(car.userData.L||4));car.scale.setScalar(f);}rigid(car);placeRigid(car,cg.position.x,z,.12,cg.position.x);cg.add(car);
-      for(const x of[1.85,-1.85])for(const s of[-1,1]){const h=glowSprite(0xffa020,1.1,1);h.position.set(x,.6,z+s*.7);cg.add(h);race.hazards.push(h);}
+    if(k==='trafic'&&Tk.bus&&Tk.bus[i]===2){}   // arrière du bus : déjà posé depuis la case précédente
+    else if(k==='trafic'){const z=lz(Tk.jam[i],NL),isBus=Tk.bus&&Tk.bus[i]===1,civ=CIVIL.filter(m=>m!=='bus');
+      const car=makeCar(isBus?'bus':civ[i%civ.length],'#5c5f6b',{keepPaint:1});if(!isBus){const f=Math.min(1,(CW-.5)/(car.userData.L||4));car.scale.setScalar(f);}
+      rigid(car);placeRigid(car,cg.position.x+(isBus?CW/2:0),z,isBus?.03:.12,cg.position.x);cg.add(car);
+      for(const x of(isBus?[CW/2+3.9,CW/2-3.9]:[1.85,-1.85]))for(const s of[-1,1]){const h=glowSprite(0xffa020,1.1,1);h.position.set(x,.6,z+s*.7);cg.add(h);race.hazards.push(h);}
       const tri=new T.Mesh(new T.ConeGeometry(.3,.5,3),M('tri',()=>new T.MeshBasicMaterial({color:0xff3020})));tri.position.set(-3,.25,z);cg.add(tri);}
     if(k==='arrivee'){const ch=new T.Mesh(new T.PlaneGeometry(CW,RW),new T.MeshLambertMaterial({map:CHECK}));CHECK.repeat.set(2,NL*1.4);ch.rotation.x=-Math.PI/2;ch.position.y=.02;cg.add(ch);
       for(const s of[-1,1])cg.add(box(.3,6,.3,mChrome(),0,3,s*(RW/2+.8)));

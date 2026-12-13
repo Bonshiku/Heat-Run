@@ -858,14 +858,16 @@ function zonesFor(place,len,world){const m=f=>Math.round(len*f),r=Math.random();
   if(place==='Périphérique'||place==='Voie express')return r<.5?[{a:0,b:m(.4),k:'express'},{a:m(.4)+1,b:m(.75),k:r<.25?'tunnel':'pont'},{a:m(.75)+1,b:len,k:'express'}]:[{a:0,b:len,k:'express'}];
   return r<.35?[{a:0,b:m(.5),k:'ville'},{a:m(.5)+1,b:m(.8),k:'tunnel'},{a:m(.8)+1,b:len,k:'ville'}]:[{a:0,b:len,k:'ville'}];}
 function genTrack(len,place,world){
-  const t=Array(len+1).fill('route'),lim=Array(len+1).fill(0),closed=Array(len+1).fill(-1),jam=Array(len+1).fill(-1);
+  const t=Array(len+1).fill('route'),lim=Array(len+1).fill(0),closed=Array(len+1).fill(-1),jam=Array(len+1).fill(-1),bus=Array(len+1).fill(0);
   for(let i=ri(4,5);i<len-1;i+=lim[i]===2?ri(7,9):ri(4,7)){t[i]='virage';lim[i]=ri(2,4);if(Math.random()<.3)closed[i]=pick([0,NLANE-1]);}   // une épingle (MAX 2) demande de la place avant le virage suivant
-  let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;}}
+  let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;
+    // un bus en panne prend 2 cases de la même voie
+    if(Math.random()<.3&&i+3<len&&t[i+2]==='route'&&t[i+3]!=='trafic'){t[i+1]='trafic';jam[i+1]=jam[i];bus[i]=1;bus[i+1]=2;}}}
   t[len]='arrivee';
   // pas de case virage dans la station de métro, le long du cargo, sur le barrage ni sur un pont (leurs courbes sont douces et sans MAX)
   const zones=zonesFor(place,len,world);for(const z of zones)if(z.k==='metro'||z.k==='cargo'||z.k==='barrage'||z.k==='pont')for(let i=Math.max(0,z.a-1);i<=Math.min(len-1,z.b+1);i++)if(t[i]==='virage'){t[i]='route';lim[i]=0;closed[i]=-1;}
   const bld=[];for(let i=-4;i<len+14;i+=.7)if(Math.random()<.7)bld.push({i,top:Math.random()<.5,w:ri(20,48),h:ri(18,70),c:['#ff2e88','#2ee6ff','#ffb347','#b388ff'][ri(0,3)]});
-  const o={t,len,bld,lim,closed,jam,place,world,zones,seed:Math.floor(Math.random()*1e6)};
+  const o={t,len,bld,lim,closed,jam,bus,place,world,zones,seed:Math.floor(Math.random()*1e6)};
   // sens de chaque virage (+1 / -1), le même que celui que dessine la 3D : il dit quelle voie est à la corde
   o.dir={};try{if(window.G3&&G3.ok&&G3.race.dirs)o.dir=G3.race.dirs(o,NLANE);}catch(e){}
   for(let i=0;i<=len;i++)if(t[i]==='virage'&&!o.dir[i])o.dir[i]=Math.random()<.5?-1:1;
@@ -1313,7 +1315,7 @@ function draw(now){
   g.font='700 22px Chakra Petch,sans-serif';g.fillStyle='#ffffff38';
   for(let i=Math.floor(vis)+1;i<=Math.min(T.len,vis+7);i++){const q=PJ(i,mid,.3);if(q.x<-30||q.x>W+30||q.z>1)continue;g.fillText('?',q.x,q.y);}
   g.font='700 10px Chakra Petch,sans-serif';
-  for(let i=0;i<=Math.min(T.len,vis);i++)if(T.t[i]==='trafic'){const q=PJ(i,T.jam[i],2.1);if(q.z>1)continue;const tw=g.measureText('EN PANNE').width+10;g.fillStyle='#000b';g.beginPath();g.roundRect(q.x-tw/2,q.y-11,tw,15,4);g.fill();g.fillStyle='#ffb347';g.fillText('EN PANNE',q.x,q.y);}
+  for(let i=0;i<=Math.min(T.len,vis);i++)if(T.t[i]==='trafic'&&!(T.bus&&T.bus[i]===2)){const q=PJ(i,T.jam[i],2.1);if(q.z>1)continue;const tw=g.measureText('EN PANNE').width+10;g.fillStyle='#000b';g.beginPath();g.roundRect(q.x-tw/2,q.y-11,tw,15,4);g.fill();g.fillStyle='#ffb347';g.fillText('EN PANNE',q.x,q.y);}
   if(R.phase==='player')for(const c of R.cars)if(!c.player&&!c.done&&c.intent&&c.style!=='fantome'&&(c.intent.to!==c.p||c.intent.lane!==c.lane)){
     const a=PJ(c.vx+.45,c.vl,.45),b=PJ(c.intent.to-.45,c.intent.lane,.45);g.strokeStyle=c.color+'aa';g.lineWidth=2;g.setLineDash([5,6]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.setLineDash([]);}
   for(const c of R.cars){const lag=c.p-c.vx;if(lag>.08){g.strokeStyle=c.color+'66';g.lineWidth=2;for(const o of[-.25,0,.25]){const a=PJ(c.vx-.45,c.vl+o,.5),b=PJ(c.vx-.45-Math.min(3,lag*1.1),c.vl+o,.5);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}}}
