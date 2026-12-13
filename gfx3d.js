@@ -489,13 +489,13 @@ function buildTrack(Tk,NL){
 }
 function syncCars(R,NL,now,o){
   if(race.R!==R){while(race.carG.children.length)race.carG.remove(race.carG.children[0]);
-    for(const c of R.cars){c._m=makeCar(c.model||'std',c.color,{spoiler:c.player,parts:c.parts,glow:c.player&&o.flashy?c.color:null,cop:c.cop});race.carG.add(c._m);bendScene(c._m);
+    for(const c of R.cars){c._m=makeCar(c.model||'std',c.color,{spoiler:c.player,parts:c.parts,glow:c.player&&o.flashy?c.color:null,cop:c.cop,van:c.van});race.carG.add(c._m);bendScene(c._m);
       if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);bendScene(c._g);}}
     race.R=R;}
-  for(const c of R.cars)if(!c._m){c._m=makeCar(c.model||'std',c.color,{cop:c.cop});race.carG.add(c._m);bendScene(c._m);if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);bendScene(c._g);}}
+  for(const c of R.cars)if(!c._m){c._m=makeCar(c.model||'std',c.color,{cop:c.cop,van:c.van});race.carG.add(c._m);bendScene(c._m);if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);bendScene(c._g);}}
   for(const c of R.cars){const m=c._m;if(!m)continue;
     const sp=c.spinT&&now-c.spinT<900?(now-c.spinT)/900*Math.PI*3:0;
-    m.position.set(c.vx*CW+CW/2,0,lz(c.vl,NL));m.rotation.y=sp-(c.lane-c.vl)*.6;
+    m.position.set(c.vx*CW+CW/2,0,lz(c.vl,NL));{const ty=c.van&&c.bar>=R.turn?Math.PI/2:0;m.userData.yaw=(m.userData.yaw||0)+(ty-(m.userData.yaw||0))*.12;}m.rotation.y=sp-(c.lane-c.vl)*.6+(m.userData.yaw||0);
     const mv=(c.p-c.vx);for(const w of m.userData.wheels)w.userData.sp.rotation.y-=mv*.9;
     if(m.userData.bar){const on=Math.floor(now/160)%2;m.userData.bar[0].color.setHex(on?0xff2030:0x300508);m.userData.bar[1].color.setHex(on?0x081030:0x2050ff);}
     if(c._g){const show=R.phase==='player'&&!c.done&&c.intent&&c.style!=='fantome'&&(c.intent.to!==c.p||c.intent.lane!==c.lane);c._g.visible=!!show;

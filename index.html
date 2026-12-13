@@ -695,13 +695,13 @@ const LIST=[
   {n:'Vega',img:'vega',nick:'La reine de la nuit',color:'#ff3b3b',lo:7,hi:10,style:'boss',model:'super',car:'Supercar rouge « Couronne »',quote:'La ville a une reine. Tu es venu la saluer ?',tx:'Rapide et propre : presque jamais en tête-à-queue.'}
 ];
 const NLIST=LIST.length;
-const SPIN={bloqueur:6,normal:6,brute:6,prudent:0,nitro:12,fantome:4,boss:3,flic:0,finisseur:6,collant:5,chauffard:11,provoc:6};
+const SPIN={fourgon:0,bloqueur:6,normal:6,brute:6,prudent:0,nitro:12,fantome:4,boss:3,flic:0,finisseur:6,collant:5,chauffard:11,provoc:6};
 const PLACES=['Les docks','Centre-ville','Périphérique','Zone industrielle','Le port','Quartier chinois','Tunnel nord','Pont suspendu','Voie express'];
 const NODE={course:{n:'Course',ic:'🏁'},duel:{n:'Duel',ic:'⚔'},poursuite:{n:'Poursuite',ic:'🚨'},garage:{n:'Garage',ic:'🔧'},event:{n:'Rencontre',ic:'?'},boss:{n:'Boss',ic:'☠'}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const NAMES=['Yanis','Karim','Jess','Tony','Malik','Inès','Bruno','Sofiane','Nadia','Rudy','Steph','Momo','Léa','Kevin','Djamel','Chloé','Enzo','Farid','Sam','Vlad','Kassim','Lou','Dex','Nico','Sabri','Maya'];
 const STYLES={normal:{lo:5,hi:7,tag:''},brute:{lo:5,hi:7,tag:'bourrin'},prudent:{lo:4,hi:7,tag:'prudent'},bloqueur:{lo:5,hi:7,tag:'bloqueur'},nitro:{lo:3,hi:9,tag:'nitro'},finisseur:{lo:4,hi:6,tag:'finisseur'},collant:{lo:5,hi:7,tag:'collant'},chauffard:{lo:5,hi:8,tag:'chauffard'},provoc:{lo:5,hi:7,tag:'provocateur'}};
-const STYLE_TX={normal:'régulier, sans surprise',brute:'te percute si tu lui bloques la route',bloqueur:'se décale devant toi pour te fermer la route',prudent:'jamais de tête-à-queue, ralentit avant les virages',nitro:'de 3 à 9 cases : imprévisible, souvent en tête-à-queue',finisseur:'lent au départ, +3 cases dans les 10 dernières',collant:'se colle derrière toi, puis te double à l\'aspiration',chauffard:'change de voie au hasard, part souvent en tête-à-queue',provoc:'s\'il finit collé à toi : ton moteur +2°',fantome:'traverse les voitures en panne',flic:'te percute si tu lui bloques la route'};
+const STYLE_TX={normal:'régulier, sans surprise',brute:'te percute si tu lui bloques la route',bloqueur:'se décale devant toi pour te fermer la route',prudent:'jamais de tête-à-queue, ralentit avant les virages',nitro:'de 3 à 9 cases : imprévisible, souvent en tête-à-queue',finisseur:'lent au départ, +3 cases dans les 10 dernières',collant:'se colle derrière toi, puis te double à l\'aspiration',chauffard:'change de voie au hasard, part souvent en tête-à-queue',provoc:'s\'il finit collé à toi : ton moteur +2°',fantome:'traverse les voitures en panne',fourgon:'roule lentement ; à 3 étoiles, se met en travers et ferme une voie 2 tours',flic:'te percute si tu lui bloques la route'};
 // plus tu avances sur la Liste noire, plus les pilotes de rue sont vicieux
 function stylePool(){const t=(run?run.target:0)+(men(5)?2:0);
   if(t<=1)return['normal','normal','prudent','prudent','finisseur'];
@@ -830,6 +830,7 @@ function cellBlocked(i,l,c){
   const T=R.T;if(l<0||l>=NLANE)return 'le trottoir';if(i>=T.len)return null;
   if(T.closed[i]===l)return 'la barrière du virage';
   if(T.t[i]==='trafic'&&T.jam[i]===l&&c.style!=='fantome')return 'une voiture en panne';
+  if(R.cars.some(o=>o!==c&&o.van&&!o.done&&o.bar>=R.turn&&o.p===i&&o.lane===l))return 'le fourgon en travers';
   return R.cars.find(o=>o!==c&&!o.done&&o.p===i&&o.lane===l)||null;
 }
 const blkName=b=>typeof b==='string'?b:b.name==='Toi'?'toi':b.name;
@@ -840,15 +841,29 @@ function addCop(p0){const L=NLANE,me=P();let p=p0,lane;
   for(;p>=0;p--){const taken=l=>R.cars.some(c=>!c.done&&c.p===p&&c.lane===l);lane=[...Array(L).keys()].sort((a,b)=>Math.abs(a-me.lane)-Math.abs(b-me.lane)).find(l=>!taken(l));if(lane!=null)break;}
   if(lane==null||p<0)return false;
   R.copN++;R.cars.push({name:'Patrouille'+(R.copN>1?' '+R.copN:''),color:'#3b6bff',lo:5+R.bonus,hi:7+R.bonus,style:'flic',cop:1,model:'std',ini:2,p,lane,vx:p,vl:lane,done:0});return true;}
+// fourgon d'intervention : apparaît devant toi à 3 étoiles, roule lentement, se met en travers
+const hunted=()=>R.def.kind==='poursuite'||R.heat>=3;
+function addVan(){const me=P(),T=R.T;
+  for(let d=7;d<=11;d++){const p=me.p+d;if(p>=T.len-4)return false;if(T.t[p]==='virage')continue;
+    const ls=[...Array(NLANE).keys()].sort((a,b)=>Math.abs(a-me.lane)-Math.abs(b-me.lane));
+    for(const l of ls)if(!cellBlocked(p,l,{})&&!cellBlocked(p+1,l,{})){R.cars.push({name:'Fourgon',color:'#1c2a4a',lo:2,hi:4,style:'fourgon',cop:1,van:1,model:'std',ini:0,p,lane:l,vx:p,vl:l,done:0,bar:0,barCd:0});R.vanN=1;return true;}}
+  return false;}
 function startTurn(){
   R.turn++;
-  if(R.turn>1&&R.def.kind!=='poursuite'){const me=P(),cops=R.cars.filter(c=>c.cop).length,want=R.heat>=5?2:R.heat>=2?1:0;
+  {const me=P();if(R.turn>1&&!R.vanN&&hunted()&&!me.done&&me.p>2&&me.p<R.T.len-16&&Math.random()<(R.def.kind==='poursuite'?.5:.12+R.heat*.04)&&addVan()){sfx('bad');toast('🚐 Un fourgon d\'intervention t\'attend plus loin. À 3 étoiles, il se met en travers et ferme une voie.','#6f9bff');}}
+  if(R.turn>1&&R.def.kind!=='poursuite'){const me=P(),cops=R.cars.filter(c=>c.cop&&!c.van).length,want=R.heat>=5?2:R.heat>=2?1:0;
     if(R.copDue&&!me.done&&me.p>3&&addCop(Math.max(0,me.p-4))){R.copDue--;sfx('bad');toast('🚨 La patrouille qui te cherchait arrive derrière toi !','#6f9bff');}
     else if(!me.done&&cops<want&&me.p>5&&me.p<R.T.len-6&&Math.random()<R.heat*.07*(men(8)?1.5:1)&&addCop(Math.max(0,me.p-5))){sfx('bad');toast('🚨 Une patrouille t\'a repéré et rejoint la course derrière toi !','#6f9bff');}}R.phase='player';R.turboUsed=false;R.free=0;R.rev=0;
   const n=has('moteur')?6:5;for(let k=0;k<n;k++)draw1();
   const me=P();
   R.aspi=0;const a=cellBlocked(me.p+1,me.lane,me);if(!me.done&&a&&a.name){R.aspi=1;pop(me,'ASPI +1','#2ee6ff');}
+  for(const c of R.cars)if(c.van&&!c.done){
+    if(c.bar>=R.turn)continue;
+    if(hunted()&&R.turn>=c.barCd&&!me.done&&me.p<c.p&&c.p-me.p<=9&&R.T.t[c.p]!=='virage'){
+      c.bar=R.turn+1;c.barCd=R.turn+5;pop(c,'BARRAGE','#ff4d6d');sfx('bad');
+      setTimeout(()=>{if(R)toast(`🚐 Le fourgon se met en travers : voie ${c.lane+1} fermée pendant 2 tours !`,'#ff4d6d');},R.turn===1?3800:200);}}
   for(const c of R.cars)if(!c.player&&!c.done){
+    if(c.van&&c.bar>=R.turn){c.intent=null;continue;}
     let mv=ri(c.lo,c.hi);const front=cellBlocked(c.p+1,c.lane,c);if(front&&front.name)mv++;
     if(c.style==='finisseur'&&R.T.len-c.p<=10)mv+=3;
     if(c.style==='collant'&&front===me)mv++;
@@ -1120,8 +1135,8 @@ let thT=0;function tutoHint(key,sel,html){if(!TUTO.race||TUTO.on||TUTO.hints[key
 function tutoHintsClear(){document.querySelectorAll('.thint').forEach(n=>n.remove());}
 
 let tt=0;function toast(m,c){const t=$('toast');t.textContent=m;t.style.color=c||'#fff';t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2600);}
-function placeOf(){const me=P(),pc=R.def.kind==='poursuite';if(me.done)return R.fin.filter(c=>pc||!c.cop).indexOf(me)+1;return 1+R.cars.filter(o=>!o.player&&(pc||!o.cop)&&(o.done||o.p>me.p)).length;}
-const nRacers=()=>R.def.kind==='poursuite'?R.cars.length:R.cars.filter(c=>!c.cop).length;
+function placeOf(){const me=P(),pc=R.def.kind==='poursuite';if(me.done)return R.fin.filter(c=>!c.van&&(pc||!c.cop)).indexOf(me)+1;return 1+R.cars.filter(o=>!o.player&&!o.van&&(pc||!o.cop)&&(o.done||o.p>me.p)).length;}
+const nRacers=()=>R.def.kind==='poursuite'?R.cars.filter(c=>!c.van).length:R.cars.filter(c=>!c.cop).length;
 
 function render(){
   if(!R)return;
