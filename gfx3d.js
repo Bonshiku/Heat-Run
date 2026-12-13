@@ -127,14 +127,20 @@ function makeWheel(r,tw,rimMat,style,cal,side){
 /* ---------- voitures modélisées dans Blender (.glb) ----------
    Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
    matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
-const GLB={carree:{url:'modeles/carree.glb',scene:null}};let GLBV=0;
+const GLB={carree:{url:'modeles/carree.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null}};let GLBV=0;
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
 const GLBMAT={Glass:()=>mGlass(),Carbon:()=>mCarbon(),Chrome:()=>mChrome(),Tire:()=>mTire(),Rim:()=>mRim(),Tail:()=>mTail(),Head:()=>mHead(),FlameCore:()=>mAmber()};
 function makeGLBCar(src0,color,o){
   const g=new T.Group(),P=paintMat(color),src=src0.clone(true);
-  src.traverse(n=>{if(n.isMesh){const nm=n.material&&n.material.name;n.material=nm==='Paint'?P:(GLBMAT[nm]||mDark)();}});
+  let red=null,blue=null;const own=m=>{const c=m.color?m.color.clone().convertLinearToSRGB():new T.Color(0x333333);return new T.MeshPhongMaterial({color:c,shininess:60,specular:0x333333});};
+  const ownC={};src.traverse(n=>{if(n.isMesh){const om=n.material,nm=om&&om.name;
+    if(nm==='LightRed')n.material=red||(red=new T.MeshBasicMaterial({color:0xff2030}));
+    else if(nm==='LightBlue')n.material=blue||(blue=new T.MeshBasicMaterial({color:0x2050ff}));
+    else if(nm==='Paint')n.material=o.keepPaint?(ownC.Paint||(ownC.Paint=own(om))):P;
+    else if(GLBMAT[nm])n.material=GLBMAT[nm]();
+    else n.material=ownC[nm]||(ownC[nm]=own(om));}});
   src.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(src),L=bb.max.x-bb.min.x,W=bb.max.z-bb.min.z,top=bb.max.y;
   const wheels=[];
   for(const k of['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']){const w0=src.getObjectByName(k);if(!w0)continue;
@@ -144,10 +150,11 @@ function makeGLBCar(src0,color,o){
   g.add(src);
   let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
   const shd=new T.Mesh(new T.PlaneGeometry(L*1.15,W*1.3),new T.MeshBasicMaterial({map:GLOW,color:0x000000,transparent:true,opacity:.85,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=.012;g.add(shd);
-  g.userData={L,W,wheels,glow,bar:null,paint:P,top};
+  g.userData={L,W,wheels,glow,bar:red&&blue?[red,blue]:null,paint:P,top};
   if(INK)inkOutline(g);
   return g;}
 function makeCar(model,color,o){
+  if(o&&o.cop&&GLB.patrouille.scene)return makeGLBCar(GLB.patrouille.scene,color,Object.assign({},o,{keepPaint:1}));
   if(GLB[model]&&GLB[model].scene)return makeGLBCar(GLB[model].scene,color,o||{});
   o=o||{};const S=SPEC[model]||SPEC.std,g=new T.Group(),P=paintMat(color),parts=o.parts||[],has=p=>parts.includes(p);
   const {L,W,H,b0}=S,wide=has('chassis'),wr=S.wr*(has('pneus')?1.03:1),top=b0+H,yb=b0+.03;
