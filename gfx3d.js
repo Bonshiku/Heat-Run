@@ -87,7 +87,7 @@ const SPEC={
   nitro: {L:3.35,W:1.74,H:.54,b0:.25,wr:.33,nose:.42,cab:[1.45,.44,-.4,.52,.15],duck:0,tum:.12},
   super: {L:4.25,W:2.0, H:.42,b0:.2, wr:.33, nose:.22,cab:[1.15,.28,-.25,.78,.8],duck:.08,tum:.18}};
 // modèles Blender : gabarit de secours (avant chargement, fantômes) pris sur la voiture codée la plus proche
-SPEC.roadster=SPEC.coupe;SPEC.brutus=SPEC.muscle;SPEC.hatch=SPEC.std;SPEC.mini4x4=SPEC.pickup;SPEC.bulle=SPEC.nitro;SPEC.taxi=SPEC.ghost;SPEC.camionnette=SPEC.pickup;SPEC.bombee=SPEC.coupe;SPEC.bus=SPEC.pickup;SPEC.carree=SPEC.carree||SPEC.std;
+SPEC.roadster=SPEC.coupe;SPEC.brutus=SPEC.muscle;SPEC.hatch=SPEC.std;SPEC.mini4x4=SPEC.pickup;SPEC.bulle=SPEC.nitro;SPEC.taxi=SPEC.ghost;SPEC.camionnette=SPEC.pickup;SPEC.bombee=SPEC.coupe;SPEC.bus=SPEC.pickup;SPEC.citadine=SPEC.nitro;SPEC.monospace=SPEC.pickup;SPEC['break']=SPEC.ghost;SPEC.carree=SPEC.carree||SPEC.std;
 const DECAL={};
 function decalTex(kind,col){const k=kind+col;if(DECAL[k])return DECAL[k];
   const t=ctex(512,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle=col;g.strokeStyle=col;
@@ -131,7 +131,7 @@ function makeWheel(r,tw,rimMat,style,cal,side){
 /* ---------- voitures modélisées dans Blender (.glb) ----------
    Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
    matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
-const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/roadster.glb',scene:null},brutus:{url:'modeles/brutus.glb',scene:null},pickup:{url:'modeles/pickup.glb',scene:null},hatch:{url:'modeles/hatch.glb',scene:null},mini4x4:{url:'modeles/mini4x4.glb',scene:null},bulle:{url:'modeles/bulle.glb',scene:null},taxi:{url:'modeles/taxi.glb',scene:null},camionnette:{url:'modeles/camionnette.glb',scene:null},bombee:{url:'modeles/bombee.glb',scene:null},bus:{url:'modeles/bus.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null}};let COPN=0;let GLBV=0;
+const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/roadster.glb',scene:null},brutus:{url:'modeles/brutus.glb',scene:null},pickup:{url:'modeles/pickup.glb',scene:null},hatch:{url:'modeles/hatch.glb',scene:null},mini4x4:{url:'modeles/mini4x4.glb',scene:null},bulle:{url:'modeles/bulle.glb',scene:null},taxi:{url:'modeles/taxi.glb',scene:null},camionnette:{url:'modeles/camionnette.glb',scene:null},bombee:{url:'modeles/bombee.glb',scene:null},bus:{url:'modeles/bus.glb',scene:null},citadine:{url:'modeles/citadine.glb',scene:null},monospace:{url:'modeles/monospace.glb',scene:null},'break':{url:'modeles/break.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null}};let COPN=0;let GLBV=0;
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{liveDone(k);}catch(e){console.error(e);}try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
@@ -141,7 +141,7 @@ function liveCar(model,color,o){const w=new T.Group(),ud={};w.userData=ud;
   const build=()=>{if(ud._in)w.remove(ud._in);const c=makeCar(model,color,o);w.add(c);for(const k in ud)delete ud[k];Object.assign(ud,c.userData);ud._in=c;};
   build();if(GLB[model]&&!GLB[model].scene)LIVE.push({model,build});return w;}
 function liveDone(k){for(let i=LIVE.length-1;i>=0;i--)if(LIVE[i].model===k){try{LIVE[i].build();}catch(e){console.error(e);}LIVE.splice(i,1);}}
-const STREET=['pickup','hatch','mini4x4','bulle'],CIVIL=['taxi','camionnette','bombee','bus'];
+const STREET=['pickup','hatch','mini4x4','bulle'],CIVIL=['taxi','camionnette','bombee','bus','citadine','monospace','break'];
 const GLBMAT={Glass:()=>mGlass(),Carbon:()=>mCarbon(),Chrome:()=>mChrome(),Tire:()=>mTire(),Rim:()=>mRim(),Tail:()=>mTail(),Head:()=>mHead(),FlameCore:()=>mAmber()};
 function makeGLBCar(src0,color,o){
   const g=new T.Group(),P=paintMat(color),src=src0.clone(true);
@@ -505,7 +505,7 @@ function buildTrack(Tk,NL){
       cg.add(box(CW*.86,.85,.5,sm,0,.45,z-LW*.25));cg.add(box(CW*.86,.85,.5,sm,0,.45,z+LW*.25));
       for(const x of[-1.4,0,1.4]){const c=new T.Mesh(new T.ConeGeometry(.22,.6,10),M('cone',()=>new T.MeshLambertMaterial({color:0xff6a10,emissive:0x331000})));c.position.set(x,.3,z);cg.add(c);}
       const bl=glowSprite(0xffa020,1.6,1);bl.position.set(0,1.05,z);cg.add(bl);race.hazards.push(bl);}
-    if(k==='trafic'){const z=lz(Tk.jam[i],NL),car=makeCar(CIVIL[i%4],'#5c5f6b',{keepPaint:1});{const f=Math.min(1,(CW-.5)/(car.userData.L||4));car.scale.setScalar(f);}rigid(car);placeRigid(car,cg.position.x,z,.12,cg.position.x);cg.add(car);
+    if(k==='trafic'){const z=lz(Tk.jam[i],NL),car=makeCar(CIVIL[i%CIVIL.length],'#5c5f6b',{keepPaint:1});{const f=Math.min(1,(CW-.5)/(car.userData.L||4));car.scale.setScalar(f);}rigid(car);placeRigid(car,cg.position.x,z,.12,cg.position.x);cg.add(car);
       for(const x of[1.85,-1.85])for(const s of[-1,1]){const h=glowSprite(0xffa020,1.1,1);h.position.set(x,.6,z+s*.7);cg.add(h);race.hazards.push(h);}
       const tri=new T.Mesh(new T.ConeGeometry(.3,.5,3),M('tri',()=>new T.MeshBasicMaterial({color:0xff3020})));tri.position.set(-3,.25,z);cg.add(tri);}
     if(k==='arrivee'){const ch=new T.Mesh(new T.PlaneGeometry(CW,RW),new T.MeshLambertMaterial({map:CHECK}));CHECK.repeat.set(2,NL*1.4);ch.rotation.x=-Math.PI/2;ch.position.y=.02;cg.add(ch);
@@ -827,7 +827,7 @@ drive.init=(canvas)=>{const v=drive.v=makeView(canvas,{fov:55,fog:.022,bloom:.75
   drive.car=null;drive.carKey='';
   const hl=new T.SpotLight(0xfff0d0,2.2,40,.5,.6,1.5);drive.head=hl;S.add(hl);S.add(hl.target);
   // vie de la rue : voiture à doubler, circulation en face, flic, vapeur, feux tricolores
-  drive.tf={ahead:liveCar('bombee','#7a1e28',{keepPaint:1}),on:[liveCar('taxi','#c9c9c9',{keepPaint:1}),liveCar('camionnette','#24365e',{keepPaint:1}),liveCar('bus','#1d5a44',{keepPaint:1})],cop:makeCar('std','#e4e7ee',{cop:1})};
+  drive.tf={ahead:liveCar('bombee','#7a1e28',{keepPaint:1}),on:[liveCar('citadine','#c9c9c9',{keepPaint:1}),liveCar('monospace','#24365e',{keepPaint:1}),liveCar('bus','#1d5a44',{keepPaint:1})],cop:makeCar('std','#e4e7ee',{cop:1})};
   [drive.tf.ahead,...drive.tf.on,drive.tf.cop].forEach(c=>{c.visible=false;S.add(c);});
   drive.copL=[new T.PointLight(0xff2030,0,14,2),new T.PointLight(0x2050ff,0,14,2)];drive.copL.forEach(l=>S.add(l));
   drive.ind=[0,1,2,3].map(()=>{const g=glowSprite(0xffa020,.9,0);S.add(g);return g;});drive.brk=[0,1].map(()=>{const g=glowSprite(0xff1a2a,1.1,0);S.add(g);return g;});
@@ -953,7 +953,7 @@ function buildCity(S){
       const red=sx*sz>0,col=red?0xff2a2a:0x2aff7a;const lt=box(.42,.26,.42,new T.MeshBasicMaterial({color:col}),0,red?4.6:4.0,0);pole.add(lt);const gl=glowSprite(col,2.2,.7);gl.position.copy(lt.position);pole.add(gl);
       pole.position.set(sx*(CRW/2+.6),0,sz*(CRW/2+.6));xr.add(pole);}
     const cols=[0x8a1f2b,0x2b3f6b,0xb9b9b9,0x1f5a43,0x4a4a52,0xc8a23a];
-    for(const sz of[-1,1]){const n=1+Math.floor(rnd()*2);for(let k=0;k<n;k++){const c=liveCar(['taxi','camionnette','bombee','hatch'][Math.floor(rnd()*4)],'#'+cols[Math.floor(rnd()*cols.length)].toString(16).padStart(6,'0'),{keepPaint:1});
+    for(const sz of[-1,1]){const n=1+Math.floor(rnd()*2);for(let k=0;k<n;k++){const c=liveCar(CIVIL[Math.floor(rnd()*CIVIL.length)],'#'+cols[Math.floor(rnd()*cols.length)].toString(16).padStart(6,'0'),{keepPaint:1});
       c.rotation.y=sz>0?Math.PI/2:-Math.PI/2;c.position.set(sz>0?-CRW/4:CRW/4,0,sz*(CRW/2+4+k*5.4));xr.add(c);}}
     add(xr,t);
     // trottoirs + immeubles + vitrines + lampadaires
@@ -972,8 +972,8 @@ function buildCity(S){
   for(let x=0;x<CLOOP;x+=5)if(((x%CTILE)+CTILE)%CTILE>CRW/2+3&&((x%CTILE)+CTILE)%CTILE<CTILE-CRW/2-3){for(const z of[-CRW/4,CRW/4])add(box(2,.02,.13,mDash(),0,.02,z),x);add(box(2,.02,.1,M('yel',()=>new T.MeshBasicMaterial({color:0xe0b040})),0,.02,0),x);}
   // circulation : on la dépasse en zigzaguant
   show.traffic=[];const tc=['#7a1e28','#24365e','#c9c9c9','#2c2c33','#1d5a44','#9a7a2a','#5b2a6e'];
-  for(let i=0;i<5;i++){const c=liveCar(['taxi','bombee','camionnette','bus','hatch'][i],tc[i],{keepPaint:1});city.add(c);show.traffic.push({m:c,x:-30-i*32,z:i%2?1.6:-1.6,v:9+rnd()*3,on:0});}
-  for(let i=0;i<2;i++){const c=liveCar(['bombee','taxi'][i],tc[5+i],{keepPaint:1});c.rotation.y=Math.PI;city.add(c);show.traffic.push({m:c,x:-40-i*70,z:-5.1,v:12,on:1});}
+  for(let i=0;i<5;i++){const c=liveCar(['taxi','citadine','camionnette','bus','break'][i],tc[i],{keepPaint:1});city.add(c);show.traffic.push({m:c,x:-30-i*32,z:i%2?1.6:-1.6,v:9+rnd()*3,on:0});}
+  for(let i=0;i<2;i++){const c=liveCar(['monospace','bombee'][i],tc[5+i],{keepPaint:1});c.rotation.y=Math.PI;city.add(c);show.traffic.push({m:c,x:-40-i*70,z:-5.1,v:12,on:1});}
   // fumée de pneus
   const st=smokeTex();show.smoke=[];for(let i=0;i<70;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:st,color:0xb8bccb,transparent:true,opacity:0,depthWrite:false}));sp.visible=false;city.add(sp);show.smoke.push({s:sp,life:0});}
   show.coff=IDLE_OFF;show.semit=0;show.city.visible=false;
@@ -1346,7 +1346,7 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.011,bloom:.85})
   // voitures garées dans les rues transversales, arrêtées aux feux
   const pc=['#7a1e28','#24365e','#9a9a9a','#2c2c33','#1d5a44','#9a7a2a'];
   for(const [x,z,ry] of[[104.4,-40,-Math.PI/2],[114.4,38,Math.PI/2],[395.6,150,-Math.PI/2],[404.4,252,Math.PI/2],[224.4,-42,Math.PI/2],[292,4.4,Math.PI],[223.5,214,Math.PI/2],[206,203.5,0],[196,203.5,0],[114.4,12,Math.PI/2]]){
-    const c=liveCar(['taxi','camionnette','bombee','hatch'][Math.floor(rnd()*4)],pc[Math.floor(rnd()*pc.length)],{keepPaint:1});c.position.set(x,0,z);c.rotation.y=ry;S.add(c);}
+    const c=liveCar(CIVIL[Math.floor(rnd()*CIVIL.length)],pc[Math.floor(rnd()*pc.length)],{keepPaint:1});c.position.set(x,0,z);c.rotation.y=ry;S.add(c);}
   cine.rain=makeRain(2200,70,26,60);S.add(cine.rain);
   const st=smokeTex();cine.smoke=[];for(let i=0;i<60;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:st,color:0xc4c7d2,transparent:true,opacity:0,depthWrite:false}));sp.visible=false;S.add(sp);cine.smoke.push({s:sp,life:0});}
   const flame=new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false});
@@ -1391,7 +1391,7 @@ cine.play=(canvas,model,color,o,skip)=>{if(!cine.v)cine.init(canvas);const v=cin
   cine.hero=makeCar(model||'std',color||'#2ee6ff',Object.assign({spoiler:1},o||{}));
   cine.cops=[makeCar('std','#e4e7ee',{cop:1}),makeCar('muscle','#d9dde6',{cop:1})];
   const tc=['#7a1e28','#24365e','#c9c9c9','#2c2c33','#1d5a44','#9a7a2a','#5b2a6e','#3c4a5c'];
-  cine.P=cinePlan();cine.tr=cine.P.TR.map((_,i)=>liveCar(['taxi','camionnette','bombee','bus'][i%4],tc[i%tc.length],{keepPaint:1}));
+  cine.P=cinePlan();cine.tr=cine.P.TR.map((_,i)=>liveCar(CIVIL[i%CIVIL.length],tc[i%tc.length],{keepPaint:1}));
   cine.cross=makeCar('coupe','#c9c9c9',{});cine.cars=[cine.hero,...cine.cops,...cine.tr,cine.cross];cine.cars.forEach(c=>S.add(c));cine.hero.add(cine.flame);cine.flame.position.set(-cine.hero.userData.L/2,.42,0);cine.flame.visible=false;
   cine.fa=null;canvas.style.opacity='';canvas.style.transition='';cine.t0=performance.now()-(skip?CN.end*1000:0);cine.last=performance.now();cine.smoke.forEach(p=>{p.life=0;p.s.visible=false;});cine.semit=0;cine.fixT=null;
   if(!cine.on){cine.on=true;const loop=now=>{if(!cine.on)return;try{cine.frame(now);}catch(e){console.error(e);}requestAnimationFrame(loop);};requestAnimationFrame(loop);}};
