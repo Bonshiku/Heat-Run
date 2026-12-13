@@ -1181,9 +1181,8 @@ function vistaFrame(now,dt,v){const ud=show.vista.userData;ud.next-=dt;if(ud.nex
     if(c.m.userData.siren){const f=Math.sin(now/70)>0;c.m.userData.siren[0].material.opacity=f?1:.1;c.m.userData.siren[1].material.opacity=f?.1:1;}
     if(c.x>170){show.vista.remove(c.m);ud.cars.splice(i,1);}}
   (ud.blink||[]).forEach((r,i)=>r.material.opacity=Math.sin(now/600+i*1.3)>.3?.95:.15);
-  // caméra au ras du bas-côté, qui suit à peine les voitures
-  let px=0,cnt=0;for(const c of ud.cars)if(Math.abs(c.x)<40){px+=c.x;cnt++;}ud.cx=(ud.cx||0)+((cnt?px/cnt*.04:0)-(ud.cx||0))*Math.min(1,dt*2);
-  const sw=Math.sin(now/3100),nar=v.w/v.h<1.1;v.cam.position.set(ud.cx+sw*.3,2.4+Math.sin(now/2300)*.05,nar?18:11.5);v.cam.lookAt(ud.cx*.5,.4,-60);}
+  // caméra fixe au ras du bas-côté, à peine un lent glissement
+  const sw=Math.sin(now/3100),nar=v.w/v.h<1.1;v.cam.position.set(sw*.25,2.4,nar?18:11.5);v.cam.lookAt(0,.4,-60);}
 /* ---------- LE GARAGE : une planque en parking souterrain, toutes les voitures alignées ---------- */
 const LSP=3.9;
 function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.userData={tubes:[],lamps:[],cars:[],key:'',motes:[]};
