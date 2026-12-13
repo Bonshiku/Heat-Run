@@ -758,12 +758,12 @@ const beaten=()=>{try{return Math.min(NLIST,+localStorage.getItem('heatrun-list1
 
 let NLANE=3;
 function zonesFor(place,len,world){const m=f=>Math.round(len*f),r=Math.random();
-  if(place==='Le quai des cargos')return[{a:0,b:m(.2),k:'indus'},{a:m(.2)+1,b:m(.8),k:'cargo'},{a:m(.8)+1,b:len,k:'docks'}];
+  if(place==='Le quai des cargos')return[{a:0,b:m(.3),k:'indus'},{a:m(.3)+1,b:m(.65),k:'cargo'},{a:m(.65)+1,b:len,k:'docks'}];
   if(place==='Le boulevard')return[{a:0,b:m(.15),k:'tunnel'},{a:m(.15)+1,b:m(.85),k:'boulevard'},{a:m(.85)+1,b:len,k:'ville'}];
-  if(place==='Le barrage')return[{a:0,b:m(.2),k:'express'},{a:m(.2)+1,b:m(.75),k:'barrage'},{a:m(.75)+1,b:len,k:'montagne'}];
+  if(place==='Le barrage')return[{a:0,b:m(.3),k:'montagne'},{a:m(.3)+1,b:m(.65),k:'barrage'},{a:m(.65)+1,b:len,k:'montagne'}];
   if(place==='Les docks'&&world==='port')return r<.5?[{a:0,b:m(.2),k:'indus'},{a:m(.2)+1,b:len,k:'docks'}]:[{a:0,b:len,k:'docks'}];
-  if(place==='Le métro')return[{a:0,b:m(.25),k:'ville'},{a:m(.25)+1,b:m(.75),k:'metro'},{a:m(.75)+1,b:len,k:'ville'}];
-  if(place==='Le canal')return[{a:0,b:m(.35),k:'indus'},{a:m(.35)+1,b:m(.7),k:'pont'},{a:m(.7)+1,b:len,k:'docks'}];
+  if(place==='Le métro')return[{a:0,b:m(.35),k:'ville'},{a:m(.35)+1,b:m(.65),k:'metro'},{a:m(.65)+1,b:len,k:'ville'}];
+  if(place==='Le canal')return[{a:0,b:m(.4),k:'indus'},{a:m(.4)+1,b:m(.62),k:'pont'},{a:m(.62)+1,b:len,k:'docks'}];
   if(place==='La corniche')return r<.5?[{a:0,b:m(.6),k:'corniche'},{a:m(.6)+1,b:len,k:'montagne'}]:[{a:0,b:m(.3),k:'express'},{a:m(.3)+1,b:len,k:'corniche'}];
   if(place==='Le col')return[{a:0,b:m(.45),k:'montagne'},{a:m(.45)+1,b:m(.6),k:'tunnel'},{a:m(.6)+1,b:len,k:'montagne'}];
   if(place==='Pont suspendu'&&world==='hauteurs')return[{a:0,b:m(.22),k:'corniche'},{a:m(.22)+1,b:m(.78),k:'pont'},{a:m(.78)+1,b:len,k:'montagne'}];
@@ -779,8 +779,8 @@ function genTrack(len,place,world){
   for(let i=ri(4,5);i<len-1;i+=ri(4,7)){t[i]='virage';lim[i]=ri(2,4);if(Math.random()<.3)closed[i]=pick([0,NLANE-1]);}
   let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;}}
   t[len]='arrivee';
-  // la station de métro, le quai des cargos et le barrage sont droits : pas de virage dedans ni juste avant/après
-  const zones=zonesFor(place,len,world);for(const z of zones)if(z.k==='metro'||z.k==='cargo'||z.k==='barrage')for(let i=Math.max(0,z.a-3);i<=Math.min(len-1,z.b+3);i++)if(t[i]==='virage'){t[i]='route';lim[i]=0;closed[i]=-1;}
+  // pas de case virage dans la station de métro, le long du cargo, sur le barrage ni sur un pont (leurs courbes sont douces et sans MAX)
+  const zones=zonesFor(place,len,world);for(const z of zones)if(z.k==='metro'||z.k==='cargo'||z.k==='barrage'||z.k==='pont')for(let i=Math.max(0,z.a-1);i<=Math.min(len-1,z.b+1);i++)if(t[i]==='virage'){t[i]='route';lim[i]=0;closed[i]=-1;}
   const bld=[];for(let i=-4;i<len+14;i+=.7)if(Math.random()<.7)bld.push({i,top:Math.random()<.5,w:ri(20,48),h:ri(18,70),c:['#ff2e88','#2ee6ff','#ffb347','#b388ff'][ri(0,3)]});
   return{t,len,bld,lim,closed,jam,place,world,zones};
 }
