@@ -40,8 +40,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #board{position:relative;min-height:200px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .panel canvas{position:static;inset:auto}
-#bottom{--pc:#2ee6ff;position:relative;padding:12px 12px 6px;background-color:#1a1a1e;background-image:linear-gradient(180deg,#ffffff0d,#0000 30%,#0007),linear-gradient(27deg,#141417 5px,transparent 5px),linear-gradient(207deg,#141417 5px,transparent 5px),linear-gradient(27deg,#26262c 5px,transparent 5px),linear-gradient(207deg,#26262c 5px,transparent 5px),linear-gradient(90deg,#1c1c20 10px,transparent 10px),linear-gradient(#1e1e23 25%,#1a1a1e 25%,#1a1a1e 50%,transparent 50%,transparent 75%,#29292f 75%,#29292f);background-size:100% 100%,20px 20px,20px 20px,20px 20px,20px 20px,20px 20px,20px 20px;background-position:0 0,0 5px,10px 0,0 10px,10px 5px,0 0,0 0;display:grid;grid-template-columns:196px minmax(0,1fr) 170px;grid-template-rows:auto auto 1fr;grid-template-areas:"eng cards gear" "eng cards gear" "up cards piles";gap:4px 10px;overflow:visible}
-#bottom::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 90% at 50% 0,#ffffff14,transparent 70%);pointer-events:none}
+#bottom{--pc:#2ee6ff;position:relative;padding:12px 12px 6px;background:linear-gradient(#0b0614cc,#0b0614ee),radial-gradient(circle at 20% 30%,#ff2e8855,transparent 30%),radial-gradient(circle at 70% 60%,#2ee6ff44,transparent 35%),radial-gradient(circle at 45% 90%,#ffb34733,transparent 30%),#120e1f;display:grid;grid-template-columns:196px minmax(0,1fr) 170px;grid-template-rows:auto auto 1fr;grid-template-areas:"eng cards gear" "eng cards gear" "up cards piles";gap:4px 10px;overflow:visible}
+
 #bottom .dashbg{position:absolute;left:0;right:0;top:-14px;width:100%;height:28px;pointer-events:none}
 #bottom .wheel{position:absolute;left:50%;bottom:0;width:min(760px,56vw);aspect-ratio:1;transform:translate(-50%,72%);opacity:.5;pointer-events:none;filter:drop-shadow(0 -6px 14px #000c)}
 #bottom .wheel svg{width:100%;height:100%;display:block}
@@ -460,7 +460,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
   <div id="board"><canvas id="gl"></canvas><canvas id="cv"></canvas><div id="toast"></div><div id="rIntro"></div></div>
   <div id="tuto"><div class="hole"></div><div class="tb"></div></div>
   <div id="bottom">
-    <svg class="dashbg" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0,60 L0,26 Q250,2 500,2 Q750,2 1000,26 L1000,60 Z" fill="#232328"/><path d="M0,26 Q250,2 500,2 Q750,2 1000,26" fill="none" stroke="#0b0614" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="M0,26 Q250,2 500,2 Q750,2 1000,26" fill="none" stroke="var(--pc)" stroke-width="2.5" vector-effect="non-scaling-stroke" opacity=".9"/></svg>
+    <svg class="dashbg" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0,60 L0,26 Q250,2 500,2 Q750,2 1000,26 L1000,60 Z" fill="#160f22"/><path d="M0,26 Q250,2 500,2 Q750,2 1000,26" fill="none" stroke="#0b0614" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="M0,26 Q250,2 500,2 Q750,2 1000,26" fill="none" stroke="var(--pc)" stroke-width="2.5" vector-effect="non-scaling-stroke" opacity=".9"/></svg>
     <div id="info"><div id="energy"></div><div id="lanes" class="row" style="gap:8px"></div><div id="piles"></div><button class="btn alt" id="mute" style="min-height:36px;padding:6px 12px"></button><button class="btn" id="endTurn">Fin du tour (E)</button></div>
     <div id="cards"></div>
   </div>
