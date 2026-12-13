@@ -471,6 +471,22 @@ function rigid(o){o.traverse(x=>{if(!x.material)return;const one=m=>{if(!m||m.us
   const u=o.userData,sw=m=>m&&RIG.get(m)||m;if(u.bar)u.bar=u.bar.map(sw);if(u.paint)u.paint=sw(u.paint);if(u.mat)u.mat=sw(u.mat);if(u.line)u.line=sw(u.line);}
 const RV=new T.Vector3();
 function placeRigid(m,lx,lz0,yaw,ox){bendJS(lx,0,lz0,RV,true);m.position.set(RV.x-(ox||0),RV.y,RV.z);m.rotation.y=yaw-RV.th;}
+// place libre d'un côté de la route, entre x0 et x1, jusqu'à la profondeur z (négatif = côté loin) : ni pli à l'intérieur du virage, ni dégagement réduit
+function sideRoom(x0,x1,z){const az=Math.abs(z),zc=az<12?az:12+9*Math.tanh((az-12)/9),P=BEND.u.uPath.value,X0=BEND.u.uX0.value,DX=BEND.u.uDX.value;
+  for(let i=Math.max(0,Math.floor((x0-X0)/DX));i<=Math.min(BNP-1,Math.ceil((x1-X0)/DX));i++){const w=P[i].w,lim=z<0?Math.floor(w/256)/10:(w%256)/10;if(lim<zc-.05)return false;}
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),d=new T.Vector3();
+  for(let x=x0;x<x1;x+=.5){bendJS(x,0,z,a);bendJS(x+.5,0,z,b);bendJS(x,0,0,c);bendJS(x+.5,0,0,d);if((b.x-a.x)*(d.x-c.x)+(b.z-a.z)*(d.z-c.z)<.25*.25)return false;}
+  return true;}
+// profondeur libre (sans pli ni autre route) d'un côté sur [x0,x1]
+function sideDepth(x0,x1,sg,RW){for(let d=14.6;d>=1;d-=.8)if(sideRoom(x0,x1,sg*(RW/2+d)))return RW/2+d;return RW/2+1;}
+// un objet rigide (grue, passerelle) a-t-il la place ici ? rect = emprise au sol [x0,x1,z0,z1] dans son repère ;
+// la route doit rester droite sous lui, et ni la route ailleurs ni son décor (deep m de profondeur) ne doivent passer dessous
+function rigidClear(lx,lz0,yaw,rect,RW,deep){const t0=bendJS(lx,0,0,new T.Vector3(),true).th;
+  for(const dx of[-14,-7,7,14]){let d=bendJS(lx+dx,0,0,new T.Vector3(),true).th-t0;d-=2*Math.PI*Math.round(d/(2*Math.PI));if(Math.abs(d)>.08)return false;}
+  const b=bendJS(lx,0,lz0,new T.Vector3(),true),r=yaw-b.th,c=Math.cos(r),s=Math.sin(r),P=BEND.u.uPath.value,X0=BEND.u.uX0.value,DX=BEND.u.uDX.value;
+  for(let i=0;i<=6;i++)for(let k=0;k<=6;k++){const px=rect[0]+(rect[1]-rect[0])*i/6,pz=rect[2]+(rect[3]-rect[2])*k/6,wx=b.x+px*c+pz*s,wz=b.z-px*s+pz*c;
+    for(let j=0;j<BNP;j++){const own=Math.abs(X0+j*DX-lx)<30,lim=own?RW/2+1:RW/2+deep,ex=P[j].x-wx,ez=P[j].y-wz;if(ex*ex+ez*ez<lim*lim)return false;}}
+  return true;}
 function bendScene(o){o.traverse(x=>{x.frustumCulled=false;const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(bendMat);});}
 // tracé : la forme vient de trace.js (MAX, lieu, relief) ; repli sur l'ancien zigzag doux si le module manque
 function buildPath(Tk,X0,X1,RW){let th,hf=()=>0;
@@ -712,17 +728,29 @@ function buildTrack(Tk,NL){
       continue;}
     if(z.k==='docks'&&decOK('docks_loin_a','docks_loin_b','docks_proche')){
       // docks modélisés dans Blender : quai côté loin (vers -z), trottoir et clôture côté proche (vers +z), bitume dessiné
-      const TS=10.4,n=Math.max(1,Math.round(L/TS));
-      for(let j=0;j<n;j++){const x=a+j*TS,f=decClone(j%2?'docks_loin_b':'docks_loin_a');f.position.set(x,0,-RW/2);W.add(f);const p=decClone('docks_proche');p.position.set(x,0,RW/2);W.add(p);}
+      // tranches de 10,4 m étirées de ±5 % pour remplir le quartier pile (sans déborder sur le voisin ni laisser de trou) ;
+      // au début et à la fin de la course, on prolonge pour ne pas voir le vide
+      const zi=Z.indexOf(z),ta=zi===0?a-3*10.4:a,tb=zi===Z.length-1?b+3*10.4:b,n=Math.max(1,Math.round((tb-ta)/10.4)),TS=(tb-ta)/n,sx=TS/10.4;
+      // à l'intérieur d'un virage serré (ou si un autre bout de route passe près), une tranche de conteneurs se plierait sur elle-même :
+      // on y met un quai dégagé (dalle + clôture) à la place
+      const quaiV=M('quaiVide',()=>new T.MeshLambertMaterial({color:0x5a5148,emissive:0x1a1714}));
+      for(let j=0;j<n;j++){const x=ta+j*TS;
+        if(sideRoom(x-1,x+TS+1,-(RW/2+14.6))){const f=decClone(j%2?'docks_loin_b':'docks_loin_a');f.position.set(x,0,-RW/2);f.scale.x=sx;W.add(f);}
+        else{const sl=new T.Mesh(new T.PlaneGeometry(TS,14.6,10,12),quaiV);sl.rotation.x=-Math.PI/2;sl.position.set(x+TS/2,.12,-(RW/2+7.3));W.add(sl);const d=sideDepth(x-1,x+TS+1,-1,RW)-RW/2;
+          if(d>6.2){const q=decClone('docks_proche');q.position.set(x+TS,0,-RW/2);q.rotation.y=Math.PI;q.scale.x=sx;W.add(q);}}
+        if(sideRoom(x-1,x+TS+1,RW/2+6)){const p=decClone('docks_proche');p.position.set(x,0,RW/2);p.scale.x=sx;W.add(p);}}
       {const tex=race.bitPort||(race.bitPort=new T.TextureLoader().load('img/bitume_port.png'));tex.wrapS=tex.wrapT=T.RepeatWrapping;
-        const bm=M('bitPort'+DECLIT,()=>new T.MeshLambertMaterial({map:tex,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?tex:null}));const L2=n*TS,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
-        const uv=pl.geometry.attributes.uv,pp=pl.geometry.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(pp.getX(q)+a+L2/2)/TS,(pp.getY(q))/TS);uv.needsUpdate=true;
-        pl.rotation.x=-Math.PI/2;pl.position.set(a+L2/2,.004,0);W.add(pl);}
+        const bm=M('bitPort'+DECLIT,()=>new T.MeshLambertMaterial({map:tex,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?tex:null}));const L2=tb-ta,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
+        const uv=pl.geometry.attributes.uv,pp=pl.geometry.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(pp.getX(q)+L2/2)/TS,(pp.getY(q))/10.4);uv.needsUpdate=true;
+        pl.rotation.x=-Math.PI/2;pl.position.set(ta+L2/2,.004,0);W.add(pl);}
       // grues et passerelle : trop profondes pour se tordre avec la route, elles restent rigides et sont posées sur le tracé
-      if(decOK('grue_portique'))for(let x=a+14;x<b-6;x+=42){const g=decClone('grue_portique',{paint:'#d9a520'});rigid(g);placeRigid(g,x,-(RW/2+16),Math.PI,0);W.add(g);}
-      if(decOK('passerelle')&&L>30){const g=decClone('passerelle');rigid(g);placeRigid(g,a+L*.55,-(RW/2+13.6),Math.PI,0);W.add(g);}
-      if(decOK('bollard'))for(let x=a+2.6;x<a+n*TS;x+=7.8){const g=decClone('bollard');g.position.set(x,0,-(RW/2+13.9));W.add(g);}
-      W.add(box(n*TS,.04,90,water,a+n*TS/2,-1.6,-(RW/2+14.5+45)));
+      // seulement là où la route est droite sur toute leur largeur et où aucun autre bout de route (ni son décor) ne passe dessous
+      const cranes=[];
+      if(decOK('grue_portique'))for(let x=a+12;x<b-10;){if(rigidClear(x,-(RW/2+16),Math.PI,[-9.5,9.5,-14.5,10.5],RW,14)){const g=decClone('grue_portique',{paint:'#d9a520'});rigid(g);placeRigid(g,x,-(RW/2+16),Math.PI,0);W.add(g);cranes.push(x);x+=42;}else x+=3;}
+      if(decOK('passerelle')&&L>30)for(let x=a+L*.55,k=0;k<12;k++,x+=(k%2?1:-1)*k*3){if(x<a+4||x>b-4||cranes.some(q=>Math.abs(q-x)<12))continue;
+        if(rigidClear(x,-(RW/2+13.6),Math.PI,[-1.3,1.3,-.5,12.9],RW,10)){const g=decClone('passerelle');rigid(g);placeRigid(g,x,-(RW/2+13.6),Math.PI,0);W.add(g);break;}}
+      if(decOK('bollard'))for(let x=ta+2.6;x<tb;x+=7.8){if(cranes.some(q=>Math.abs(q-x)<1.5))continue;const g=decClone('bollard');g.position.set(x,0,-(RW/2+13.9));W.add(g);}
+      W.add(box(tb-ta,.04,90,water,(ta+tb)/2,-1.6,-(RW/2+14.5+45)));
       for(let x=a+6,k=0;x<b;x+=14,k++)lamp(x,k%2===0);
       continue;}
     if(z.k==='docks'){
@@ -820,7 +848,7 @@ race.frame=(R,now,NL,vis,o)=>{o=o||{};
     const w=iu<.3?0:Math.min(1,(iu-.3)/.7),e=w*w*(3-2*w),orb=(1-e);
     const p1=pl(-5.2+3.4*Math.min(1,iu/.3),1.25,3.0+1.5*orb*Math.sin(iu*2.2)),l1=pl(2.2,.55,-.2);
     v.cam.position.lerpVectors(p1,v.cam.position.clone(),e);LK.lerpVectors(l1,LK.clone(),e);}
-  v.cam.lookAt(LK);
+  v.cam.lookAt(LK);if(race.camFn)race.camFn(v.cam,T);   // caméra libre (tests de décor)
   {const hb=bendJS(race.camX,0,0,new T.Vector3());race.sky.position.set(hb.x-race.camX*.15,hb.h||0,hb.z);race.sky.rotation.y=-hb.th;}
   race.rain.position.set(race.camX+8,0,0);if(race.rain.visible)stepRain(race.rain,dt);for(const f of race.anim)f(now);
   {const near2=race.lamps.map((l,i)=>({i,d:Math.abs(l.x-race.camX-6)+Math.abs(l.z)*.3})).sort((a,b)=>a.d-b.d);race.lights.forEach((p,k)=>{const n=near2[k];if(n){p.position.copy(race.lampsB[n.i]);p.visible=true;}else p.visible=false;});}
@@ -1502,5 +1530,5 @@ race.bendJS=bendJS;
 race.dirs=(Tk,NL)=>{const RW=NL*LW,X0=-40,X1=(Tk.len+1)*CW+70,d={};if(!window.HRTrace)return d;const tr=window.HRTrace.build(Tk,{RW,X0:X0-20,X1:X1+20,CW});for(const q of tr.turns)d[q.cell]=Math.sign(q.A)||1;return d;};
 // réglage du rendu des décors Blender (tests) : à appeler avant la course
 const decLook=(fix,lit)=>{DECFIX=fix;DECLIT=lit;for(const k of Object.keys(DECM))if(DECM[k].map){const t=DECM[k].map;t.encoding=fix?T.LinearEncoding:T.sRGBEncoding;t.needsUpdate=true;delete DECM[k];}};
-window.G3={ok:true,race,drive,show,cine,makeCar,decLook};
+window.G3={ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
 })();
