@@ -137,7 +137,7 @@ function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{liveDone(k);}catch(e){console.error(e);}try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
 /* ---------- décors modélisés dans Blender (.glb) : tranches de 10,4 m (2 cases), origine au bord de la route ---------- */
-const DEC={};['docks_loin_a','docks_loin_b','docks_proche','grue_portique','passerelle','bollard'].forEach(k=>DEC[k]={url:'modeles/decor/'+k+'.glb',scene:null});
+const DEC={};['docks_loin_a','docks_loin_b','docks_proche','grue_portique','passerelle','bollard','cargo_poupe','cargo_milieu_a','cargo_milieu_b','cargo_proue'].forEach(k=>DEC[k]={url:'modeles/decor/'+k+'.glb',scene:null});
 const decOK=(...ks)=>ks.every(k=>DEC[k]&&DEC[k].scene);
 let DECFIX=true,DECLIT=.3;const DECM={},EDGES=new Map(),INKL=new T.LineBasicMaterial({color:0x07050c});
 // matériaux Blender -> matériaux du jeu (ombrage en aplats « encre ») ; arêtes vives tracées en lignes d'encre
@@ -648,6 +648,25 @@ function buildTrack(Tk,NL){
       for(let x=a;x<b;x+=rr(1.5,3.5)){const t=pine(rr(10,15),pm,null);t.position.set(x,-12,RW/2+rr(3,12));W.add(t);}
       for(let x=a+8;x<b;x+=18)lamp(x,true);
       continue;}
+    if(z.k==='cargo'&&decOK('cargo_poupe','cargo_milieu_a','cargo_milieu_b','cargo_proue','docks_proche')){
+      // l'« Atlas Noir » modélisé dans Blender : poupe (16 m, château et cheminée), milieux alternés de 10,4 m, proue (14 m) ;
+      // chaque morceau porte sa bande de quai, origine au bord de la route ; aux deux bouts, simple quai
+      const zi=Z.indexOf(z),ta=zi===0?a-3*10.4:a,tb=zi===Z.length-1?b+3*10.4:b;
+      const m=Math.max(1,Math.min(9,Math.floor((L-4-30)/10.4))),HL=30+m*10.4,h0=c-HL/2;
+      let x=h0+16;{const g=decClone('cargo_poupe');g.position.set(x,0,-RW/2);W.add(g);}
+      for(let j=0;j<m;j++,x+=10.4){const g=decClone(j%2?'cargo_milieu_b':'cargo_milieu_a');g.position.set(x,0,-RW/2);W.add(g);}
+      {const g=decClone('cargo_proue');g.position.set(x,0,-RW/2);W.add(g);}
+      const quaiV=M('quaiVide',()=>new T.MeshLambertMaterial({color:0x5a5148,emissive:0x1a1714}));
+      for(const [q0,q1] of[[ta,h0],[h0+HL,tb]])if(q1-q0>.2){const sl=new T.Mesh(new T.PlaneGeometry(q1-q0,4.2,Math.ceil((q1-q0)/2),1),quaiV);sl.rotation.x=-Math.PI/2;sl.position.set((q0+q1)/2,.12,-(RW/2+2.1));W.add(sl);
+        if(decOK('bollard'))for(let xb=q0+2;xb<q1-1;xb+=7.8){const g=decClone('bollard');g.position.set(xb,.12,-(RW/2+3.6));W.add(g);}}
+      W.add(box(tb-ta,.04,200,water,(ta+tb)/2,-1.6,-(RW/2+104)));
+      {const n=Math.max(1,Math.round((tb-ta)/10.4)),TS=(tb-ta)/n;for(let j=0;j<n;j++){const p=decClone('docks_proche');p.position.set(ta+j*TS,0,RW/2);p.scale.x=TS/10.4;W.add(p);}}
+      {const tex=race.bitPort||(race.bitPort=new T.TextureLoader().load('img/bitume_port.png'));tex.wrapS=tex.wrapT=T.RepeatWrapping;
+        const bm=M('bitPort'+DECLIT,()=>new T.MeshLambertMaterial({map:tex,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?tex:null}));const L2=tb-ta,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
+        const uv=pl.geometry.attributes.uv,pp=pl.geometry.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(pp.getX(q)+L2/2)/10.4,(pp.getY(q))/10.4);uv.needsUpdate=true;
+        pl.rotation.x=-Math.PI/2;pl.position.set(ta+L2/2,.004,0);W.add(pl);}
+      for(let xl=a+6;xl<b;xl+=14)lamp(xl,xl<h0-1||xl>h0+HL+1);   // le long du cargo, les lampadaires passent côté trottoir (pas dans les amarres)
+      continue;}
     if(z.k==='cargo'){
       // quai des cargos : on longe un énorme cargo amarré (coque, château, cheminée, conteneurs, passerelle, amarres)
       const qz=-(RW/2+2.1);
@@ -764,7 +783,8 @@ function buildTrack(Tk,NL){
       continue;}
     if(z.k==='indus'){
       const cor=M('cor',()=>new T.MeshLambertMaterial({color:0x5a5e66,map:ctex(64,64,(g)=>{g.fillStyle='#5a5e66';g.fillRect(0,0,64,64);g.fillStyle='#454850';for(let i=0;i<64;i+=6)g.fillRect(i,0,3,64);})}));
-      for(let x=a;x<b;){const w=rr(14,24),h=rr(6,10),d=rr(12,18);W.add(box(w,h,d,cor,x+w/2,h/2,-(RW/2+4+d/2)));W.add(box(w*.9,.4,d,concD,x+w/2,h+.2,-(RW/2+4+d/2)));
+      for(let x=a;x<b-6;){const w=Math.min(rr(14,24),b-x),h=rr(6,10),d=rr(12,18);   // jamais au-delà du quartier (le voisin a son propre décor)
+        W.add(box(w,h,d,cor,x+w/2,h/2,-(RW/2+4+d/2)));W.add(box(w*.9,.4,d,concD,x+w/2,h+.2,-(RW/2+4+d/2)));
         for(let k=0;k<Math.floor(w/6);k++){W.add(box(3.4,3.6,.1,M('door',()=>new T.MeshLambertMaterial({color:0x8a8270})),x+3+k*6,1.8,-(RW/2+3.95)));const g=glowSprite(0xffd090,1.6,.5);g.position.set(x+3+k*6,4.2,-(RW/2+3.7));W.add(g);}
         if(rnd()<.5){const ch=new T.Mesh(new T.CylinderGeometry(.7,.9,rr(16,24),10),concD);ch.position.set(x+w*.7,ch.geometry.parameters.height/2,-(RW/2+4+d));W.add(ch);const r=glowSprite(0xff2020,1.2,.9);r.position.set(ch.position.x,ch.geometry.parameters.height+.3,ch.position.z);W.add(r);}
         x+=w+rr(1,4);}
@@ -773,7 +793,7 @@ function buildTrack(Tk,NL){
       continue;}
     if(z.k==='express'){
       for(let x=a;x<b;x+=4.2)W.add(box(4,3.2,.25,M('nw',()=>new T.MeshLambertMaterial({color:0x2e3a40})),x+2,1.6+.8,-(RW/2+.9)));
-      for(let x=a;x<b;){const w=rr(8,14),h=rr(12,40),d=rr(10,14),bd=makeBuilding(w,h,d,true);bd.position.set(x+w/2,0,-(RW/2+14+d/2));W.add(bd);x+=w+rr(2,6);}
+      for(let x=a;x<b-4;){const w=Math.min(rr(8,14),b-x),h=rr(12,40),d=rr(10,14),bd=makeBuilding(w,h,d,true);bd.position.set(x+w/2,0,-(RW/2+14+d/2));W.add(bd);x+=w+rr(2,6);}
       for(let x=a+6;x<b;x+=12)lamp(x,true);
       continue;}
     if(z.k==='boulevard'){
@@ -805,7 +825,7 @@ function buildTrack(Tk,NL){
       for(let x=a+6,k2=0;x<b;x+=13,k2++)lamp(x,k2%2===0);
       continue;}
     // ville : immeubles, néons, vitrines basses côté caméra
-    for(let x=a;x<b;){const w=rr(6,12),h=rr(7,28),d=rr(9,14),bd=makeBuilding(w,h,d,false);bd.position.set(x+w/2,0,-(RW/2+3.6+d/2));W.add(bd);x+=w+rr(.3,2.5);}
+    for(let x=a;x<b-4;){const w=Math.min(rr(6,12),b-x),h=rr(7,28),d=rr(9,14),bd=makeBuilding(w,h,d,false);bd.position.set(x+w/2,0,-(RW/2+3.6+d/2));W.add(bd);x+=w+rr(.3,2.5);}
     for(let x=a;x<b;){const w=rr(4,7);W.add(box(w,1.4,1.6,M('shop',()=>new T.MeshLambertMaterial({color:0x14151a})),x+w/2,.7,RW/2+4.2));if(rnd()<.5){const nc=NEONS[Math.floor(rnd()*NEONS.length)];W.add(box(w*.7,.18,.06,new T.MeshBasicMaterial({color:nc}),x+w/2,1.15,RW/2+3.38));const g=glowSprite(nc,w,.25);g.position.set(x+w/2,1.1,RW/2+3.2);W.add(g);}x+=w+rr(.2,1.5);}
     for(let x=a+6,k=0;x<b;x+=13,k++)lamp(x,k%2===0);
   }
