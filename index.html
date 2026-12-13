@@ -697,6 +697,10 @@ const LIST=[
 const NLIST=LIST.length;
 const SPIN={fourgon:0,bloqueur:6,normal:6,brute:6,prudent:0,nitro:12,fantome:4,boss:3,flic:0,finisseur:6,collant:5,chauffard:11,provoc:6};
 const PLACES=['Les docks','Centre-ville','Périphérique','Zone industrielle','Le port','Quartier chinois','Tunnel nord','Pont suspendu','Voie express'];
+// 3 mondes, un par acte de la Liste noire : le Port (rivaux 1-3), le Centre néon (4-7), les Hauteurs (8-10)
+const WORLD_OF=t=>t<3?'port':t<7?'centre':'hauteurs';
+const WPLACES={port:['Les docks','Le port','Zone industrielle','Le canal'],centre:['Centre-ville','Quartier chinois','Tunnel nord','Le métro'],hauteurs:['Voie express','Pont suspendu','La corniche','Le col']};
+const WBOSS={port:['Le port','Le canal'],centre:['Le métro','Centre-ville'],hauteurs:['La corniche','Le col','Pont suspendu']};
 const NODE={course:{n:'Course',ic:'🏁'},duel:{n:'Duel',ic:'⚔'},poursuite:{n:'Poursuite',ic:'🚨'},garage:{n:'Garage',ic:'🔧'},event:{n:'Rencontre',ic:'?'},boss:{n:'Boss',ic:'☠'}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const NAMES=['Yanis','Karim','Jess','Tony','Malik','Inès','Bruno','Sofiane','Nadia','Rudy','Steph','Momo','Léa','Kevin','Djamel','Chloé','Enzo','Farid','Sam','Vlad','Kassim','Lou','Dex','Nico','Sabri','Maya'];
@@ -753,20 +757,29 @@ try{if(localStorage.getItem('heatrun-list10')==null){const o=+localStorage.getIt
 const beaten=()=>{try{return Math.min(NLIST,+localStorage.getItem('heatrun-list10')||0);}catch(e){return 0;}};
 
 let NLANE=3;
-function zonesFor(place,len){const m=f=>Math.round(len*f),r=Math.random();
+function zonesFor(place,len,world){const m=f=>Math.round(len*f),r=Math.random();
+  if(place==='Le métro')return[{a:0,b:m(.25),k:'ville'},{a:m(.25)+1,b:m(.75),k:'metro'},{a:m(.75)+1,b:len,k:'ville'}];
+  if(place==='Le canal')return[{a:0,b:m(.35),k:'indus'},{a:m(.35)+1,b:m(.7),k:'pont'},{a:m(.7)+1,b:len,k:'docks'}];
+  if(place==='La corniche')return r<.5?[{a:0,b:m(.6),k:'corniche'},{a:m(.6)+1,b:len,k:'montagne'}]:[{a:0,b:m(.3),k:'express'},{a:m(.3)+1,b:len,k:'corniche'}];
+  if(place==='Le col')return[{a:0,b:m(.45),k:'montagne'},{a:m(.45)+1,b:m(.6),k:'tunnel'},{a:m(.6)+1,b:len,k:'montagne'}];
+  if(place==='Pont suspendu'&&world==='hauteurs')return[{a:0,b:m(.22),k:'corniche'},{a:m(.22)+1,b:m(.78),k:'pont'},{a:m(.78)+1,b:len,k:'montagne'}];
+  if(place==='Zone industrielle'&&world==='port')return[{a:0,b:m(.6),k:'indus'},{a:m(.6)+1,b:len,k:'docks'}];
+  if(place==='Centre-ville'&&r<.3)return[{a:0,b:m(.3),k:'ville'},{a:m(.3)+1,b:m(.65),k:'metro'},{a:m(.65)+1,b:len,k:'ville'}];
   if(place==='Pont suspendu')return[{a:0,b:m(.22),k:'ville'},{a:m(.22)+1,b:m(.78),k:'pont'},{a:m(.78)+1,b:len,k:'ville'}];
   if(place==='Tunnel nord')return[{a:0,b:m(.25),k:'ville'},{a:m(.25)+1,b:m(.7),k:'tunnel'},{a:m(.7)+1,b:len,k:'ville'}];
   if(place==='Les docks'||place==='Le port')return r<.5?[{a:0,b:m(.45),k:'docks'},{a:m(.45)+1,b:m(.8),k:'pont'},{a:m(.8)+1,b:len,k:'docks'}]:[{a:0,b:len,k:'docks'}];
   if(place==='Zone industrielle')return[{a:0,b:m(.6),k:'indus'},{a:m(.6)+1,b:len,k:r<.5?'ville':'tunnel'}];
   if(place==='Périphérique'||place==='Voie express')return r<.5?[{a:0,b:m(.4),k:'express'},{a:m(.4)+1,b:m(.75),k:r<.25?'tunnel':'pont'},{a:m(.75)+1,b:len,k:'express'}]:[{a:0,b:len,k:'express'}];
   return r<.35?[{a:0,b:m(.5),k:'ville'},{a:m(.5)+1,b:m(.8),k:'tunnel'},{a:m(.8)+1,b:len,k:'ville'}]:[{a:0,b:len,k:'ville'}];}
-function genTrack(len,place){
+function genTrack(len,place,world){
   const t=Array(len+1).fill('route'),lim=Array(len+1).fill(0),closed=Array(len+1).fill(-1),jam=Array(len+1).fill(-1);
   for(let i=ri(4,5);i<len-1;i+=ri(4,7)){t[i]='virage';lim[i]=ri(2,4);if(Math.random()<.3)closed[i]=pick([0,NLANE-1]);}
   let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;}}
   t[len]='arrivee';
+  // la station de métro est droite : pas de virage dedans ni juste avant/après
+  const zones=zonesFor(place,len,world);for(const z of zones)if(z.k==='metro')for(let i=Math.max(0,z.a-3);i<=Math.min(len-1,z.b+3);i++)if(t[i]==='virage'){t[i]='route';lim[i]=0;closed[i]=-1;}
   const bld=[];for(let i=-4;i<len+14;i+=.7)if(Math.random()<.7)bld.push({i,top:Math.random()<.5,w:ri(20,48),h:ri(18,70),c:['#ff2e88','#2ee6ff','#ffb347','#b388ff'][ri(0,3)]});
-  return{t,len,bld,lim,closed,jam,place,zones:zonesFor(place,len)};
+  return{t,len,bld,lim,closed,jam,place,world,zones};
 }
 function startRace(kind,row){
   const B=LIST[run.target],bonus=Math.floor((row+1)/2)+Math.floor(run.target/3)+DF().ai;
@@ -775,8 +788,8 @@ function startRace(kind,row){
   const L=NLANE,ml=Math.floor((L-1)/2),VOIES={2:'ruelle à 2 voies',3:'3 voies',4:'avenue à 4 voies'};
   // emplacements de grille : rangées données, voies les plus proches du joueur d'abord
   const slots=(rows,skip)=>rows.flatMap(p=>[...Array(L).keys()].sort((a,b)=>Math.abs(a-ml)-Math.abs(b-ml)).filter(l=>!(skip&&p===skip.p&&l===skip.lane)).map(l=>({p,lane:l})));
-  const place=kind==='boss'?pick(['Pont suspendu','Le port','Tunnel nord','Centre-ville']):pick(PLACES);
-  const def={kind,fmt,place,n:kind==='boss'?`Boss : ${B.n}`:kind==='poursuite'?'Poursuite · '+place:kind==='duel'?'Duel · '+place:place},T=genTrack(kind==='boss'?46:kind==='duel'?24+row*2:28+row*2,place);
+  const world=WORLD_OF(run.target),place=pick(kind==='boss'?WBOSS[world]:WPLACES[world]);
+  const def={kind,fmt,place,n:kind==='boss'?`Boss : ${B.n}`:kind==='poursuite'?'Poursuite · '+place:kind==='duel'?'Duel · '+place:place},T=genTrack(kind==='boss'?46:kind==='duel'?24+row*2:28+row*2,place,world);
   const cars=[{name:'Toi',color:run.paint,model:run.model||'std',parts:run.parts.slice(),player:1,p:0,lane:ml,ini:myIni()}];def.n+=' · '+VOIES[L];
   if(kind==='boss'){const mb=men(7)?1:0;cars.push({name:B.n,color:B.color,lo:B.lo+DF().boss+mb,hi:B.hi+DF().boss+mb,ini:6+Math.min(3,Math.floor(run.target/3))+(DIFF>=2?1:0)+mb,style:B.style,model:B.model,boss:1,p:3,lane:ml});const sl=slots([2,1],{p:0,lane:-1});streetRacers(4,bonus).forEach((r,k)=>cars.push({...r,...sl[k]}));}
   else if(kind==='poursuite'){cars[0].p=2;['Patrouille A','Patrouille B'].forEach((name,k)=>cars.push({name,color:'#3b6bff',lo:4+bonus,hi:6+bonus,style:'flic',cop:1,ini:6,p:0,lane:[...Array(L).keys()].filter(l=>l!==ml)[k%(L-1)]}));}
@@ -797,7 +810,7 @@ function startRace(kind,row){
   if(fmt==='lance'||kind==='boss')launch();
   TUTO.race=false;tutoHintsClear();startTurn();raceIntro();tutoArm();
 }
-const ZNAME={ville:'rues',pont:'pont',tunnel:'tunnel',docks:'docks',indus:'usines',express:'voie express'};
+const ZNAME={ville:'rues',pont:'pont',tunnel:'tunnel',docks:'docks',indus:'usines',express:'voie express',metro:'métro',corniche:'corniche',montagne:'montagne'};
 function raceIntro(){const el=$('rIntro'),d=R.def,route=[...new Set(R.T.zones.map(z=>ZNAME[z.k]))].join(' → ');
   const kindTx=d.kind==='boss'?'GROSSE COURSE':d.kind==='poursuite'?'POURSUITE':d.kind==='duel'?'DUEL':'COURSE DE RUE';
   const rv=R.cars.filter(c=>!c.player&&!c.cop).slice(0,5),B0=LIST[run.target];
