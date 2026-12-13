@@ -508,7 +508,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
     <li>La route a <b>2 à 4 voies</b> selon le quartier (ruelle, rue, avenue). Une voiture devant toi dans ta voie te <b>bloque</b> : tu t'arrêtes derrière elle. <b>Changer de voie</b> (boutons ↑ ↓ ou flèches du clavier) coûte 1° de chauffe.</li>
     <li>Finir ton tour juste derrière une voiture te donne l'<b>aspiration</b> : +1 à ton prochain déplacement.</li>
     <li>Les rivaux montrent leur intention : un <b>fantôme pointillé</b> indique où ils comptent finir. Mets-toi devant eux pour leur <b>fermer la porte</b> (+5 réputation). Attention aux bourrins : bloqués, ils te rentrent dedans.</li>
-    <li><b class="pink">Virage</b> (case rose) : chacun a une <b>vitesse max</b> (« MAX 3 »). Ta vitesse = le nombre de cases de la carte. Le traverser plus vite risque le <b>tête-à-queue</b> : arrêt sur place, −4 carrosserie, recherche +1, fin du tour. Certains virages se rétrécissent : une voie est fermée par une barrière.</li>
+    <li><b class="pink">Virage</b> (case rose) : chacun a une <b>vitesse max</b> (« MAX 3 »). Ta vitesse = le nombre de cases de la carte. Le traverser plus vite risque le <b>tête-à-queue</b> : arrêt sur place, −4 carrosserie, recherche +1, fin du tour. Certains virages se rétrécissent : une voie est fermée par une barrière. <b>Corde ou extérieur</b> : la voie à la corde a le MAX affiché ; chaque voie vers l'extérieur ajoute <b>MAX +1</b> mais aussi <b>+1 case</b> à parcourir (+2 dans une épingle MAX 2).</li>
     <li>Les <b class="pink">cartes roses</b> (Virage, Corde, Drift) maîtrisent les virages : jamais de tête-à-queue.</li>
     <li><b class="orange">Voiture en panne</b> : elle bloque une voie, contourne-la.</li>
     <li>La <b>recherche police</b> (étoiles) monte avec les tête-à-queue, les coups de volant et la frime, et <b>te suit d'une course à l'autre</b> (−1 étoile à chaque carrefour ; au garage, « Se faire oublier » la remet à zéro). Chaque étoile : +5 % de tête-à-queue mais <b>+15 % de réputation</b>. Plus tu es recherché, plus une <b>patrouille</b> risque de s'inviter dans la course : elle te percute si tu lui bloques la route.</li>
@@ -782,8 +782,21 @@ function genTrack(len,place,world){
   // pas de case virage dans la station de métro, le long du cargo, sur le barrage ni sur un pont (leurs courbes sont douces et sans MAX)
   const zones=zonesFor(place,len,world);for(const z of zones)if(z.k==='metro'||z.k==='cargo'||z.k==='barrage'||z.k==='pont')for(let i=Math.max(0,z.a-1);i<=Math.min(len-1,z.b+1);i++)if(t[i]==='virage'){t[i]='route';lim[i]=0;closed[i]=-1;}
   const bld=[];for(let i=-4;i<len+14;i+=.7)if(Math.random()<.7)bld.push({i,top:Math.random()<.5,w:ri(20,48),h:ri(18,70),c:['#ff2e88','#2ee6ff','#ffb347','#b388ff'][ri(0,3)]});
-  return{t,len,bld,lim,closed,jam,place,world,zones,seed:Math.floor(Math.random()*1e6)};
+  const o={t,len,bld,lim,closed,jam,place,world,zones,seed:Math.floor(Math.random()*1e6)};
+  // sens de chaque virage (+1 / -1), le même que celui que dessine la 3D : il dit quelle voie est à la corde
+  o.dir={};try{if(window.G3&&G3.ok&&G3.race.dirs)o.dir=G3.race.dirs(o,NLANE);}catch(e){}
+  for(let i=0;i<=len;i++)if(t[i]==='virage'&&!o.dir[i])o.dir[i]=Math.random()<.5?-1:1;
+  return o;
 }
+// extérieur des virages : chaque voie vers l'extérieur = +1 case à parcourir (+2 en épingle) mais MAX +1
+const innerLane=i=>R.T.dir[i]>0?NLANE-1:0;
+const outOf=(i,l)=>R.T.t[i]==='virage'?Math.abs(l-innerLane(i)):0;
+const cellCost=(i,l)=>1+outOf(i,l)*(R.T.lim[i]===2?2:1);
+const limAt=(i,l)=>R.T.lim[i]+outOf(i,l);
+// avancée déjà faite dans la case suivante (extérieur d'un virage), perdue si on change de voie
+const payOf=c=>c.pay&&c.payP===c.p&&c.payL===c.lane?c.pay:0;
+// position affichée : une voiture à mi-chemin dans l'extérieur d'un virage est dessinée entre deux cases
+const vxT=c=>{const q=payOf(c);return q&&c.p<R.T.len?c.p+q/cellCost(c.p+1,c.lane)*.8:c.p;};
 function startRace(kind,row){
   const B=LIST[run.target],bonus=Math.floor((row+1)/2)+Math.floor(run.target/3)+DF().ai;
   const fmt=kind==='course'?(Math.random()<.5?'lance':'grille'):kind;
@@ -850,7 +863,7 @@ function cellBlocked(i,l,c){
   return R.cars.find(o=>o!==c&&!o.done&&o.p===i&&o.lane===l)||null;
 }
 const blkName=b=>typeof b==='string'?b:b.name==='Toi'?'toi':b.name;
-function reach(c,l,mv){let p=c.p,s=mv;while(s>0&&p<R.T.len){if(cellBlocked(p+1,l,c))break;p++;s--;}return p;}
+function reach(c,l,mv){let p=c.p,s=mv,pay=l===c.lane?payOf(c):0;while(s>0&&p<R.T.len){if(cellBlocked(p+1,l,c))break;const need=cellCost(p+1,l)-pay;if(s<need)break;p++;s-=need;pay=0;}return p;}
 function laneOK(c,l){return l>=0&&l<NLANE&&!cellBlocked(c.p,l,c);}
 function bestLane(c,mv){let best=c.lane,bp=reach(c,c.lane,mv);for(const l of[c.lane-1,c.lane+1])if(laneOK(c,l)){const r=reach(c,l,mv);if(r>bp){bp=r;best=l;}}return best;}
 function addCop(p0){const L=NLANE,me=P();let p=p0,lane;
@@ -902,10 +915,10 @@ function mvOf(c){return c.redline?Math.min(5,Math.floor(R.eng/2)):c.straight?str
 function speedOf(c){const b=mvOf(c);return b?b+(has('turbo')&&!R.turboUsed?1:0)+(R.aspi?1:0)+(c.straight?0:(R.rev||0)):0;}
 function preview(c){
   const T=R.T,me=P(),speed=speedOf(c),lane=c.swerve?bestLane(me,speed):me.lane;let p=me.p,steps=speed,ok=1,crossed=0,worst=99,blk=null;
-  const chk=i=>{crossed++;worst=Math.min(worst,T.lim[i]);if(!c.exit)ok*=1-spinPct(me,speed,T.lim[i])/100;};
-  if(T.t[p]==='virage')chk(p);
-  while(steps>0&&p<T.len){const b=cellBlocked(p+1,lane,me);if(b){blk=b;break;}p++;steps--;if(T.t[p]==='virage'&&steps>0)chk(p);}
-  return{pct:Math.round((1-ok)*100),crossed,worst,speed,gain:p-me.p,blk,lane};
+  const chk=i=>{crossed++;const L=limAt(i,lane);worst=Math.min(worst,L);if(!c.exit)ok*=1-spinPct(me,speed,L)/100;};
+  if(T.t[p]==='virage')chk(p);let pay=lane===me.lane?payOf(me):0,part=0;
+  while(steps>0&&p<T.len){const b=cellBlocked(p+1,lane,me);if(b){blk=b;break;}const need=cellCost(p+1,lane)-pay;if(steps<need){part=pay+steps;break;}p++;steps-=need;pay=0;if(T.t[p]==='virage'&&steps>0)chk(p);}
+  return{pct:Math.round((1-ok)*100),crossed,worst,speed,gain:p-me.p,blk,lane,part};
 }
 function nearest(){const me=P();return R.cars.filter(o=>!o.player&&!o.done&&Math.abs(o.p-me.p)<=1&&Math.abs(o.lane-me.lane)<=1).sort((a,b)=>(Math.abs(a.p-me.p)+Math.abs(a.lane-me.lane))-(Math.abs(b.p-me.p)+Math.abs(b.lane-me.lane)))[0];}
 function frontCar(n){const me=P();return R.cars.filter(o=>!o.player&&!o.done&&o.lane===me.lane&&o.p>me.p&&o.p-me.p<=n).sort((a,b)=>a.p-b.p)[0];}
@@ -922,11 +935,13 @@ function why(c){
 }
 function advance(c,steps,safe){
   const T=R.T,speed=steps;let blocked=null;
-  const spin=i=>!safe&&Math.random()*100<spinPct(c,speed,T.lim[i]);
+  const spin=i=>!safe&&Math.random()*100<spinPct(c,speed,limAt(i,c.lane));
   if(T.t[c.p]==='virage'&&steps>0&&spin(c.p)){c.spinT=performance.now();return{spin:true};}
+  let pay=payOf(c);c.pay=0;
   while(steps>0&&c.p<T.len){
     const b=cellBlocked(c.p+1,c.lane,c);if(b){blocked=b;break;}
-    c.p++;steps--;
+    const need=cellCost(c.p+1,c.lane)-pay;if(steps<need){c.pay=pay+steps;c.payP=c.p;c.payL=c.lane;steps=0;break;}
+    c.p++;steps-=need;pay=0;
     if(T.t[c.p]==='virage'&&steps>0&&spin(c.p)){c.spinT=performance.now();return{spin:true};}
   }
   if(c.p>=T.len&&!c.done){c.p=T.len;c.done=1;R.fin.push(c);}
@@ -1119,7 +1134,7 @@ function tutoSteps(){const mid=(NLANE-1)/2;
   {k:'Avancer',t:'Tes cartes',x:`Chaque tour, tu pioches <b>5 cartes</b>. Le gros chiffre, c'est le nombre de <b>cases</b> que tu avances. Clique sur une carte (ou touche 1 à 5) pour la jouer, et enchaîne-en <b>autant que tu veux</b>.`,r:()=>tutoRect('#cards',4)},
   {k:'Le prix',t:'Le moteur chauffe',x:`La pastille orange d'une carte, c'est sa <b>chauffe</b>. Au-dessus de <b>10</b>, le moteur <b>explose</b> : −8 carrosserie et ton tour s'arrête net. Il refroidit de 3 à chaque fin de tour : pousse, mais pas trop.`,r:()=>tutoRect('#energy',8)},
   {k:'Doubler',t:'Changer de voie',x:`Une voiture juste devant toi dans ta voie te <b>bloque</b>. Change de voie avec ces boutons (ou ↑ ↓) pour la contourner : ça coûte <b>1° de chauffe</b>. Finir collé derrière quelqu'un te donne l'<b>aspiration</b> : +1 au prochain coup.`,r:()=>tutoRect('#lanes',6)},
-  {k:'Danger',t:'Les virages',x:`Les cases roses <b>« MAX ${bl} »</b> sont des virages. Si ta carte va plus vite que le MAX, tu risques le <b>tête-à-queue</b> (le pourcentage s'affiche sur la carte). Les <b>cartes roses</b> passent les virages sans risque.`,r:bend},
+  {k:'Danger',t:'Les virages',x:`Les cases roses <b>« MAX ${bl} »</b> sont des virages. Si ta carte va plus vite que le MAX, tu risques le <b>tête-à-queue</b> (le pourcentage s'affiche sur la carte). Les <b>cartes roses</b> passent les virages sans risque. À l'<b>extérieur</b>, le MAX est plus haut mais le virage compte plus de cases.`,r:bend},
   {k:'Les rivaux',t:'Lis leurs intentions',x:`Le <b>⚡</b> au-dessus d'une voiture, ce sont ses réflexes : si elle en a plus que toi, <b>elle joue avant toi</b>. Le <b>pointillé</b> montre où elle compte finir : mets-toi devant elle pour lui <b>fermer la porte</b> (+5 réputation).`,r:rival},
   {k:'À toi',t:'Fin du tour',x:`Quand tu as joué tes cartes, clique sur <b>Fin du tour</b> (touche E) : les rivaux bougent, puis tu reçois une nouvelle main. Bats les 10 de la Liste noire, une course à la fois. <b>À toi de jouer !</b>`,r:()=>tutoRect('#endTurn',6)}];}
 function tutoShow(){const st=TUTO.steps[TUTO.i],box=$('tuto'),hole=box.querySelector('.hole'),tb=box.querySelector('.tb');let r=null;try{r=st.r();}catch(e){}
@@ -1174,7 +1189,8 @@ function render(){
   $('cards').innerHTML=R.hand.map((id,k)=>{const c=CARDS[id],w=why(c),boom=!w&&R.eng+c.h>ENGMAX,pv=(!w&&speedOf(c)&&!c.dead)?preview(c):null;
     const risk=pv&&pv.crossed?(c.exit?'<span class="ok">Virage : aucun risque</span>':pv.pct?`<span class="risk" style="color:${pv.pct<30?'#ffe14d':pv.pct<55?'#ffb347':'#ff4d6d'}">Tête-à-queue ${pv.pct} %</span><span class="why">Virage MAX ${pv.worst} pris à ${pv.speed}</span>`:`<span class="ok">Virage MAX ${pv.worst} : ça passe</span>`):'';
     const blk=pv&&pv.blk?`<span class="why" style="color:#ffb347">Bloqué après +${pv.gain} : ${esc(blkName(pv.blk))}</span>`:'';
-    const F=cardFace(id,{big:(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big,st:`${blk}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}`});
+    const ext=pv&&!pv.blk&&pv.part?`<span class="why" style="color:#ffe14d">Extérieur du virage : +${pv.gain}, puis ${pv.part}/${cellCost(P().p+pv.gain+1,pv.lane)} de la case suivante</span>`:'';
+    const F=cardFace(id,{big:(c.redline||c.straight||c.chase||c.final)&&!w?'+'+mvOf(c):c.big,st:`${blk}${ext}${risk}${boom?'<span class="why">Le moteur va exploser !</span>':''}${w?`<span class="why">${w}</span>`:''}`});
     const nH=R.hand.length,dc=k-(nH-1)/2;return `<button class="card" style="--rc:${F.col};--i:${k};--n:${nH};--o:${(dc*dc*4).toFixed(1)}" data-k="${k}" ${w?'disabled':''} aria-label="${esc(c.n)} : ${esc(c.tx)}">${F.html}</button>`;}).join('')||'<span class="note">Plus de cartes en main : clique sur Fin du tour.</span>';
 }
 $('lanes').addEventListener('click',e=>{const b=e.target.closest('.lb');if(b&&!b.disabled)changeLane(+b.dataset.d);});
@@ -1205,7 +1221,7 @@ function draw(now){
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
   if(!R){G3.race.clear();return;}
   const T=R.T,me=P();
-  for(const c of R.cars){c.vx+=(c.p-c.vx)*.12;c.vl+=(c.lane-c.vl)*.16;}
+  for(const c of R.cars){c.vx+=(vxT(c)-c.vx)*.12;c.vl+=(c.lane-c.vl)*.16;}
   const vis=Math.max(me.p+SIGHT,R.reveal);
   if(!G3.race.frame(R,now,NLANE,vis,{flashy:run.flashy}))return;
   R.shake=Math.max(0,(R.shake||0)-.03);
@@ -1241,7 +1257,7 @@ function draw2D(now){
   if(ok(IMG.city)){g.globalAlpha=.28;cover(g,IMG.city,0,0,W,H,.35);g.globalAlpha=1;}
   if(!R)return;
   const T=R.T,me=P(),TS=Math.max(50,Math.min(84,W/11)),laneH=Math.max(26,Math.min(54,(H-70)/(NLANE+.5))),roadH=laneH*NLANE+14,y0=Math.max(26,(H-roadH)/2);
-  for(const c of R.cars){c.vx+=(c.p-c.vx)*.12;c.vl+=(c.lane-c.vl)*.16;}
+  for(const c of R.cars){c.vx+=(vxT(c)-c.vx)*.12;c.vl+=(c.lane-c.vl)*.16;}
   R.cam+=(Math.max(0,me.vx-2.5)-R.cam)*.1;
   const sh=R.shake>0?(Math.random()-.5)*10*R.shake:0,shy=R.shake>0?(Math.random()-.5)*6*R.shake:0;R.shake=Math.max(0,R.shake-.03);
   const X=i=>18+(i-R.cam)*TS+sh,LY=l=>y0+7+l*laneH+laneH/2+shy;
@@ -1256,7 +1272,7 @@ function draw2D(now){
     g.lineWidth=1.5;g.strokeStyle=fog?'#ffffff10':k==='virage'?'#ff2e88':'#ffffff18';g.stroke();
     if(fog){g.fillStyle='#ffffff30';g.font='700 22px Chakra Petch,sans-serif';g.fillText('?',x+w/2,y+h/2+8);continue;}
     g.strokeStyle='#ffffff22';g.lineWidth=1;g.setLineDash([5,6]);for(let l=1;l<NLANE;l++){const ly=y0+7+l*laneH+shy;g.beginPath();g.moveTo(x+3,ly);g.lineTo(x+w-3,ly);g.stroke();}g.setLineDash([]);
-    if(k==='virage'){g.strokeStyle='#ff2e8866';g.lineWidth=3;g.beginPath();g.arc(x+w*.25,y+h*.85,w*.34,-Math.PI/2,0);g.stroke();g.fillStyle='#ff2e88';g.font='700 10px Chakra Petch,sans-serif';g.fillText('VIRAGE',x+w/2,y+12);g.fillStyle='#fff';g.font='700 13px Chakra Petch,sans-serif';g.fillText('MAX '+T.lim[i],x+w/2,y+h-6);}
+    if(k==='virage'){g.strokeStyle='#ff2e8866';g.lineWidth=3;g.beginPath();g.arc(x+w*.25,y+h*.85,w*.34,-Math.PI/2,0);g.stroke();g.fillStyle='#ff2e88';g.font='700 10px Chakra Petch,sans-serif';g.fillText('VIRAGE',x+w/2,y+12);g.font='700 11px Chakra Petch,sans-serif';for(let l=0;l<NLANE;l++){const ly=y0+7+l*laneH+laneH/2+shy,o=outOf(i,l),n=cellCost(i,l);g.fillStyle=o?'#ffe14d':'#fff';g.fillText('MAX '+limAt(i,l)+(o?' · +'+(n-1):''),x+w/2,ly+4);if(n>1){g.strokeStyle='#ffffff55';g.lineWidth=1;for(let k=1;k<n;k++){const sx=x+w*k/n;g.beginPath();g.moveTo(sx,ly-laneH/2+4);g.lineTo(sx,ly+laneH/2-4);g.stroke();}}}}
     else{g.fillStyle='#ffffff40';g.font='500 11px Chakra Petch,sans-serif';g.fillText(i,x+w/2,y+h-5);}
     if(T.closed[i]>=0){const ly=y0+7+T.closed[i]*laneH+shy;g.save();g.beginPath();g.rect(x+2,ly+3,w-4,laneH-6);g.clip();for(let s=-laneH;s<w;s+=12){g.fillStyle=(s/12|0)%2?'#ffb347':'#f4f4f4';g.beginPath();g.moveTo(x+s,ly+laneH);g.lineTo(x+s+6,ly+laneH);g.lineTo(x+s+6+laneH,ly);g.lineTo(x+s+laneH,ly);g.fill();}g.restore();}
     if(k==='trafic'){const ly=LY(T.jam[i]);g.fillStyle='#ffb34722';g.fillRect(x+2,ly-laneH/2+3,w-4,laneH-6);carShape(x+w/2,ly,'#5c606e',null,Math.min(1.2,laneH/34),0,'std');if(Math.floor(now/400)%2){g.fillStyle='#ffb347';g.beginPath();g.arc(x+w/2-12,ly-8,3,0,7);g.arc(x+w/2-12,ly+8,3,0,7);g.fill();}g.fillStyle='#ffb347';g.font='700 9px Chakra Petch,sans-serif';g.fillText('EN PANNE',x+w/2,ly-laneH/2+12);}

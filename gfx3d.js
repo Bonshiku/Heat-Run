@@ -483,8 +483,12 @@ function buildTrack(Tk,NL){
       const ov=new T.Mesh(new T.PlaneGeometry(CW-.15,RW),new T.MeshBasicMaterial({color:0xff2e88,transparent:true,opacity:.14,blending:T.AdditiveBlending,depthWrite:false}));ov.rotation.x=-Math.PI/2;ov.position.y=.016;cg.add(ov);
       const cm=new T.MeshLambertMaterial({map:CURB.clone()});cm.map.needsUpdate=true;cm.map.repeat.set(2,1);
       for(const s of[-1,1])cg.add(box(CW,.09,.5,cm,0,.045,s*(RW/2-.25)));
-      const lab=new T.Mesh(new T.PlaneGeometry(CW*.95,CW*.95*.5),new T.MeshBasicMaterial({map:textTex('MAX '+Tk.lim[i],'#ffe6f1',256,128,'700 72px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));
-      lab.rotation.x=-Math.PI/2;lab.position.set(0,.03,lz(NL-1,NL)+LW*.05);cg.add(lab);
+      // une étiquette par voie : à la corde le MAX du virage ; vers l'extérieur MAX +1 par voie, mais des cases en plus (traits)
+      const inner=(Tk.dir&&Tk.dir[i]>0)?NL-1:0;
+      for(let l=0;l<NL;l++){const o=Math.abs(l-inner),n=1+o*(Tk.lim[i]===2?2:1),z=lz(l,NL);
+        const lab=new T.Mesh(new T.PlaneGeometry(LW*1.15,LW*.58),new T.MeshBasicMaterial({map:textTex('MAX '+(Tk.lim[i]+o),o?'#ffe14d':'#ffe6f1',256,128,'700 72px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));
+        lab.rotation.x=-Math.PI/2;lab.position.set(0,.03,z);cg.add(lab);
+        for(let k=1;k<n;k++)for(const e of[-1,1]){const t=new T.Mesh(new T.PlaneGeometry(.16,LW*.2),M('subc',()=>new T.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:.8,depthWrite:false})));t.rotation.x=-Math.PI/2;t.position.set(-CW/2+CW*k/n,.025,z+e*LW*.36);cg.add(t);}/* traits courts au bord de la voie : une case de plus à parcourir */}
       const sign=box(2.2,.9,.1,new T.MeshBasicMaterial({map:CHEV}),0,1.25,-(RW/2+1.2));cg.add(sign);for(const x of[-.8,.8])cg.add(box(.08,1,.08,mDark(),x,.5,-(RW/2+1.2)));
       const sg=glowSprite(0xffb020,2.4,.25);sg.position.set(0,1.25,-(RW/2+.9));cg.add(sg);
     }
@@ -1390,5 +1394,8 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
 
 onGLB=()=>{if(show.car&&show.lastCar)show.setCar(...show.lastCar);if(show.lastLine)show.lineup(...show.lastLine);};
 loadGLB();
+// sens des virages tel que la 3D les dessine (+1 : la voie la plus haute est à la corde), pour les règles
+race.bendJS=bendJS;
+race.dirs=(Tk,NL)=>{const RW=NL*LW,X0=-40,X1=(Tk.len+1)*CW+70,d={};if(!window.HRTrace)return d;const tr=window.HRTrace.build(Tk,{RW,X0:X0-20,X1:X1+20,CW});for(const q of tr.turns)d[q.cell]=Math.sign(q.A)||1;return d;};
 window.G3={ok:true,race,drive,show,cine,makeCar};
 })();
