@@ -276,6 +276,10 @@ const WORLDS={
   centre:  {bg:0x07080e,fog:.013,sky:0x46526e,gnd:0x0b0806,hemiI:.75,key:0x7a9cc4,keyI:.45,lamp:0xffa040,head:0xffd9a0,pool:0xff8a2a,pt:0xffa24a,rain:1,gr:0x0b0c0f},
   hauteurs:{bg:0x2b1e3a,fog:.012,sky:0xa08cc8,gnd:0x2a1a1c,hemiI:.9,key:0xff9a66,keyI:.75,lamp:0xfff0d0,head:0xfff4e0,pool:0xffd2a0,pt:0xffd8b0,rain:0,gr:0x16131c}};
 const ROCKG=new T.IcosahedronGeometry(1,0);
+// texte vertical (enseignes « drapeau »)
+function vTextTex(txt,col,bg){const n=txt.length;return ctex(64,64*n,(k,w,h)=>{k.fillStyle=bg;k.fillRect(0,0,w,h);k.font='700 50px Chakra Petch, sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillStyle=col;k.shadowColor=col;k.shadowBlur=10;[...txt].forEach((ch,i)=>k.fillText(ch,32,32+i*64));});}
+// poutre fine entre deux points (amarres, câbles)
+function beam(p1,p2,th,m){const d=new T.Vector3().subVectors(p2,p1),L=d.length();const o=new T.Mesh(new T.BoxGeometry(L,th,th),m);o.position.copy(p1).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),d.normalize());return o;}
 function rock(m,x,y,z,sx,sy,sz){const o=new T.Mesh(ROCKG,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rr(-.3,.3),rnd()*3,rr(-.3,.3));return o;}
 function pine(h,m,snow){const g=new T.Group();g.add(box(.25,h*.3,.25,M('trunk',()=>new T.MeshLambertMaterial({color:0x3a2618})),0,h*.15,0));
   for(let k=0;k<3;k++){const c=new T.Mesh(new T.ConeGeometry(h*(.32-k*.07),h*.42,7),m);c.position.y=h*(.32+k*.2);g.add(c);}
@@ -475,7 +479,7 @@ function buildTrack(Tk,NL){
   // sol : une moitié de chaque côté de la route, retirée là où le terrain tombe (mer, ravin)
   const gM=new T.MeshPhongMaterial({color:WD.gr,shininess:40,specular:0x222226});
   Z.forEach((z,i)=>{const a=z.x0-(i===0?100:0),b=z.x1+(i===Z.length-1?100:0),L=b-a;
-    for(const s of[-1,1]){if((s<0&&z.k==='corniche')||(s>0&&z.k==='montagne'))continue;
+    for(const s of[-1,1]){if((s<0&&/corniche|cargo|barrage/.test(z.k))||(s>0&&/montagne|barrage/.test(z.k)))continue;
       const g=new T.Mesh(new T.PlaneGeometry(L,130,Math.ceil(L/3),12),gM);g.rotation.x=-Math.PI/2;g.position.set((a+b)/2,-.02,s*(RW/2+64.5));W.add(g);}});
   const lamp=(x,far,col)=>{const lp=makeLamp(WD),z=far?-(RW/2+.9):RW/2+.9;lp.position.set(x,0,z);lp.rotation.y=far?0:Math.PI;W.add(lp);race.lamps.push(new T.Vector3(x,5.2,z+(far?1.55:-1.55)));};
   const rail=M('rail',()=>new T.MeshPhongMaterial({color:0x9aa0aa,shininess:120,specular:0xffffff}));
@@ -555,6 +559,62 @@ function buildTrack(Tk,NL){
       for(let x=a;x<b;x+=rr(1.5,3.5)){const t=pine(rr(10,15),pm,null);t.position.set(x,-12,RW/2+rr(3,12));W.add(t);}
       for(let x=a+8;x<b;x+=18)lamp(x,true);
       continue;}
+    if(z.k==='cargo'){
+      // quai des cargos : on longe un énorme cargo amarré (coque, château, cheminée, conteneurs, passerelle, amarres)
+      const qz=-(RW/2+2.1);
+      W.add(box(L,1.3,3.4,concD,c,-.55,qz));W.add(box(L,.03,.22,M('qline',()=>new T.MeshBasicMaterial({color:0xffd23f})),c,.11,qz-1.55));
+      W.add(box(L,.04,200,water,c,-1.6,-(RW/2+104)));
+      const bolM=M('bol',()=>new T.MeshLambertMaterial({color:0xd9a520}));
+      const HL=Math.min(L-12,110),hx0=c-HL/2,hx1=c+HL/2,hz=-(RW/2+10.6),hzN=hz+6;
+      const red=M('hullR',()=>new T.MeshLambertMaterial({color:0x8a2a22})),blk=M('hullB',()=>new T.MeshLambertMaterial({color:0x3a4a5e,emissive:0x141a22,map:ctex(64,32,(k)=>{k.fillStyle='#3a4a5e';k.fillRect(0,0,64,32);k.fillStyle='#8a4a2c';for(let i=0;i<9;i++){const x=(i*23)%64;k.globalAlpha=.25+(i%3)*.15;k.fillRect(x,0,2+(i%2),10+(i*7)%20);}})}));
+      blk.map.wrapS=T.RepeatWrapping;
+      W.add(box(HL,2.5,12,red,c,-.35,hz));const up=box(HL,4.6,12,blk,c,3.2,hz);up.material.map.repeat.set(HL/8,1);W.add(up);
+      W.add(box(HL,.25,12.1,M('hullW',()=>new T.MeshBasicMaterial({color:0xd8d2c0})),c,.95,hz));W.add(box(HL,.3,12.1,M('hullW',()=>new T.MeshBasicMaterial({color:0xd8d2c0})),c,5.4,hz));
+      for(let x=hx0+3;x<hx1-2;x+=3.2){const ph=box(.5,.5,.05,M('hublot',()=>new T.MeshBasicMaterial({color:0xffe2a0})),x,4,hzN+.03);W.add(ph);}
+      for(let x=hx0+20;x<hx1-8;x+=24){const f=glowSprite(0xfff0d0,5,.35);f.position.set(x,6,hzN+1.5);W.add(f);const dl=glowDecal(0xfff0d0,8,5,.12);dl.position.set(x,.13,qz);W.add(dl);}
+      for(const [m,y,h] of[[red,-.35,2.5],[blk,3.2,4.6]]){const bw=new T.Mesh(new T.CylinderGeometry(6.93,6.93,h,3),m);bw.rotation.y=Math.PI/2;bw.scale.set(1,1,1.5);bw.position.set(hx1+3.46*1.5,y,hz);W.add(bw);}
+      {const nm=new T.Mesh(new T.PlaneGeometry(9,1.4),new T.MeshBasicMaterial({map:textTex('ATLAS NOIR','#e8e2d0',512,80,'700 58px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));nm.position.set(hx1-6,2.9,hzN+.06);W.add(nm);}
+      const cast=M('chateau',()=>new T.MeshLambertMaterial({color:0xd8d6d0,emissive:0xffffff,emissiveMap:ctex(64,64,(k)=>{k.fillStyle='#000';k.fillRect(0,0,64,64);for(let y=6;y<64;y+=16)for(let x=4;x<64;x+=10){if((x*y)%7<5){k.fillStyle='#ffd890';k.globalAlpha=.5+((x+y)%3)*.2;k.fillRect(x,y,6,6);}}})}));
+      W.add(box(10,8,10,cast,hx0+6,9.5,hz));W.add(box(14,.5,11,M('chateauT',()=>new T.MeshLambertMaterial({color:0xbab6ae})),hx0+6,13.7,hz));
+      W.add(box(3,5,3,M('funnel',()=>new T.MeshLambertMaterial({color:0x22252c})),hx0+3,16,hz));W.add(box(3.06,.9,3.06,M('funnelS',()=>new T.MeshBasicMaterial({color:0xff2e88})),hx0+3,17.1,hz));
+      {const r=glowSprite(0xff2020,1.4,.9);r.position.set(hx0+8,15.1,hz);W.add(r);const f=glowSprite(0xffe0a0,6,.45);f.position.set(hx0+11.2,10.5,hzN+.4);W.add(f);}
+      const cols=[0xb33a2a,0x2a6fb3,0x2f8f4a,0xc79a2a,0x6a3ab3,0x8a8f99];
+      for(let x=hx0+13;x<hx1-5;x+=6.3)for(const dz of[-3,0,3]){const st=1+Math.floor(rnd()*3);for(let k=0;k<st;k++){const ci=Math.floor(rnd()*6);W.add(box(6.1,2.5,2.9,M('ctc'+ci,()=>new T.MeshLambertMaterial({color:cols[ci],map:ctex(64,32,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,64,32);g.fillStyle='#0004';for(let i=0;i<64;i+=4)g.fillRect(i,0,2,32);})})),x+3,6.75+k*2.55,hz+dz));}}
+      {const gx=hx0+16,ga=Math.atan2(5.3,10),gl=Math.hypot(10,5.3),gm=box(gl,.15,1.1,M('gang',()=>new T.MeshLambertMaterial({color:0x9aa0aa})),gx+5,2.85,hzN+.7);gm.rotation.z=ga;W.add(gm);
+        W.add(beam(new T.Vector3(gx,1.2,hzN+1.25),new T.Vector3(gx+10,6.5,hzN+1.25),.05,rail));}
+      const rope=M('rope',()=>new T.MeshLambertMaterial({color:0xcfc6a8}));
+      for(let x=a+4,k=0;x<b-2;x+=7,k++){W.add(box(.5,.6,.5,bolM,x,.4,qz-1.1));if(x>hx0&&x<hx1)W.add(beam(new T.Vector3(x,.6,qz-1.1),new T.Vector3(x+(k%2?3:-3),5.4,hzN-.2),.06,rope));}
+      for(let x=a+6;x<b;x+=14)lamp(x,true);
+      // côté caméra : trottoir et hangars bas
+      W.add(box(L,.22,3.4,mWalk(),c,.11,RW/2+1.7));W.add(box(L,.06,.1,mEdge(),c,.03,RW/2-.12));W.add(box(L,.06,.1,mEdge(),c,.03,-(RW/2-.12)));
+      const corN=M('corN',()=>new T.MeshLambertMaterial({color:0x4e525a,map:ctex(64,64,(g)=>{g.fillStyle='#4e525a';g.fillRect(0,0,64,64);g.fillStyle='#3c3f46';for(let i=0;i<64;i+=6)g.fillRect(i,0,3,64);})}));
+      for(let x=a;x<b;){const w=rr(10,18);W.add(box(w,2.2,4,corN,x+w/2,1.1,RW/2+5.6));const g=glowSprite(0xffd090,1.4,.5);g.position.set(x+w/2,1.9,RW/2+3.5);W.add(g);x+=w+rr(1,3);}
+      continue;}
+    if(z.k==='barrage'){
+      // crête du barrage : lac calme côté loin, mur de béton qui plonge côté caméra, vannes qui crachent de l'eau
+      const lake=M('lake',()=>new T.MeshPhongMaterial({color:0x2a2a52,shininess:160,specular:0xffb080,envMap:ENV,reflectivity:.25,combine:T.MixOperation}));
+      for(const sg of[-1,1]){W.add(box(L,.9,.4,conc,c,.45,sg*(RW/2+.4)));W.add(box(L,.08,.42,M('parT',()=>new T.MeshLambertMaterial({color:0xb8b2a8})),c,.92,sg*(RW/2+.4)));}
+      W.add(box(L,3,.8,concD,c,-1.5,-(RW/2+.9)));
+      for(let x=a+8;x<b-4;x+=24){const sg=new T.Mesh(new T.PlaneGeometry(4.4,.7),M('damSign',()=>new T.MeshBasicMaterial({map:textTex('BARRAGE DU LAC NOIR','#14151c',512,80,'700 42px Chakra Petch, sans-serif','#e8e2d0')})));sg.position.set(x,.5,-(RW/2+.19));W.add(sg);}
+      W.add(box(L+.1,.04,200,lake,c,-1.2,-(RW/2+101)));
+      for(let i=0;i<Math.floor(L/1.2);i++){const g=glowDecal(rnd()<.7?0xff9a50:0xffe0c0,rr(.3,1),rr(3,8),.22);g.position.set(rr(a,b),-1.16,-rr(RW/2+2,14));W.add(g);}
+      for(let x=a+1;x<b;x+=2.6){const bu=new T.Mesh(new T.SphereGeometry(.28,8,6),M('buoy'+((x/2.6|0)%2),()=>new T.MeshLambertMaterial({color:(x/2.6|0)%2?0xf2f2f2:0xd42435})));bu.position.set(x,-1.05,-(RW/2+7));W.add(bu);}
+      W.add(box(L,.04,.04,M('rope',()=>new T.MeshLambertMaterial({color:0xcfc6a8})),c,-1,-(RW/2+7)));
+      for(let tx=a+14;tx<b-6;tx+=34){const tz=-8.5;const tw=new T.Mesh(new T.CylinderGeometry(1.6,1.9,3,12),conc);tw.position.set(tx,-.3,tz);W.add(tw);
+        W.add(box(3,2.4,3,M('vhouse',()=>new T.MeshLambertMaterial({color:0xcfc8bc})),tx,2.4,tz));W.add(box(3.4,.3,3.4,concD,tx,3.75,tz));
+        W.add(box(1.2,.16,Math.abs(tz)-(RW/2+.6)-1.6,concD,tx,.75,(tz+1.6-(RW/2+.6))/2));const g=glowSprite(0xffe0a0,2.4,.8);g.position.set(tx,2.6,tz+1.6);W.add(g);}
+      // rive d'en face : bande de terre et sapins
+      {const pm=M('sapin',()=>new T.MeshLambertMaterial({color:0x22402e,flatShading:true}));W.add(box(L,1.4,14,M('rive',()=>new T.MeshLambertMaterial({color:0x2a2030})),c,-.9,-34));
+        for(let x=a;x<b;x+=rr(1.5,3.5)){const t=pine(rr(3,6),pm,null);t.position.set(x,-.2,-rr(28,38));W.add(t);}}
+      // côté caméra : le mur aval qui plonge, abris de vannes, embruns
+      W.add(box(L,44,1,M('damF',()=>new T.MeshLambertMaterial({color:0x6a6670,map:ctex(64,64,(k)=>{k.fillStyle='#6a6670';k.fillRect(0,0,64,64);k.fillStyle='#5a5660';for(let y=0;y<64;y+=16)k.fillRect(0,y,64,2);k.fillRect(0,0,2,64);})})),c,-22,RW/2+1.1));
+      W.add(box(L,.04,120,M('aval',()=>new T.MeshLambertMaterial({color:0x140f1c})),c,-44,RW/2+60));
+      const st=smokeTex(),spr=[];
+      for(let x=a+8;x<b-4;x+=16){W.add(box(2.2,1.5,1.6,M('vhouse',()=>new T.MeshLambertMaterial({color:0xcfc8bc})),x,.75,RW/2+1.4));
+        for(let k=0;k<6;k++){const sp=new T.Sprite(new T.SpriteMaterial({map:st,color:0xdfe6f0,transparent:true,opacity:0,depthWrite:false}));W.add(sp);spr.push({sp,x,ph:k/6,dz:rr(1.4,2.8)});}}
+      race.anim.push(now=>{for(const q of spr){const u=(now/2600+q.ph)%1;q.sp.position.set(q.x+(u-.5)*2,-3+u*11,RW/2+q.dz);const sc=2.5+u*6;q.sp.scale.set(sc,sc,1);q.sp.material.opacity=.55*Math.sin(u*Math.PI);}});
+      for(let x=a+6;x<b;x+=12)lamp(x,true);
+      continue;}
     if(z.k==='pont'){
       W.add(box(L,.04,260,water,c,-.01,0));
       for(const s of[-1,1]){W.add(box(L,.6,.35,conc,c,.3,s*(RW/2+.3)));W.add(box(L,.08,.08,mChrome(),c,1.05,s*(RW/2+.3)));W.add(box(L,.4,1.4,concD,c,-.2,s*(RW/2+1.1)));
@@ -599,6 +659,34 @@ function buildTrack(Tk,NL){
       for(let x=a;x<b;x+=4.2)W.add(box(4,3.2,.25,M('nw',()=>new T.MeshLambertMaterial({color:0x2e3a40})),x+2,1.6+.8,-(RW/2+.9)));
       for(let x=a;x<b;){const w=rr(8,14),h=rr(12,40),d=rr(10,14),bd=makeBuilding(w,h,d,true);bd.position.set(x+w/2,0,-(RW/2+14+d/2));W.add(bd);x+=w+rr(2,6);}
       for(let x=a+6;x<b;x+=12)lamp(x,true);
+      continue;}
+    if(z.k==='boulevard'){
+      // boulevard des enseignes : immeubles bas couverts d'enseignes géantes, marquise de cinéma, reflets colorés sur le bitume
+      const SIGNS=[['LE MIRAGE',0xffd23f,'#ffd23f'],['ARCADE ZÉNITH',0x2ee6ff,'#2ee6ff'],['KARAOKÉ',0xff2e88,'#ff2e88'],['DINER 24H',0xff6a3a,'#ff6a3a'],['DISCO NOVA',0xb388ff,'#b388ff'],['BOWLING',0x7cff6b,'#7cff6b']];
+      const BLADES=[['HÔTEL',0xff2e88,'#ff4fa0'],['BAR',0x2ee6ff,'#2ee6ff'],['CINÉ',0xffd23f,'#ffd23f'],['JEUX',0x7cff6b,'#7cff6b']];
+      let k=0;
+      for(let x=a;x<b;k++){const w=rr(8,13),h=rr(7,11),d=rr(9,12),bd=makeBuilding(w,h,d,true);const zf=-(RW/2+3.6);bd.position.set(x+w/2,0,zf-d/2);W.add(bd);
+        const S=SIGNS[(k+Math.floor(rnd()*2))%SIGNS.length];
+        if(k%3===0){// marquise de cinéma
+          W.add(box(w*.85,.9,2.4,M('marq',()=>new T.MeshLambertMaterial({color:0x2a1830})),x+w/2,3.3,zf+1.2));
+          W.add(box(w*.85,.08,2.3,M('marqU',()=>new T.MeshBasicMaterial({color:0xfff0c8})),x+w/2,2.84,zf+1.2));
+          const tp=new T.Mesh(new T.PlaneGeometry(w*.8,.8),new T.MeshBasicMaterial({map:textTex(S[0],S[2],512,64,'700 46px Chakra Petch, sans-serif','#140a18')}));tp.position.set(x+w/2,3.3,zf+2.42);W.add(tp);
+          const bulbs=[];for(let i=0;i<Math.floor(w*.85/.5);i++){const bl=glowSprite(0xffe0a0,.45,.9);bl.position.set(x+w*.075+i*.5+.25,3.82,zf+2.45);W.add(bl);bulbs.push(bl);}
+          race.anim.push(now=>{const t=Math.floor(now/140);bulbs.forEach((bl,i)=>bl.material.opacity=(i+t)%3===0?.15:.95);});
+          const gl=glowDecal(0xfff0c8,w*.9,4,.22);gl.position.set(x+w/2,.02,zf+2);W.add(gl);}
+        else{// grande enseigne au néon sur la façade, qui clignote parfois
+          const sw=Math.min(w*.95,9),tp=new T.Mesh(new T.PlaneGeometry(sw,sw*.2),new T.MeshBasicMaterial({map:textTex(S[0],S[2],512,92,'700 66px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));tp.position.set(x+w/2,rr(4.5,Math.min(h-1.2,7)),zf+.08);W.add(tp);
+          const gl=glowSprite(S[1],sw*1.3,.4);gl.position.copy(tp.position);gl.position.z+=.4;W.add(gl);
+          if(rnd()<.45){const ph=rnd()*9;race.anim.push(now=>{const on=Math.sin(now/90+ph)>-.85||Math.sin(now/1300+ph)>0;tp.material.opacity=on?1:.15;gl.material.opacity=on?.4:.05;});}}
+        // reflet sur la chaussée mouillée
+        {const rf=glowDecal(S[1],3,RW*1.2,.3);rf.position.set(x+w/2,.017,0);W.add(rf);}
+        // enseigne « drapeau » verticale, perpendiculaire à la façade
+        if(k%2===1){const B=BLADES[k%BLADES.length],bh=.75*B[0].length;const bm=box(.25,bh,1.1,M('blade',()=>new T.MeshLambertMaterial({color:0x14101c})),x+.4,4+bh/2,zf+.7);W.add(bm);
+          const pl=new T.Mesh(new T.PlaneGeometry(1,bh*.96),new T.MeshBasicMaterial({map:vTextTex(B[0],B[2],'#14101c')}));pl.rotation.y=-Math.PI/2;pl.position.set(x+.26,4+bh/2,zf+.7);W.add(pl);
+          const g=glowSprite(B[1],bh*1.2,.35);g.position.set(x,4+bh/2,zf+.7);W.add(g);}
+        x+=w+rr(.2,1.2);}
+      for(let x=a;x<b;){const w=rr(4,7);W.add(box(w,1.4,1.6,M('shop',()=>new T.MeshLambertMaterial({color:0x14151a})),x+w/2,.7,RW/2+4.2));const nc=NEONS[Math.floor(rnd()*NEONS.length)];W.add(box(w*.7,.18,.06,new T.MeshBasicMaterial({color:nc}),x+w/2,1.15,RW/2+3.38));const g=glowSprite(nc,w,.3);g.position.set(x+w/2,1.1,RW/2+3.2);W.add(g);x+=w+rr(.2,1.5);}
+      for(let x=a+6,k2=0;x<b;x+=13,k2++)lamp(x,k2%2===0);
       continue;}
     // ville : immeubles, néons, vitrines basses côté caméra
     for(let x=a;x<b;){const w=rr(6,12),h=rr(7,28),d=rr(9,14),bd=makeBuilding(w,h,d,false);bd.position.set(x+w/2,0,-(RW/2+3.6+d/2));W.add(bd);x+=w+rr(.3,2.5);}
