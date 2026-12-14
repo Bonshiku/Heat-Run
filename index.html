@@ -474,6 +474,7 @@ body.dessin #hud .hbar *{background:#111!important}
 body.dessin #bottom{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .09  0 0 0 0 .08  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),#e9e4d8}
 body.dessin #bottom .dashbg{display:none}
 body.dessin #energy,body.dessin #lanes,body.dessin #piles,body.dessin #bottom .wheel{filter:grayscale(1) invert(1) contrast(1.1)}
+body.dessin #energy>span:not(.note){color:#f6f3ec}/* inversé par le filtre : texte encre sur papier */
 body.dessin #cards .card{filter:grayscale(1) contrast(1.12) drop-shadow(3px 4px 0 #111)}
 body.dessin #cards .card:hover:not([disabled]){filter:grayscale(.15) contrast(1.05) drop-shadow(3px 4px 0 #d81e28)}
 body.dessin #endTurn{background:#d81e28;border-color:#111;box-shadow:4px 5px 0 #111;color:#fff;font-family:Bangers,Impact,sans-serif;letter-spacing:.08em;text-shadow:none}
@@ -732,6 +733,7 @@ function resize(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clie
 const ro=new ResizeObserver(resize);ro.observe(cv);resize();
 try{if(localStorage.getItem('heatrun-gfxv')!=='3'){localStorage.removeItem('heatrun-gfx');localStorage.setItem('heatrun-gfxv','3');}}catch(e){}
 if(G3.ok){try{G3.race.init($('gl'));}catch(e){console.error(e);G3.ok=false;}}if(!G3.ok||G3.race.off)$('gl').style.display='none';
+if(G3.ok)G3.race.onLost=()=>toast('La carte graphique a décroché : recharge la page, le jeu passera en affichage allégé (sans ombres)','#ffcf7a');
 if(G3.ok)G3.race.onSafe=(lv,fx)=>{if(lv>=3)$('gl').style.display='none';toast(fx?'Affichage corrigé : un élément a été simplifié':['','Affichage simplifié : sans flou lumineux','Affichage simplifié : virages à plat','Affichage simplifié : course en 2D'][lv],'#ffcf7a');console.warn('heatrun gfx safe level',lv);};
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -862,6 +864,8 @@ const SPIN={fourgon:0,bloqueur:6,normal:6,brute:6,prudent:0,nitro:12,fantome:4,b
 const PLACES=['Les docks','Centre-ville','Périphérique','Zone industrielle','Le port','Quartier chinois','Tunnel nord','Pont suspendu','Voie express'];
 // 3 mondes, un par acte de la Liste noire : le Port (rivaux 1-3), le Centre néon (4-7), les Hauteurs (8-10)
 const WORLD_OF=t=>t<3?'port':t<7?'centre':'hauteurs';
+// prépare les décors du monde (style dessin : seuls ceux-là restent en mémoire)
+function prepWorld(w){if(!(window.G3&&G3.useZones))return;const ks=new Set();for(const p of new Set([...WPLACES[w],...WBOSS[w]]))for(let i=0;i<8;i++)zonesFor(p,28,w).forEach(z=>ks.add(z.k));G3.useZones([...ks]);}
 const WPLACES={port:['Les docks','Le canal','Le quai des cargos'],centre:['Centre-ville','Le métro','Le boulevard'],hauteurs:['La corniche','Le col','Le barrage']};
 const WBOSS=WPLACES;
 const NODE={course:{n:'Course',ic:'🏁'},duel:{n:'Duel',ic:'⚔'},poursuite:{n:'Poursuite',ic:'🚨'},garage:{n:'Garage',ic:'🔧'},event:{n:'Rencontre',ic:'?'},boss:{n:'Boss',ic:'☠'}};
@@ -967,7 +971,7 @@ function startRace(kind,row){
   const L=NLANE,ml=Math.floor((L-1)/2),VOIES={2:'ruelle à 2 voies',3:'3 voies',4:'avenue à 4 voies'};
   // emplacements de grille : rangées données, voies les plus proches du joueur d'abord
   const slots=(rows,skip)=>rows.flatMap(p=>[...Array(L).keys()].sort((a,b)=>Math.abs(a-ml)-Math.abs(b-ml)).filter(l=>!(skip&&p===skip.p&&l===skip.lane)).map(l=>({p,lane:l})));
-  const world=WORLD_OF(run.target),place=pick(kind==='boss'?WBOSS[world]:WPLACES[world]);
+  const world=WORLD_OF(run.target);try{prepWorld(world);}catch(e){}const place=pick(kind==='boss'?WBOSS[world]:WPLACES[world]);
   const def={kind,fmt,place,n:kind==='boss'?`Boss : ${B.n}`:kind==='poursuite'?'Poursuite · '+place:kind==='duel'?'Duel · '+place:place},T=genTrack(kind==='boss'?46:kind==='duel'?24+row*2:28+row*2,place,world);
   const cars=[{name:'Toi',color:run.paint,model:run.model||'std',parts:run.parts.slice(),player:1,p:0,lane:ml,ini:myIni()}];def.n+=' · '+VOIES[L];
   if(kind==='boss'){const mb=men(7)?1:0;cars.push({name:B.n,color:B.color,lo:B.lo+DF().boss+mb,hi:B.hi+DF().boss+mb,ini:6+Math.min(3,Math.floor(run.target/3))+(DIFF>=2?1:0)+mb,style:B.style,model:B.model,boss:1,p:3,lane:ml});const sl=slots([2,1],{p:0,lane:-1});streetRacers(4,bonus).forEach((r,k)=>cars.push({...r,...sl[k]}));}
@@ -1512,6 +1516,7 @@ function openPost(){['intro','map','end'].forEach(id=>$(id).classList.remove('on
 const curNode=()=>run.pos&&run.map[run.pos.r][run.pos.k];
 function avail(n){if(!run.pos)return n.r===0;return n.r===run.pos.r+1&&curNode().next.includes(n.k);}
 function showMap(){
+  try{prepWorld(WORLD_OF(run.target));}catch(e){}
   const M=run.map,B=LIST[run.target],RH=104,h=M.length*RH,X=[20,50,80];
   const y=n=>n.r*RH+RH/2;
   let lines='';

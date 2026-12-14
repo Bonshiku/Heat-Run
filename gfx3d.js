@@ -210,9 +210,19 @@ const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/r
 const COOKED=new Set(['abri_vanne','barrage_loin_a','barrage_loin_b','barrage_proche','bollard','boulevard_loin_a','boulevard_loin_b','boulevard_proche','cargo_milieu_a','cargo_milieu_b','cargo_poupe','cargo_proue','corniche_loin_a','corniche_loin_b','corniche_proche','docks_loin_a','docks_loin_b','docks_proche','express_loin_a','express_loin_b','express_proche','grue_portique','indus_loin_a','indus_loin_b','indus_proche','metro_loin_a','metro_loin_b','metro_rame','montagne_loin_a','montagne_loin_b','montagne_proche','passerelle','phare','pin_parasol','pont_loin_a','pont_loin_b','pont_proche','pont_pylone','rocher_a','rocher_b','rocher_c','sapin','sapin_neige','tete_station','tour_prise_eau','tunnel_loin_a','tunnel_loin_b','tunnel_portail','tunnel_proche','ville_loin_a','ville_loin_b','ville_proche']),COOKBIT=['port','centre','hauteurs'];
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   if(DRAW)for(const k in DEC)if(COOKED.has(k))DEC[k].url=DEC[k].url.replace(/\.glb$/,'_dessin.glb');
-  for(const k in DEC)ld.load(DEC[k].url,gl=>{DEC[k].scene=gl.scene;},undefined,e=>console.warn('décor '+k+' introuvable',e));
+  GLD=ld;if(!DRAW)for(const k in DEC)decLoad(k);
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{liveDone(k);}catch(e){console.error(e);}try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
+// décors : en style dessin, seuls ceux du monde en cours sont chargés (les textures cuites sont lourdes pour la carte graphique)
+let GLD=null;const DECZ={docks:['docks_loin_a','docks_loin_b','docks_proche','grue_portique','passerelle','bollard'],cargo:['cargo_poupe','cargo_milieu_a','cargo_milieu_b','cargo_proue','docks_proche','bollard']};
+let decPend=0;
+// quand les derniers décors attendus arrivent pendant une course, la piste est reconstruite une fois avec eux
+function decDone(){if(--decPend>0)return;if(DRAW&&race.v&&race.T)race.T=null;}
+function decLoad(k){const d=DEC[k];if(!d||d.scene||d.busy||!GLD)return;d.busy=1;decPend++;GLD.load(d.url,gl=>{d.busy=0;d.scene=gl.scene;decDone();},undefined,e=>{d.busy=0;console.warn('décor '+k+' introuvable',e);decDone();});}
+function decFree(k){const d=DEC[k];if(!d||!d.scene)return;d.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+    ms.forEach(m=>{const c=DECM['C'+m.name];if(c){if(c.map)c.map.dispose();c.dispose();delete DECM['C'+m.name];}for(const t of['map','emissiveMap'])if(m[t])m[t].dispose();m.dispose();});});d.scene=null;}
+function useZones(kinds){if(!DRAW)return;const need=new Set();for(const z of kinds)(DECZ[z]||[...(DSET[z]||[]),...(DEXTRA[z]||[])]).forEach(k=>need.add(k));
+  for(const k in DEC){if(need.has(k))decLoad(k);else decFree(k);}}
 /* ---------- décors modélisés dans Blender (.glb) : tranches de 10,4 m (2 cases), origine au bord de la route ---------- */
 // lot 2 : [loin A, loin B, proche] par quartier, et profondeur des tranches côté loin / côté proche
 const DSET={indus:['indus_loin_a','indus_loin_b','indus_proche'],pont:['pont_loin_a','pont_loin_b','pont_proche'],ville:['ville_loin_a','ville_loin_b','ville_proche'],
@@ -472,7 +482,7 @@ function makeView(canvas,opt){
   v.size=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;if(w!==v.w||h!==v.h){v.w=w;v.h=h;const pr=Math.min(1.5,devicePixelRatio||1);r.setPixelRatio(pr);r.setSize(w,h,false);if(v.comp){v.comp.setPixelRatio(pr);v.comp.setSize(w,h);}if(v.draw)v.draw.uniforms.res.value.set(w*pr,h*pr);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}return true;};
   v.render=()=>{if(v.draw){const u=v.draw.uniforms;u.time.value=performance.now()/1000;u.tDepth.value=v.comp.readBuffer.depthTexture;u.cn.value=v.cam.near;u.cf.value=v.cam.far;}if(INK&&((v.ik=(v.ik||0)+1)%30===1))inkScene(v.scene,v);if(DRAW){const gr=c=>{if(c&&c.isColor){const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);}};gr(v.scene.background);if(v.scene.fog)gr(v.scene.fog.color);if(v.lights)for(const o of v.lights){gr(o.color);gr(o.groundColor);if(o.userData.draw)continue;if(o.isPointLight||o.isSpotLight)o.intensity=Math.min(o.intensity,.25);}
     if(!v.drawRig){v.drawRig=new T.Group();const hm=new T.HemisphereLight(0xffffff,0x6a6a6a,v.shadow?.42:.55),dl=new T.DirectionalLight(0xffffff,v.shadow?1:.75);hm.userData.draw=dl.userData.draw=1;dl.position.set(-30,60,40);v.drawRig.add(hm,dl);v.scene.add(v.drawRig);v.sun=dl;
-      if(v.shadow){r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);const c=dl.shadow.camera;c.left=-48;c.right=48;c.top=48;c.bottom=-48;c.near=1;c.far=220;dl.shadow.bias=-.0006;dl.shadow.normalBias=.04;v.drawRig.add(dl.target);}}
+      if(v.shadow){r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);const c=dl.shadow.camera;c.left=-48;c.right=48;c.top=48;c.bottom=-48;c.near=1;c.far=220;dl.shadow.bias=-.0006;dl.shadow.normalBias=.04;v.drawRig.add(dl.target);}}
     if(v.shadow&&v.sun){const cam=v.cam,dir=new T.Vector3();cam.getWorldDirection(dir);const k=dir.y<-.05?-cam.position.y/dir.y:40,tg=cam.position.clone().addScaledVector(dir,Math.min(k,90));
       v.sun.target.position.copy(tg);v.sun.position.copy(tg).add(new T.Vector3(-36,72,48));v.sun.target.updateMatrixWorld();}}if(v.comp)v.comp.render();else r.render(v.scene,v.cam);};
   return v;}
@@ -497,7 +507,7 @@ race.applyBad=root=>{if(!race.badSigs.length)return;root.traverse(o=>{if(!o.mate
   if(o.isMesh){let q=SAFE.get(m);if(!q){q=new T.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:m.map||null,transparent:m.transparent,opacity:m.opacity,side:m.side,depthWrite:m.depthWrite,blending:m.blending});q.userData.safe=1;bendMat(q);SAFE.set(m,q);}o.material=q;}
   else{o.visible=false;o.userData.banned=1;}});};
 race.white=()=>{const v=race.v,gl=v.r.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,px=new Uint8Array(4);let n=0,m=0;
-  for(const fx of[.15,.5,.85])for(const fy of[.2,.5,.8]){gl.readPixels(Math.floor(W*fx),Math.floor(H*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);m++;if(px[0]>228&&px[1]>228&&px[2]>228)n++;}return n>=m-1;};
+  for(const fx of[.15,.5,.85])for(const fy of[.2,.5,.8]){gl.readPixels(Math.floor(W*fx),Math.floor(H*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);m++;if((px[0]>228&&px[1]>228&&px[2]>228)||(DRAW&&px[0]<10&&px[1]<10&&px[2]<10))n++;}return n>=m-1;};
 race.probe=()=>{const v=race.v,rd=()=>{BEND.u.uBend.value=BEND.off?0:1;v.render();BEND.u.uBend.value=0;return race.white();};
   const L=[];v.scene.traverse(o=>{if(o.material&&o.visible&&!o.userData.banned){let p=o.parent,ok=true;while(p){if(!p.visible)ok=false;p=p.parent;}if(ok)L.push(o);}});
   const found=[];const set=k=>L.forEach((o,i)=>o.visible=i<=k);
@@ -514,13 +524,14 @@ race.diag=()=>{const v=race.v,gl=v&&v.r.getContext();const d={};try{const e=gl.g
 {const ce=console.error;console.error=function(...a){try{const t=a.map(x=>String(x&&x.message||x)).join(' ');if(/WebGL|shader|THREE/i.test(t)&&race.errs.length<6)race.errs.push(t.slice(0,240));}catch(e){}return ce.apply(console,a);};}
 race.applySafe=()=>{const v=race.v;if(race.safe>=1&&v)v.comp=null;BEND.off=race.safe>=2;race.off=race.safe>=3;};
 race.check=()=>{const v=race.v,gl=v.r.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,px=new Uint8Array(4);let n=0,m=0;
-  for(const fx of[.15,.5,.85])for(const fy of[.2,.5,.8]){gl.readPixels(Math.floor(W*fx),Math.floor(H*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);m++;if(px[0]>228&&px[1]>228&&px[2]>228)n++;}
+  for(const fx of[.15,.5,.85])for(const fy of[.2,.5,.8]){gl.readPixels(Math.floor(W*fx),Math.floor(H*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);m++;if((px[0]>228&&px[1]>228&&px[2]>228)||(DRAW&&px[0]<10&&px[1]<10&&px[2]<10))n++;}
   if(n>=m-1){race.bad=(race.bad||0)+1;if(race.bad>=2){race.bad=0;if(race.safe>=1&&race.safe<3&&!race.probed){race.probed=1;let ok=false;try{ok=race.probe();}catch(e){}if(ok){if(race.onSafe)try{race.onSafe(race.safe,true);}catch(e){}return;}}race.probed=0;race.safe++;try{localStorage.setItem('heatrun-gfx',race.safe);}catch(e){}race.applySafe();race.R=null;if(race.onSafe)try{race.onSafe(race.safe);}catch(e){}}}else race.bad=0;};
-race.init=(canvas)=>{const v=race.v=makeView(canvas,{fov:38,fog:.013});v.shadow=DRAW;
+race.init=(canvas)=>{const v=race.v=makeView(canvas,{fov:38,fog:.013});let light=false;try{light=localStorage.getItem('heatrun-light')==='1';}catch(e){}v.shadow=DRAW&&!light;
   race.lights=addLights(v.scene,5);race.rain=makeRain(1400,90,26,46);v.scene.add(race.rain);
   race.world=new T.Group();v.scene.add(race.world);race.carG=new T.Group();v.scene.add(race.carG);
   race.camX=0;race.last=performance.now();
-  canvas.addEventListener('webglcontextlost',()=>{race.errs.push('contexte WebGL perdu');});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();race.errs.push('contexte WebGL perdu');race.lost=1;try{localStorage.setItem('heatrun-light','1');}catch(_){}if(race.onLost)try{race.onLost();}catch(_){}});
+  canvas.addEventListener('webglcontextrestored',()=>{race.lost=0;race.R=null;});
   try{race.safe=Math.min(3,+localStorage.getItem('heatrun-gfx')||0);}catch(e){race.safe=0;}race.applySafe();
   // fond lointain fixe (suit la caméra en x)
   race.hemi=v.scene.children.find(o=>o.isHemisphereLight);race.key=v.scene.children.find(o=>o.isDirectionalLight);race.anim=[];
@@ -994,6 +1005,9 @@ function buildTrack(Tk,NL){
     for(let x=a+6,k=0;x<b;x+=13,k++)lamp(x,k%2===0);
   }
   race.RW=RW;race.len=len;
+  // mémoire de la carte graphique : seules les textures cuites de cette course restent chargées (les autres reviennent si besoin)
+  const used=new Set();W.traverse(o=>{if(o.material&&o.material.userData&&o.material.userData.cooked)used.add(o.material);});
+  for(const k in DECM){const m=DECM[k];if(m&&m.userData.cooked&&!used.has(m)&&m.map)m.map.dispose();}
 }
 function syncCars(R,NL,now,o){
   if(race.R!==R){while(race.carG.children.length)race.carG.remove(race.carG.children[0]);
@@ -1714,5 +1728,5 @@ race.bendJS=bendJS;
 race.dirs=(Tk,NL)=>{const RW=NL*LW,X0=-40,X1=(Tk.len+1)*CW+70,d={};if(!window.HRTrace)return d;const tr=window.HRTrace.build(Tk,{RW,X0:X0-20,X1:X1+20,CW});for(const q of tr.turns)d[q.cell]=Math.sign(q.A)||1;return d;};
 // réglage du rendu des décors Blender (tests) : à appeler avant la course
 const decLook=(fix,lit)=>{DECFIX=fix;DECLIT=lit;for(const k of Object.keys(DECM))if(DECM[k].map){const t=DECM[k].map;t.encoding=fix?T.LinearEncoding:T.sRGBEncoding;t.needsUpdate=true;delete DECM[k];}};
-window.G3={rc:rigidClear,ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
+window.G3={useZones,decState:()=>Object.keys(DEC).filter(k=>DEC[k].scene),rc:rigidClear,ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
 })();
