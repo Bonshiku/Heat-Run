@@ -304,7 +304,7 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 /* ---------- cinématiques ---------- */
 #cine{position:fixed;inset:0;z-index:90;display:none;pointer-events:auto;cursor:pointer}
 #cine.on{display:block}
-#menuGL{position:absolute;inset:0;display:none;background:#000}#intro.cinebg #menuGL{display:block}
+#menuGL{position:absolute;inset:0;display:none;background:#000}
 .mkick{margin:0 0 -26px;font-size:12px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#ffcf7a;text-shadow:0 2px 8px #000;animation:miIn .6s .15s cubic-bezier(.2,.8,.2,1) backwards}.mkick b{color:#ff2e88}
 #intro.cinebg .mmenu .logo.sm{animation:logoIn 1s cubic-bezier(.2,.8,.2,1) backwards,neon 5s 1.2s ease-in-out infinite}
 #intro.cinebg .mnav .mi{animation:miIn .55s cubic-bezier(.2,.8,.2,1) backwards}
@@ -338,6 +338,9 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 #cine .logo2.on{opacity:1}#cine .logo2.on h1{transform:scale(1);filter:none;transition:transform .45s cubic-bezier(.2,1.4,.3,1),filter .3s}
 #cine .logo2 p{text-align:center;margin:18px 0 0;font-size:14px;letter-spacing:.5em;color:#ffb347;text-transform:uppercase;opacity:0;transition:opacity .6s .5s}
 #cine .logo2.on p{opacity:1}
+#cine .sirfx{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .4s}#cine.p1{background:#000}#cine.p1 .sirfx{opacity:1;animation:sirfx 1.1s steps(1) infinite}
+@keyframes sirfx{0%{background:radial-gradient(circle at 12% 30%,#e3202c70,#e3202c00 45%)}25%{background:none}50%{background:radial-gradient(circle at 88% 72%,#2a55e870,#2a55e800 45%)}75%{background:none}}
+#cine.p1 .ln.k{top:auto;bottom:16vh;color:#efeadf}
 #cine .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
 #cine .flash.go{animation:cflash .5s ease-out}
 @keyframes cflash{0%{opacity:.9}100%{opacity:0}}
@@ -706,7 +709,7 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
   </div>
   <div class="mfoot" id="mfoot"><span><kbd>↑</kbd><kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span><kbd>Échap</kbd> Retour</span><span class="mm" id="mmNow">♪ Wanted: Blacklist — thème du menu</span></div>
 </section>
-<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><span class="skip">Clic ou Entrée : passer</span></div>
+<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><div class="sirfx"></div><span class="skip" id="cnSkip">Clic ou Entrée : passer</span></div>
 <div id="lore"><div class="stage" id="loreStage"></div><div class="dots" id="loreDots"></div><span class="skip">Clic : suite · Échap : passer</span></div>
 <div id="fader"></div>
 <button class="pauseBtn" id="pauseBtn" hidden aria-label="Pause">❚❚ <span>Pause</span></button>
@@ -1120,7 +1123,8 @@ function sparks(c,n,col){for(let k=0;k<n;k++)R.fx.push({k:'p',x:c.p+.5,l:c.lane,
 function smoke(c){for(let k=0;k<14;k++)R.fx.push({k:'s',x:c.p+.5+(Math.random()-.5)*.4,l:c.lane+(Math.random()-.5)*.4,dx:(Math.random()-.5)*.02,dl:(Math.random()-.5)*.02,s:6+Math.random()*6,life:1});}
 let AC=null,NOISE=null,muted=false;try{muted=localStorage.getItem('heatrun-mute')==='1';}catch(e){}
 let SIREN=null;
-function siren(on){try{if(on){if(muted||SIREN)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+const noGesture=()=>!!(navigator.userActivation&&!navigator.userActivation.hasBeenActive);
+function siren(on){try{if(on){if(muted||SIREN||noGesture())return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
     const o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;
     o.type='sawtooth';o.frequency.value=900;l.type='triangle';l.frequency.value=.55;lg.gain.value=330;l.connect(lg);lg.connect(o.frequency);
     f.type='bandpass';f.frequency.value=1100;f.Q.value=.8;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+1.5);
@@ -1145,7 +1149,7 @@ function voStatus(){const n=[1,2,3,4,5].filter(i=>VO.buf[i]&&VO.buf[i].duration)
 function voDuck(on){try{if(typeof MUS==='undefined'||!MUS.g||!AC)return;MUS.g.gain.cancelScheduledValues(AC.currentTime);MUS.g.gain.setTargetAtTime(MUS.vol*.7*(on?.28:1),AC.currentTime,on?.06:.35);}catch(e){}}
 function voStop(){VO.live.forEach(s=>{try{s.stop();}catch(e){}});VO.live=[];voDuck(false);}
 function sfx(k){
-  if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  if(muted||noGesture())return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   if(AC.state==='suspended')AC.resume();
   const t=AC.currentTime,out=AC.createGain();out.connect(AC.destination);
   if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
@@ -1281,7 +1285,7 @@ let CCT=Date.now()-((3*3600+12*60)*1000);
 setInterval(()=>{const t=new Date(Date.now()-CCT),pad=n=>String(n).padStart(2,'0'),clk=`${pad(t.getUTCHours()%24)}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
   const hunt=(typeof R!=='undefined'&&R&&(R.def.kind==='poursuite'||R.heat>=3));
   for(const c of CCAM){let on=false,txt='';
-    if(c.id==='cine'){on=CINE.on;txt='CIBLE : VÉHICULE SANS PLAQUES';$('cine').classList.toggle('ccon',on);}
+    if(c.id==='cine'){on=false;txt='CIBLE : VÉHICULE SANS PLAQUES';$('cine').classList.toggle('ccon',on);}
     else if(c.id==='board'){on=!!hunt&&$('board').offsetParent!==null;txt=R?(R.def.kind==='poursuite'?'POURSUITE EN COURS':`RECHERCHÉ ${'★'.repeat(R.heat)}`):'';}
     else if(c.id==='drive'){on=$('drive').classList.contains('on')&&typeof run!=='undefined'&&run&&run.heat>=3;txt=run?`RECHERCHÉ ${'★'.repeat(run.heat||0)}`:'';}
     c.d.classList.toggle('on',on);if(on){c.tr.textContent=clk;c.bl.textContent=txt;}}},250);
@@ -1674,7 +1678,7 @@ $('post').addEventListener('click',e=>{
 /* ---------- la Liste ---------- */
 function drawCarIn(c,B,sc){const k=c.getContext('2d');k.clearRect(0,0,c.width,c.height);const draw=()=>{k.clearRect(0,0,c.width,c.height);carShape(c.width/2,c.height/2,B.color,B.color,sc,0,B.model,k);};draw();if(B.model==='nitro'){const id=setInterval(()=>{if(!c.isConnected)return clearInterval(id);draw();},90);}}
 const TH={};function thumb(i){if(!G3.ok)return '';if(TH[i]==null){const B=LIST[i];try{TH[i]=G3.show.thumb(B.model,B.color,{});}catch(e){console.error(e);TH[i]='';}}return TH[i];}
-function heroCar(g,mode){if(!G3.ok)return;g=g||curCar();try{G3.show.mount($('heroGL'),g.model,g.color,Object.assign(carOpts(g),mode?{mode}:{}));if(mode==='pick')lotSync();}catch(e){console.error(e);}}
+function heroCar(g,mode){if(!G3.ok)return;g=g||curCar();mode=mode||'vista';try{G3.show.mount($('heroGL'),g.model,g.color,Object.assign(carOpts(g),mode?{mode}:{}));if(mode==='pick')lotSync();}catch(e){console.error(e);}}
 function lotSync(){if(!G3.ok||!G3.show.lineup)return;try{G3.show.lineup(GARAGE.map(g=>({model:g.model,color:g.color,o:carOpts(g),lock:!carOK(g)})),CSEL);}catch(e){console.error(e);}}
 const CTH={};window.addEventListener('g3cars',()=>{for(const k in CTH)delete CTH[k];});function cthumb(g){if(!G3.ok)return '';if(CTH[g.id]==null){try{CTH[g.id]=G3.show.thumb(g.model,g.color,{spoiler:g.model==='std'?1:0});}catch(e){console.error(e);CTH[g.id]='';}}return CTH[g.id];}
 function renderListOnly(){renderList(true);}
@@ -1713,7 +1717,7 @@ renderList();
 const TRACKS=[{f:'audio/theme.mp3',a:0,b:38.4,n:'Ligne rouge',d:'crunk · synthé'},{f:'audio/turbo.mp3',a:0,b:60,n:'Turbo',d:'électro · club'},{f:'audio/pleingaz.mp3',a:0,b:54.857143,n:'Plein gaz',d:'rap-rock'},{f:'audio/street.mp3',a:.71,b:32.706,n:'Nuit calme',d:'West Coast · R&B'}];
 const MUS={vol:.6,tr:0,bufs:{},src:null,g:null,loading:false};try{const v=localStorage.getItem('heatrun-music');if(v!=null)MUS.vol=+v;MUS.tr=localStorage.getItem('heatrun-track4')==null?0:+localStorage.getItem('heatrun-track4')%TRACKS.length;}catch(e){}
 function acx(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}if(AC.state==='suspended')AC.resume();return AC;}
-function musicStart(){if(MUS.vol<=0||MUS.src)return;const ac=acx();if(!ac)return;
+function musicStart(){if(MUS.vol<=0||MUS.src||noGesture())return;const ac=acx();if(!ac)return;
   if(!MUS.g){MUS.g=ac.createGain();MUS.g.gain.value=0;MUS.g.connect(ac.destination);}
   const T=TRACKS[MUS.tr],buf=MUS.bufs[T.f];
   if(!buf){if(MUS.loading)return;MUS.loading=true;fetch(T.f).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(bf=>{MUS.bufs[T.f]=bf;MUS.loading=false;musicStart();}).catch(e=>{MUS.loading=false;console.warn('musique indisponible',e);});return;}
@@ -1725,7 +1729,7 @@ function musicTrack(i){MUS.tr=(i+TRACKS.length)%TRACKS.length;try{localStorage.s
 function musicVol(v){MUS.vol=v;try{localStorage.setItem('heatrun-music',v);}catch(e){}
   if(MUS.g&&AC)MUS.g.gain.setTargetAtTime(v*.7,AC.currentTime,.08);if(v>0&&!MUS.src)musicStart();}
 /* ---------- menu principal ---------- */
-let MSTATE='press',MSEL=0,MSUB=null;
+let MSTATE='cine',MSEL=0,MSUB=null;
 // écran titre : la ville au loin, des courses qui passent au premier plan
 if(G3.ok)try{const g=curCar();G3.show.mount($('heroGL'),g.model,g.color,{mode:'vista'});}catch(e){console.error(e);}
 const MITEMS=[...document.querySelectorAll('#mnav .mi')];
@@ -1754,7 +1758,7 @@ $('gList').addEventListener('click',e=>{const b=e.target.closest('[data-take]');
 $('mwall').addEventListener('click',e=>{if(MSTATE!=='main')return;if(e.target.closest('[data-gar]')){menuSel(MITEMS.findIndex(b=>b.dataset.m==='garage'),true);menuSub('garage');sfx('ok');return;}
   const p=e.target.closest('[data-pol]');if(!p)return;menuSel(0,true);menuAct(0);});
 function menuSel(i,quiet){MSEL=(i+MITEMS.length)%MITEMS.length;MITEMS.forEach((b,k)=>b.classList.toggle('on',k===MSEL));if(!quiet)sfx('tick');}
-function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=true;$('mwall').hidden=st==='press';$('mfoot').style.visibility=st==='press'?'hidden':'visible';
+function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=true;$('mwall').hidden=true;$('mfoot').style.visibility=st==='press'?'hidden':'visible';
   if(st==='main'){{const b=beaten();$('mkick').innerHTML='';}if(CINE.bg)$('intro').classList.add('cinebg');if(G3.ok)try{G3.show.skipIntro();}catch(e){}menuRefresh();menuSel(MSEL,true);menuSub(null);}}
 function menuSub(k){MSUB=k;$('msub').classList.toggle('on',!!k);document.querySelectorAll('#msub .pane').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
   if(k==='list')renderListOnly();if(k==='garage')garList();if(k==='opt')optSync();if(k)$('msub').scrollTop=0;}
@@ -1768,49 +1772,50 @@ function menuAct(i){const m=MITEMS[i].dataset.m;sfx('ok');
   if(m==='reset'){resetAsk();return;}
   if(m==='play'){if(loreSeen())pickOpen();else loreOpen(()=>{MSTATE='main';pickOpen();});}
   else menuSub(MSUB===m?null:m);}
-function pressStart(){if(MSTATE!=='press')return;musicStart();sfx('rev');voLoad();if(G3.ok)try{G3.show.start();}catch(e){}playIntro(()=>menuGo('main'));}
-/* ---------- cinématique d'ouverture (après « Appuie sur Entrée ») ---------- */
-const CINE={on:false,t:[],done:null};
+function pressStart(){}
+/* ---------- cinématique d'ouverture (storyboard v2) : elle démarre seule au lancement ----------
+   plan 1 écran noir et radio · plans 2 à 6 en 3D (G3.cine) · plan 7 arrivée sur la voie rapide · plan 8 vue figée + menu */
+const CINE={on:false,t:[],done:null,snd:false,stage:0,sir:false,gl:false,bg:false};window.HRCINE=CINE;
 function cineClear(){CINE.t.forEach(clearTimeout);CINE.t=[];}
 function cineAt(ms,f){CINE.t.push(setTimeout(f,ms));}
-function cineEnd(){if(!CINE.on)return;CINE.on=false;cineClear();siren(false);voStop();if(CINE.gl&&G3.cine){G3.cine.onBolt=()=>{if(MSTATE==='main'&&$('intro').classList.contains('on')&&!$('intro').classList.contains('picking'))sfx('thunder');};G3.cine.skip();$('menuGL').appendChild($('cineGL'));CINE.bg=true;$('intro').classList.add('cinebg');$('cine').classList.remove('gl');}const c=$('cine');c.classList.remove('bars');['cnK','cnA'].forEach(id=>$(id).className='ln '+(id==='cnK'?'k':'a'));$('cnLogo').classList.remove('on');
-  setTimeout(()=>{c.classList.remove('on');},650);const d=CINE.done;CINE.done=null;if(d)d();}
-function playIntro(done){const c=$('cine');CINE.on=true;CINE.done=done;MSTATE='cine';$('press').hidden=true;c.classList.add('on');void c.offsetWidth;
-  const K=$('cnK'),A=$('cnA'),say=(el,tx)=>{el.textContent=tx;el.className=el.className.replace(/ (on|off)/g,'')+' on';},hide=el=>{el.className=el.className.replace(/ on/g,'')+' off';};
-  const logo=()=>{const f=$('cnFlash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');$('cnLogo').classList.add('on');sfx('stamp');};
-  const radioLines=()=>{
-      const rad=(i,tx)=>{sfx('radio');vo(i);say(A,tx);};
-      cineAt(600,()=>{say(K,'Radio police · canal 4 · 03 h 12');rad(1,'« Véhicule sans plaques, direction les docks ! Il a grillé trois feux ! »');});
-      cineAt(2700,()=>sfx('whoosh'));
-      cineAt(4980,()=>hide(A));
-      cineAt(5050,()=>rad(2,'« Il roule à combien ?! »'));
-      cineAt(7020,()=>hide(A));
-      cineAt(7100,()=>rad(3,'« Le radar a pas eu le temps de répondre ! »'));
-      cineAt(9640,()=>hide(A));
-      cineAt(9700,()=>rad(4,'« Central, c\'est lui ! Il veut battre les dix pilotes de la Liste noire ! »'));
-      cineAt(14150,()=>hide(A));
-      cineAt(14200,()=>rad(5,'« S\'il les raye tous, c\'est lui le roi de la ville ! »'));
-      cineAt(17800,()=>hide(A));
-  };
-  CINE.gl=false;
-  if(G3.ok&&G3.cine){try{const g=curCar();G3.cine.play($('cineGL'),g.model,g.color,carOpts(g));CINE.gl=true;c.classList.add('gl');}catch(e){console.error(e);CINE.gl=false;}}
-  cineAt(60,()=>c.classList.add('bars'));
-  if(CINE.gl){
-    cineAt(200,()=>sfx('rev'));
-    radioLines();
-    cineAt(3200,()=>siren(true));
-    cineAt(9000,()=>{sfx('nitro');sfx('rev');});
-    cineAt(11300,()=>{sfx('skid');siren(false);});
-    cineAt(12400,()=>{logo();hide(K);});
-    cineAt(18100,cineEnd);
-  }else{
-    radioLines();
-    cineAt(3200,()=>siren(true));
-    cineAt(11300,()=>siren(false));
-    cineAt(12400,()=>{logo();hide(K);sfx('nitro');});
-    cineAt(18100,cineEnd);}
-}
-$('cine').addEventListener('click',e=>{e.stopPropagation();cineEnd();});
+const cSnd=k=>{if(CINE.snd)sfx(k);};
+function cSir(on){CINE.sir=on;if(CINE.snd)siren(on);}
+function cineSkipLabel(){$('cnSkip').textContent=CINE.snd?'Clic ou Entrée : passer':'Clic : activer le son';}
+function cineSound(){CINE.snd=true;acx();cineSkipLabel();if(CINE.sir)siren(true);if(CINE.stage>=2)musicStart();}
+function cineInput(){if(!CINE.snd){cineSound();return;}cineEnd();}
+function startIntro(){const c=$('cine');CINE.on=true;CINE.stage=0;CINE.gl=true;MSTATE='cine';CINE.snd=!noGesture();
+  $('mmenu').hidden=true;$('mwall').hidden=true;$('mfoot').style.visibility='hidden';$('mplate').hidden=true;
+  c.classList.add('on','p1');cineSkipLabel();
+  const K=$('cnK');cineAt(400,()=>{K.textContent='Radio police · canal 4 · 03 h 12';K.className='ln k on';cSnd('radio');});
+  cineAt(1500,()=>cSnd('radio'));
+  if(!G3.ok||!G3.cine){cineAt(2600,cineEnd);return;}
+  try{G3.cine.init($('cineGL'));}catch(e){console.error(e);}
+  const t0=performance.now(),g=curCar(),wait=()=>{if(!CINE.on||CINE.stage)return;const el=performance.now()-t0;
+    if(el>=2200&&(el>7000||G3.glbReady([g.model,'patrouille'])))go3D();else setTimeout(wait,100);};
+  setTimeout(wait,100);}
+function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
+  try{const g=curCar();G3.cine.play($('cineGL'),g.model,g.color,carOpts(g));}catch(e){console.error(e);return cineEnd();}
+  K.className='ln k off';c.classList.remove('p1');c.classList.add('gl','bars');
+  cineAt(250,()=>cSnd('rev'));        // plan 2 : le moteur
+  cineAt(1600,()=>cSnd('tick'));      // les phares
+  cineAt(4300,()=>cSnd('skid'));      // plan 3 : la patrouille freine
+  cineAt(5300,()=>cSir(true));        // gyrophares, sirène
+  cineAt(5600,()=>{cSnd('rev');cSnd('skid');}); // départ en trombe
+  cineAt(7500,()=>cSnd('whoosh'));    // plan 4 : elle frôle la caméra
+  cineAt(9000,()=>cSnd('pass'));      // plan 5 : le carrefour
+  cineAt(11600,()=>cSnd('nitro'));    // plan 6 : nitro sur la bretelle
+  cineAt(14000,toVista);}
+function toVista(){const c=$('cine');CINE.stage=2;try{G3.cine.stop();}catch(e){}
+  heroCar(curCar(),'vista');try{G3.show.chaseStart(true);}catch(e){console.error(e);}
+  CINE.gl=false;c.classList.remove('on','gl','bars','p1');if(CINE.snd)musicStart();
+  cineAt(3500,finishIntro);}
+function finishIntro(){CINE.on=false;CINE.stage=3;cineClear();cSir(false);$('cine').classList.remove('on','gl','bars','p1');$('cnK').className='ln k';
+  $('intro').classList.remove('cinebg');void $('intro').offsetWidth;$('intro').classList.add('cinebg');menuGo('main');}
+function cineEnd(){if(!CINE.on)return;cineClear();
+  if(CINE.stage<2){try{G3.cine.stop();}catch(e){}heroCar(curCar(),'vista');try{G3.show.chaseStart(false);}catch(e){}}
+  else try{G3.show.chase.t0=performance.now()-60000;}catch(e){}
+  CINE.gl=false;if(CINE.snd)musicStart();finishIntro();}
+$('cine').addEventListener('click',e=>{e.stopPropagation();cineInput();});
 
 /* ---------- cinématique de la Liste noire (premier « Jouer ») ---------- */
 const LORE={on:false,i:0,t:null,then:null};
@@ -1835,7 +1840,7 @@ function loreEnd(){if(!LORE.on)return;LORE.on=false;clearTimeout(LORE.t);try{loc
   fade(()=>{$('lore').classList.remove('on');$('loreStage').innerHTML='';const t=LORE.then;LORE.then=null;if(t)t();},200);}
 $('lore').addEventListener('click',e=>{if(e.target.closest('#loreGo'))return;loreNext();});
 addEventListener('keydown',e=>{
-  if(CINE.on){e.preventDefault();e.stopImmediatePropagation();if(e.key!=='Shift')cineEnd();return;}
+  if(CINE.on){e.preventDefault();e.stopImmediatePropagation();if(e.key!=='Shift')cineInput();return;}
   if(LORE.on){e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape')loreEnd();else if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight')(LORE.i===LORE_SC.length-1?loreEnd():loreNext());}},true);
 const loreSeen=()=>{try{return localStorage.getItem('heatrun-lore')==='1';}catch(e){return true;}};
 $('optVo').onclick=e=>{e.preventDefault();voLoad();setTimeout(()=>{vo(4,0,true);setTimeout(()=>{$('optVoD').textContent=voStatus();},500);},150);};
@@ -1854,7 +1859,7 @@ addEventListener('keydown',e=>{if(!$('intro').classList.contains('on'))return;
   if(MSUB)return;
   if(e.key==='ArrowDown'){e.preventDefault();menuSel(MSEL+1);}else if(e.key==='ArrowUp'){e.preventDefault();menuSel(MSEL-1);}
   else if(e.key==='Enter'){if(document.activeElement&&document.activeElement.classList.contains('mi')){e.preventDefault();}menuAct(MSEL);}});
-addEventListener('pointerdown',()=>{if(MSTATE!=='press')musicStart();},{once:true});
+addEventListener('pointerdown',()=>{if(!CINE.on)musicStart();},{once:true});addEventListener('keydown',()=>{if(!CINE.on)musicStart();},{once:true});
 function gfxText(){let d=null;try{d=JSON.parse(localStorage.getItem('heatrun-gfxdiag')||'null');}catch(e){}const lv=+(localStorage.getItem('heatrun-gfx')||0);
   const cur=G3.ok&&G3.race.diag?G3.race.diag():{};const D=Object.assign({},cur,d||{});
   return {lv,txt:['Mode : '+['normal','sans flou lumineux','virages à plat','course en 2D'][Math.min(3,lv)],'Carte graphique : '+(D.gpu||'?'),'Uniformes : '+(D.maxV||'?')+' / '+(D.maxF||'?')+' · textures sommet : '+(D.vtex??'?')+' · WebGL2 : '+(D.webgl2?'oui':'non'),
@@ -1866,7 +1871,7 @@ $('optMus').oninput=e=>{musicVol(e.target.value/100);$('optMusV').textContent=e.
 $('optSfx').onclick=e=>{e.preventDefault();muted=!muted;try{localStorage.setItem('heatrun-mute',muted?'1':'0');}catch(_){}$('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';optSync();sfx('ok');};
 $('optGfx').onclick=e=>{e.preventDefault();try{['heatrun-gfx','heatrun-gfxbad','heatrun-gfxdiag'].forEach(k=>localStorage.removeItem(k));}catch(_){}location.reload();};
 $('optFs').onclick=e=>{e.preventDefault();try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(_){}};
-menuGo('press');musicLabel();
+musicLabel();$('press').hidden=true;startIntro();
 
 /* ---------- choix de la cible ---------- */
 let PSEL=0;
@@ -1913,7 +1918,7 @@ function pickSel(i){if(PSTEP==='car'){const n=Math.max(0,Math.min(GARAGE.length-
 function pickGo(){if(MSTATE!=='pick')return;
   if(PSTEP==='car'){const g=GARAGE[CSEL];if(!carOK(g))return;sfx('ok');try{localStorage.setItem('heatrun-car',g.id);}catch(e){}
     MSTATE='exit';$('pick').classList.add('out');if(G3.ok)try{G3.show.exit();}catch(e){}setTimeout(()=>sfx('nitro'),850);
-    setTimeout(()=>fade(()=>{if(G3.ok)try{G3.show.unexit();}catch(e){}PSTEP='target';MSTATE='pick';$('pick').classList.remove('out');heroCar(g);if(G3.ok)try{G3.show.skipIntro();G3.show.setView('duel',true);}catch(e){}pickRender();},260),G3.ok?1900:100);return;}
+    setTimeout(()=>fade(()=>{if(G3.ok)try{G3.show.unexit();}catch(e){}PSTEP='target';MSTATE='pick';$('pick').classList.remove('out');heroCar(g,'hero');if(G3.ok)try{G3.show.skipIntro();G3.show.setView('duel',true);}catch(e){}pickRender();},260),G3.ok?1900:100);return;}
   MSTATE='go';sfx('ok');const t=PSEL;
   fade(()=>{$('pick').hidden=true;$('intro').classList.remove('picking');$('mfoot').firstElementChild.innerHTML='<kbd>↑</kbd><kbd>↓</kbd> Choisir';newRun(t);showDrive();MSTATE='main';if(G3.ok)try{G3.show.duel(null);G3.show.setView('front',true);}catch(e){}},200);}
 $('pcards').addEventListener('click',e=>{const c=e.target.closest('[data-pk]');if(!c)return;const i=+c.dataset.pk;if(PSTEP==='car'){if(i===CSEL)pickGo();else pickSel(i);return;}if(c.classList.contains('lock'))return;if(i===PSEL)pickGo();else pickSel(i);});
