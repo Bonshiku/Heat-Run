@@ -142,7 +142,7 @@ const DSET={indus:['indus_loin_a','indus_loin_b','indus_proche'],pont:['pont_loi
   boulevard:['boulevard_loin_a','boulevard_loin_b','boulevard_proche'],metro:['metro_loin_a','metro_loin_b','ville_proche'],tunnel:['tunnel_loin_a','tunnel_loin_b','tunnel_proche'],express:['express_loin_a','express_loin_b','express_proche'],
   corniche:['corniche_loin_a','corniche_loin_b','corniche_proche'],montagne:['montagne_loin_a','montagne_loin_b','montagne_proche'],barrage:['barrage_loin_a','barrage_loin_b','barrage_proche']};
 const DFAR={indus:14.1,pont:2.1,ville:12.7,boulevard:13.7,metro:9,tunnel:1.6,express:6,corniche:5.8,montagne:9.1,barrage:7.4},
-      DNEAR={indus:3.6,pont:2.1,ville:3.3,boulevard:3.3,metro:3.3,tunnel:1.6,express:6,corniche:9.2,montagne:7.7,barrage:1.6};
+      DNEAR={indus:3.6,pont:2.1,ville:3.3,boulevard:3.3,metro:3.3,tunnel:1.6,express:6,corniche:9.2,montagne:7.1,barrage:1.6};
 const DEXTRA={metro:['metro_rame','tete_station'],pont:['pont_pylone'],tunnel:['tunnel_portail'],corniche:['phare','pin_parasol','rocher_a','rocher_b','rocher_c'],
   montagne:['sapin','sapin_neige','rocher_a','rocher_b','rocher_c'],barrage:['tour_prise_eau','abri_vanne','sapin','rocher_b']};
 const decZoneOK=k=>DSET[k]&&decOK(...DSET[k],...(DEXTRA[k]||[]));
@@ -600,7 +600,7 @@ function buildTrack(Tk,NL){
     const g=decClone(keys[Math.floor(rnd()*keys.length)]);g.position.set(x,y,zz);g.rotation.y=rnd()*6.28;const sc=rr(.85,1.2);g.scale.setScalar(sc);W.add(g);sown.push([x,zz,r*sc]);i++;}};
   const CITY=/indus|pont|ville|boulevard|metro|tunnel|express/;
   function decZone(z,first,last){const a=z.x0,b=z.x1,L=b-a,c=(a+b)/2,k=z.k,DS=DSET[k],FD=DFAR[k],ND=DNEAR[k];
-    const ta=first?a-3*10.4:a,tb=last?b+3*10.4:b,n=Math.max(1,Math.round((tb-ta)/10.4)),TS=(tb-ta)/n,sx=TS/10.4,farOK=[],DO={dim:{tunnel:.5,metro:.65}[k]||1};   // carrelage blanc des tunnels et du métro : atténué, sinon il brûle l'image
+    const ta=first?a-3*10.4:a,tb=last?b+3*10.4:b,n=Math.max(1,Math.round((tb-ta)/10.4)),TS=(tb-ta)/n,sx=TS/10.4,farOK=[],DO={};
     for(let j=0;j<n;j++){const x=ta+j*TS;
       const fo=sideRoom(x-1,x+TS+1,-(RW/2+FD));farOK.push(fo);
       if(fo){const f=decClone(DS[j%2],DO);f.position.set(x,0,-RW/2);f.scale.x=sx;W.add(f);}
@@ -630,7 +630,7 @@ function buildTrack(Tk,NL){
         race.anim.push(now=>{piv.rotation.y=now/1400;});sown.push([ph,-(RW/2+13),5.5]);}
       sow(['rocher_a','rocher_b','rocher_c'],Math.round(L/12),a,b,-(RW/2+7),-(RW/2+12),-2.6,1.8);
       sow(['pin_parasol'],Math.round(L/14),a,b,RW/2+10.5,RW/2+18,0,2.4);}
-    if(k==='montagne'){W.add(box(tb-ta,.04,120,M('valFloor',()=>new T.MeshLambertMaterial({color:0x1c1820})),(ta+tb)/2,-8,RW/2+7.6+60));
+    if(k==='montagne'){W.add(box(tb-ta,.04,120,M('valFloor',()=>new T.MeshLambertMaterial({color:0x1c1820})),(ta+tb)/2,-8,RW/2+7+60));
       sow(['sapin','sapin_neige'],Math.round(L/5),a,b,-(RW/2+9.6),-(RW/2+20),0,1.6);
       sow(['sapin','rocher_a','rocher_b','rocher_c'],Math.round(L/9),a,b,RW/2+9,RW/2+22,-8,1.8);}
     if(k==='barrage'){W.add(box(tb-ta,.04,200,water,(ta+tb)/2,-1.2,-(RW/2+7.2+100)));W.add(box(tb-ta,.04,160,M('valFloor',()=>new T.MeshLambertMaterial({color:0x1c1820})),(ta+tb)/2,-24,RW/2+1.6+80));
