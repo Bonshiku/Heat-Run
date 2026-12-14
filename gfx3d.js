@@ -62,25 +62,25 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
       float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy));}
     float edge=smoothstep(.28,.46,e)*(1.-.6*red0);
-    // paliers (réglages Blender) : blanc ; gris clair hachuré ; gris moyen à hachures croisées ; gris foncé plein
-    float t=clamp(l*1.9,.03,1.);
-    float p1=smoothstep(.47,.43,t),p2=smoothstep(.3,.26,t),p3=smoothstep(.08,.06,t);
+    // échelle de valeurs franche, comme le rendu Blender : papier / gris clair / gris moyen hachuré / gris foncé / presque noir
+    float t=l+(vn(px*.01+fr*.3)-.5)*.02;
     vec2 q=px;float hp=max(5.,res.y/150.);
-    float h1=1.-smoothstep(.0,.22,abs(fract((q.x+q.y)/hp)-.5)*2.-.62);
-    float h2=1.-smoothstep(.0,.22,abs(fract((q.x-q.y)/(hp*.9))-.5)*2.-.64);
-    h1=clamp(h1,0.,1.);h2=clamp(h2,0.,1.);
+    float h1=clamp(1.-smoothstep(.0,.22,abs(fract((q.x+q.y)/hp)-.5)*2.-.62),0.,1.);
+    float h2=clamp(1.-smoothstep(.0,.22,abs(fract((q.x-q.y)/(hp*.9))-.5)*2.-.64),0.,1.);
     vec3 paper=vec3(.922,.902,.851)*(.985+.015*h21(px));
     vec3 ink3=vec3(.031,.031,.035);
-    vec3 g=paper;
-    g=mix(g,paper*.66,p1);g=mix(g,vec3(.25),p1*h1*.85);
-    g=mix(g,paper*.56,p2);g=mix(g,vec3(.2),p2*h2*.85);
-    g=mix(g,vec3(.2,.2,.21),p3);
+    float b1=smoothstep(.62,.58,t),b2=smoothstep(.4,.36,t),b3=smoothstep(.17,.14,t),b4=smoothstep(.075,.06,t);
+    float fill=mix(1.,.8,b1);fill=mix(fill,.6,b2);fill=mix(fill,.36,b3);fill=mix(fill,.17,b4);
+    vec3 g=paper*fill;
+    // hachures : simples sur le gris clair, croisées sur le gris moyen et le gris foncé, juste un peu plus sombres que le fond
+    float hs=b1*(1.-b2)*h1*.14+b2*(1.-b4)*max(h1,h2)*.2;
+    g*=1.-hs;
     g=mix(g,ink3,edge);
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
     float red=smoothstep(.18,.38,sat)*smoothstep(.04,.12,mx);
     // teinte d'origine, valeur dessinée : la couleur se pose comme un feutre sur le dessin
     vec3 hue=c/max(mx,1e-3);vec3 acc=mix(hue,vec3(1.),.08)*.92;
-    float ta=mx*1.4;acc=mix(acc,ink3,step(ta,.25)*h1*.8);acc=mix(acc,ink3,step(ta,.12)*h2*.8);acc=mix(acc,ink3*1.5,step(ta,.04));
+    float af=mix(1.,.8,smoothstep(.5,.45,mx));af=mix(af,.58,smoothstep(.25,.21,mx));af=mix(af,.32,smoothstep(.09,.07,mx));acc*=af*(1.-smoothstep(.5,.45,mx)*max(h1,h2)*.15);
     acc=mix(acc,ink3,edge);
     gl_FragColor=vec4(mix(g,acc,red),1.);}`};
 const INKSNAP=`vec3 inkD=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
