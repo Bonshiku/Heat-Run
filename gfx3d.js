@@ -50,6 +50,7 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},tDepth:{value:null},cn:{value
   float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
   float L(vec2 uv){return lu(texture2D(tDiffuse,uv).rgb);}
   void main(){
+    {vec4 c4=texture2D(tDiffuse,vUv);if(c4.a<.5){gl_FragColor=vec4(c4.rgb,1.);return;}}
     vec2 px=gl_FragCoord.xy,tx=1./res;
     // le trait tremble un peu, et change par à-coups comme une animation dessinée (4 images/s)
     float fr=floor(time*4.);
@@ -200,7 +201,10 @@ function makeWheel(r,tw,rimMat,style,cal,side){
    Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
    matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
 const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/roadster.glb',scene:null},brutus:{url:'modeles/brutus.glb',scene:null},pickup:{url:'modeles/pickup.glb',scene:null},hatch:{url:'modeles/hatch.glb',scene:null},mini4x4:{url:'modeles/mini4x4.glb',scene:null},bulle:{url:'modeles/bulle.glb',scene:null},taxi:{url:'modeles/taxi.glb',scene:null},camionnette:{url:'modeles/camionnette.glb',scene:null},bombee:{url:'modeles/bombee.glb',scene:null},bus:{url:'modeles/bus.glb',scene:null},citadine:{url:'modeles/citadine.glb',scene:null},monospace:{url:'modeles/monospace.glb',scene:null},'break':{url:'modeles/break.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null}};let COPN=0;let GLBV=0;
+// décors « cuits » dans Blender (piste 2) disponibles : modeles/decor/<nom>_dessin.glb ; bitumes : img/bitume_dessin_<monde>.png
+const COOKED=new Set(['ville_loin_a','ville_loin_b','ville_proche','boulevard_loin_a','boulevard_loin_b']),COOKBIT=['centre'];
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
+  if(DRAW)for(const k in DEC)if(COOKED.has(k))DEC[k].url=DEC[k].url.replace(/\.glb$/,'_dessin.glb');
   for(const k in DEC)ld.load(DEC[k].url,gl=>{DEC[k].scene=gl.scene;},undefined,e=>console.warn('décor '+k+' introuvable',e));
   for(const k in GLB)ld.load(GLB[k].url,gl=>{GLB[k].scene=gl.scene;GLBV++;try{liveDone(k);}catch(e){console.error(e);}try{onGLB();}catch(e){console.error(e);}try{window.dispatchEvent(new Event('g3cars'));}catch(e){}},undefined,e=>console.warn('Heat Run : modèle '+k+' introuvable',e));}
 let onGLB=()=>{};
@@ -220,6 +224,8 @@ let DECFIX=true,DECLIT=.3;const DECM={},EDGES=new Map(),INKL=new T.LineBasicMate
 // matériaux Blender -> matériaux du jeu (ombrage en aplats « encre ») ; arêtes vives tracées en lignes d'encre
 const INKM=new T.MeshBasicMaterial({color:0x07050c});INKM.visible=!DRAW;// style dessin : pas de coque d'encre épaisse, les traits fins viennent du filtre
 function decMat(om,o){const nm=om&&om.name||'';
+  // piste 2 : décor dessiné et « cuit » dans Blender, affiché tel quel, sans lumière ni filtre (alpha 0 = le filtre le saute)
+  if(om&&om.emissiveMap&&/_dessin$/.test(nm)){const k='C'+nm;return DECM[k]||(DECM[k]=cookedMat(om.emissiveMap));}
   // version BD : coque d'encre (normales inversées, face avant) et textures dessinées à la main
   if(nm==='Ink')return INKM;
   // textures lues telles quelles (comme nos textures dessinées en code) : sinon le décodage sRGB les assombrit et les sature
@@ -235,9 +241,11 @@ function decMat(om,o){const nm=om&&om.name||'';
     if(nm==='Glass')return new T.MeshPhongMaterial({color:c,shininess:120,specular:0x99aabb,transparent:true,opacity:.55});
     const e=om&&om.emissive&&om.emissive.getHex()?om.emissive.clone().convertLinearToSRGB():null;
     return /Rail|Steel|Yellow/.test(nm)?new T.MeshPhongMaterial({color:c,shininess:50,specular:0x333333,emissive:e||0}):new T.MeshLambertMaterial({color:c,emissive:e||0});})());}
+function cookedMat(t){t.encoding=T.LinearEncoding;t.anisotropy=8;t.needsUpdate=true;const m=new T.MeshBasicMaterial({map:t,fog:false,side:T.DoubleSide});m.userData.accent=1;m.userData.cooked=1;
+  addPatch(m,'cook',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n\tgl_FragColor.a=0.;');});return m;}
 function decClone(k,o){const src=DEC[k].scene.clone(true);const lines=[];let hull=false;src.traverse(n=>{if(n.isMesh&&n.material&&n.material.name==='Ink')hull=true;});
   src.traverse(n=>{if(!n.isMesh)return;n.material=Array.isArray(n.material)?n.material.map(m=>decMat(m,o)):decMat(n.material,o);
-    if(INK&&!hull&&!(o&&o.noInk)){let eg=EDGES.get(n.geometry);if(!eg){eg=new T.EdgesGeometry(n.geometry,28);EDGES.set(n.geometry,eg);}lines.push([n,eg]);}});
+    if(INK&&!hull&&!(o&&o.noInk)&&!/_dessin$/.test(n.material&&n.material.name||'')){let eg=EDGES.get(n.geometry);if(!eg){eg=new T.EdgesGeometry(n.geometry,28);EDGES.set(n.geometry,eg);}lines.push([n,eg]);}});
   for(const [n,eg] of lines){const l=new T.LineSegments(eg,INKL);l.userData.out=1;n.add(l);}
   return src;}
 // voitures des décors construits au démarrage : reconstruites dès que leur modèle Blender est chargé
@@ -450,7 +458,7 @@ function makeView(canvas,opt){
   r.setClearColor(BG,1);
   const v={r,canvas,scene:new T.Scene(),cam:new T.PerspectiveCamera(opt&&opt.fov||40,1,.1,600),w:0,h:0,comp:null,bloom:null};
   v.scene.background=new T.Color(BG);v.scene.fog=new T.FogExp2(BG,opt&&opt.fog||.016);
-  if(T.EffectComposer&&T.UnrealBloomPass&&!(opt&&opt.noBloom)){
+  if(T.EffectComposer&&T.UnrealBloomPass&&!(opt&&opt.noBloom)&&!DRAW){
     v.comp=new T.EffectComposer(r);v.comp.addPass(new T.RenderPass(v.scene,v.cam));
     v.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),(opt&&opt.bloom||.7)*.75,.4,.9);{const hm=v.bloom.materialHighPassFilter;if(hm){hm.fragmentShader=hm.fragmentShader.replace(/}\s*$/,'vec4 q=gl_FragColor;gl_FragColor=(q.r<1e4&&q.g<1e4&&q.b<1e4&&q.r>=0.&&q.g>=0.&&q.b>=0.)?min(q,vec4(8.)):vec4(0.);}');hm.needsUpdate=true;}}v.comp.addPass(v.bloom);}
   if(DRAW&&T.EffectComposer&&T.ShaderPass){if(!v.comp){v.comp=new T.EffectComposer(r);v.comp.addPass(new T.RenderPass(v.scene,v.cam));}
@@ -673,10 +681,10 @@ function buildTrack(Tk,NL){
   // ---- décors Blender (lots 2 et 3) : tranches de 10,4 m des deux côtés, sans chevauchement ----
   // une tranche ne se pose que si elle a la place (ni pli à l'intérieur d'un virage, ni autre bout de route) ; sinon, en ville, la tranche
   // du trottoir d'en face retournée (basse), et rien dans la nature ; les objets rigides vérifient leur emprise (rigidClear)
-  const BIT={port:'img/bitume_port.png',centre:'img/bitume_centre.png',hauteurs:'img/bitume_hauteurs.png'};
+  const BIT=Object.assign({port:'img/bitume_port.png',centre:'img/bitume_centre.png',hauteurs:'img/bitume_hauteurs.png'},DRAW?Object.fromEntries(COOKBIT.map(w=>[w,'img/bitume_dessin_'+w+'.png'])):{});
   const bitume=(x0,x1)=>{const u=BIT[Tk.world];if(!u)return;race.bit=race.bit||{};const tex=race.bit[u]||(race.bit[u]=new T.TextureLoader().load(u));tex.wrapS=tex.wrapT=T.RepeatWrapping;
-    const bm=M('bit'+u+DECLIT,()=>new T.MeshLambertMaterial({map:tex,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?tex:null}));const L2=x1-x0,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
-    const uv=pl.geometry.attributes.uv,pp=pl.geometry.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(pp.getX(q)+x0+L2/2)/10.4,pp.getY(q)/10.4);uv.needsUpdate=true;
+    const ck=/dessin/.test(u),bm=M('bit'+u+DECLIT,()=>ck?cookedMat(tex):new T.MeshLambertMaterial({map:tex,emissive:new T.Color(DECLIT,DECLIT,DECLIT),emissiveMap:DECLIT>0?tex:null}));const L2=x1-x0,pl=new T.Mesh(new T.PlaneGeometry(L2,RW+.2,Math.ceil(L2/1.3),2),bm);
+    const uv=pl.geometry.attributes.uv,pp=pl.geometry.attributes.position;for(let q=0;q<uv.count;q++)uv.setXY(q,(pp.getX(q)+x0+L2/2)/10.4,ck?(pp.getY(q)+(RW+.2)/2)/(RW+.2):pp.getY(q)/10.4);uv.needsUpdate=true;
     pl.rotation.x=-Math.PI/2;pl.position.set(x0+L2/2,.004,0);W.add(pl);};
   // objets semés (arbres, rochers) : jamais l'un dans l'autre, jamais dans une tranche, seulement là où la place existe
   const sown=[];
