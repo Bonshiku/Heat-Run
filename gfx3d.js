@@ -20,11 +20,12 @@ function winCanvas(s,dim){const c=document.createElement('canvas');c.width=128;c
   k.globalAlpha=1;return c;}
 const WINC=[1,2,3,4,5].map(i=>winCanvas(i*7919,false)),WIND=[6,7,8].map(i=>winCanvas(i*7919,true));
 function winTex(w,h,dim){const t=new T.CanvasTexture((dim?WIND:WINC)[Math.floor(rnd()*(dim?3:5))]);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/4.5)),Math.max(1,h/11));return t;}
-const STRIPE=ctex(64,16,(k)=>{for(let x=-16;x<64;x+=16){k.fillStyle='#f2f2f2';k.fillRect(0,0,64,16);}for(let x=-16;x<80;x+=16){k.fillStyle='#ff8a1e';k.beginPath();k.moveTo(x,16);k.lineTo(x+8,16);k.lineTo(x+16,0);k.lineTo(x+8,0);k.fill();}});
+const DRAW0=(()=>{try{const st=localStorage.getItem('heatrun-style');return !st||st==='dessin';}catch(e){return true;}})();
+const STRIPE=ctex(64,16,(k)=>{for(let x=-16;x<64;x+=16){k.fillStyle='#f2f2f2';k.fillRect(0,0,64,16);}for(let x=-16;x<80;x+=16){k.fillStyle=DRAW0?'#d81e28':'#ff8a1e';k.beginPath();k.moveTo(x,16);k.lineTo(x+8,16);k.lineTo(x+16,0);k.lineTo(x+8,0);k.fill();}});
 STRIPE.wrapS=T.RepeatWrapping;
 const CURB=ctex(32,8,(k)=>{k.fillStyle='#e8e8e8';k.fillRect(0,0,32,8);k.fillStyle='#d42435';k.fillRect(0,0,16,8);});CURB.wrapS=T.RepeatWrapping;
 const CHECK=ctex(64,64,(k)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){k.fillStyle=(x+y)%2?'#eee':'#111';k.fillRect(x*8,y*8,8,8);}});CHECK.wrapS=CHECK.wrapT=T.RepeatWrapping;
-const CHEV=ctex(64,32,(k)=>{k.fillStyle='#111';k.fillRect(0,0,64,32);k.fillStyle='#ffc23a';for(let x=4;x<64;x+=20){k.beginPath();k.moveTo(x,4);k.lineTo(x+10,16);k.lineTo(x,28);k.lineTo(x+6,28);k.lineTo(x+16,16);k.lineTo(x+6,4);k.fill();}});
+const CHEV=ctex(64,32,(k)=>{k.fillStyle=DRAW0?'#eeeae2':'#111';k.fillRect(0,0,64,32);k.fillStyle=DRAW0?'#d81e28':'#ffc23a';for(let x=4;x<64;x+=20){k.beginPath();k.moveTo(x,4);k.lineTo(x+10,16);k.lineTo(x,28);k.lineTo(x+6,28);k.lineTo(x+16,16);k.lineTo(x+6,4);k.fill();}});
 function textTex(txt,col,w,h,font,bg){return ctex(w,h,(k)=>{if(bg){k.fillStyle=bg;k.fillRect(0,0,w,h);}k.font=font;k.textAlign='center';k.textBaseline='middle';k.lineWidth=6;k.strokeStyle='rgba(0,0,0,.6)';k.strokeText(txt,w/2,h/2+2);k.fillStyle=col;k.fillText(txt,w/2,h/2+2);});}
 // reflets de ville pour la peinture
 const ENV=new T.CubeTexture([0,1,2,3,4,5].map(i=>{const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d');
@@ -38,6 +39,48 @@ const ENV=new T.CubeTexture([0,1,2,3,4,5].map(i=>{const c=document.createElement
 const MC={};const M=(k,f)=>MC[k]||(MC[k]=f());
 /* ---------- style « BD néon encrée » : lumière en aplats, contours à l'encre ---------- */
 let INK=true;try{INK=localStorage.getItem('heatrun-style')!=='classic';}catch(e){}
+/* ---------- style « dessin » : noir et blanc encré sur papier, le rouge seul garde sa couleur ---------- */
+const DRAW=DRAW0;
+const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280,720)},time:{value:0}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 res;uniform float time;varying vec2 vUv;
+  float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
+  float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
+  float L(vec2 uv){return lu(texture2D(tDiffuse,uv).rgb);}
+  void main(){
+    vec2 px=gl_FragCoord.xy,tx=1./res;
+    // le trait tremble un peu, et change par à-coups comme une animation dessinée (4 images/s)
+    float fr=floor(time*4.);
+    vec2 wob=(vec2(vn(px*.035+fr*7.1),vn(px*.035+31.7+fr*3.3))-.5)*2.2*tx;
+    vec2 uv=vUv+wob;
+    vec3 c=texture2D(tDiffuse,uv).rgb;float l=lu(c);
+    // contours au crayon (Sobel sur la luminosité, deux épaisseurs)
+    float e=0.;for(int k=1;k<=2;k++){vec2 d=tx*float(k);
+      float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
+      float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy)/float(k));}
+    float edge=smoothstep(.09,.26,e);
+    // valeur : la nuit est relevée pour que le papier respire
+    float t=clamp(pow(l*1.6,.62),0.,1.);
+    // hachures selon l'ombre : une passe, puis croisées, puis serrées
+    vec2 q=px+(vec2(vn(px*.02+fr),vn(px*.02+9.+fr))-.5)*3.;
+    float s1=abs(fract((q.x+q.y)/7.)-.5)*2.,s2=abs(fract((q.x-q.y)/7.)-.5)*2.,s3=abs(fract((q.x+q.y*.35)/4.)-.5)*2.;
+    float ink=0.;
+    ink=max(ink,(1.-smoothstep(.0,.35,s1))*smoothstep(.6,.38,t));
+    ink=max(ink,(1.-smoothstep(.0,.35,s2))*smoothstep(.48,.25,t));
+    ink=max(ink,(1.-smoothstep(.0,.45,s3))*smoothstep(.26,.08,t));
+    ink*=.45+.4*vn(px*.15);
+    float tone=mix(.18,1.,smoothstep(.02,.9,t));
+    vec3 paper=vec3(.93,.91,.86)*(.93+.07*vn(px*.6))*(.97+.03*h21(px));
+    vec3 g=paper*tone;
+    g=mix(g,vec3(.07,.065,.07),ink*.85);
+    g=mix(g,vec3(.05),edge*(.7+.3*vn(px*.3+fr)));
+    // couleur d'accent : seul le rouge vif reste en couleur
+    float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
+    float red=smoothstep(.35,.6,sat)*smoothstep(.62,.35,c.g/max(c.r,1e-3))*smoothstep(.85,.6,c.b/max(c.r,1e-3))*smoothstep(.12,.3,c.r);
+    vec3 acc=vec3(.86,.1,.12)*(.55+.65*clamp(l*2.2,0.,1.));
+    acc=mix(acc,vec3(.08,.02,.02),edge*.6);
+    gl_FragColor=vec4(mix(g,acc,red),1.);}`};
 const INKSNAP=`vec3 inkD=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
   float inkB=max(.03,dot(diffuseColor.rgb,vec3(.3,.59,.11)));float inkL=dot(inkD,vec3(.3,.59,.11))/inkB;
   float inkS=inkL<.12?.16:inkL<.45?.4:inkL<1.1?.85:1.3;inkD*=inkS/max(inkL,1e-3);`;
@@ -52,7 +95,13 @@ function inkMat(m){if(!m||m.userData.ink)return;m.userData.ink=1;if(!(m.isMeshLa
     if(f.indexOf(a)<0)return;
     sh.fragmentShader=f.replace(a,INKSNAP+(ph?'vec3 inkP=reflectedLight.directSpecular+reflectedLight.indirectSpecular;inkP*=step(.22,dot(inkP,vec3(.33)))*1.4;vec3 outgoingLight=inkD+inkP+totalEmissiveRadiance;'
                                            :'vec3 outgoingLight=inkD+totalEmissiveRadiance;'));});}
-function inkScene(root){root.traverse(o=>{if(!o.isMesh||!o.material)return;if(Array.isArray(o.material))o.material.forEach(inkMat);else inkMat(o.material);});}
+const ACC=m=>{m.userData.accent=1;return m;};
+function drawMat(m){if(!m||m.userData.drawn||m.userData.accent||m.isSpriteMaterial)return;m.userData.drawn=1;
+  const gr=c=>{if(!c)return;const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);};gr(m.color);gr(m.emissive);gr(m.specular);
+  // textures et couleurs de sommets : passées en gris dans le shader, pour que seul ce qui est marqué « accent » reste en couleur
+  if(m.map||m.vertexColors)addPatch(m,'draw',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)));');});}
+function inkScene(root){root.traverse(o=>{if(!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];
+  if(DRAW)ms.forEach(drawMat);if(o.isMesh)ms.forEach(inkMat);});}
 const OUTM=new T.MeshBasicMaterial({color:0x07050c,side:T.BackSide});
 function inkOutline(g,w){w=w||.035;const list=[];g.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&!o.material.transparent&&!o.material.isMeshBasicMaterial&&!o.userData.out)list.push(o);});
   for(const o of list){const ge=o.geometry;if(!ge)continue;if(!ge.boundingBox)ge.computeBoundingBox();const bb=ge.boundingBox,sz=new T.Vector3(),c=new T.Vector3();bb.getSize(sz);bb.getCenter(c);
@@ -62,7 +111,7 @@ const mGlass=()=>M('glass',()=>new T.MeshPhongMaterial({color:0x07090f,shininess
 const mTire=()=>M('tire',()=>new T.MeshLambertMaterial({color:0x0a0a0c}));
 const mRim=()=>M('rim',()=>new T.MeshPhongMaterial({color:0xc8ccd6,shininess:90,specular:0xffffff,envMap:ENV,reflectivity:.5,combine:T.MixOperation}));
 const mHead=()=>M('head',()=>new T.MeshBasicMaterial({color:0xfff1c4}));
-const mTail=()=>M('tail',()=>new T.MeshBasicMaterial({color:0xff1f33}));
+const mTail=()=>M('tail',()=>{const m=new T.MeshBasicMaterial({color:0xff1f33});m.userData.accent=1;return m;});
 const mDark=()=>M('dark',()=>new T.MeshLambertMaterial({color:0x101114}));
 const mChrome=()=>M('chrome',()=>new T.MeshPhongMaterial({color:0x8a8e98,shininess:120,specular:0xffffff,envMap:ENV,reflectivity:.8,combine:T.MixOperation}));
 const mWhite=()=>M('white',()=>new T.MeshPhongMaterial({color:0xeeeeee,shininess:60}));
@@ -181,10 +230,10 @@ function liveDone(k){for(let i=LIVE.length-1;i>=0;i--)if(LIVE[i].model===k){try{
 const STREET=['pickup','hatch','mini4x4','bulle'],CIVIL=['taxi','camionnette','bombee','bus','citadine','monospace','break'];
 const GLBMAT={Glass:()=>mGlass(),Carbon:()=>mCarbon(),Chrome:()=>mChrome(),Tire:()=>mTire(),Rim:()=>mRim(),Tail:()=>mTail(),Head:()=>mHead(),FlameCore:()=>mAmber()};
 function makeGLBCar(src0,color,o){
-  const g=new T.Group(),P=paintMat(color),src=src0.clone(true);
+  const g=new T.Group(),P=DRAW&&o&&o.accent?M('accentP',()=>{const m=new T.MeshLambertMaterial({color:0xc8141e});m.userData.accent=1;return m;}):paintMat(color),src=src0.clone(true);
   let red=null,blue=null;const own=m=>{const c=m.color?m.color.clone().convertLinearToSRGB():new T.Color(0x333333);return new T.MeshPhongMaterial({color:c,shininess:60,specular:0x333333});};
   const ownC={};src.traverse(n=>{if(n.isMesh){const om=n.material,nm=om&&om.name;
-    if(nm==='LightRed')n.material=red||(red=new T.MeshBasicMaterial({color:0xff2030}));
+    if(nm==='LightRed'){if(!red){red=new T.MeshBasicMaterial({color:0xff2030});red.userData.accent=1;}n.material=red;}
     else if(nm==='LightBlue')n.material=blue||(blue=new T.MeshBasicMaterial({color:0x2050ff}));
     else if(nm==='Paint')n.material=o.keepPaint?(ownC.Paint||(ownC.Paint=own(om))):P;
     else if(GLBMAT[nm])n.material=GLBMAT[nm]();
@@ -385,8 +434,10 @@ function makeView(canvas,opt){
   if(T.EffectComposer&&T.UnrealBloomPass&&!(opt&&opt.noBloom)){
     v.comp=new T.EffectComposer(r);v.comp.addPass(new T.RenderPass(v.scene,v.cam));
     v.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),(opt&&opt.bloom||.7)*.75,.4,.9);{const hm=v.bloom.materialHighPassFilter;if(hm){hm.fragmentShader=hm.fragmentShader.replace(/}\s*$/,'vec4 q=gl_FragColor;gl_FragColor=(q.r<1e4&&q.g<1e4&&q.b<1e4&&q.r>=0.&&q.g>=0.&&q.b>=0.)?min(q,vec4(8.)):vec4(0.);}');hm.needsUpdate=true;}}v.comp.addPass(v.bloom);}
-  v.size=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;if(w!==v.w||h!==v.h){v.w=w;v.h=h;const pr=Math.min(1.5,devicePixelRatio||1);r.setPixelRatio(pr);r.setSize(w,h,false);if(v.comp){v.comp.setPixelRatio(pr);v.comp.setSize(w,h);}v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}return true;};
-  v.render=()=>{if(INK&&((v.ik=(v.ik||0)+1)%30===1))inkScene(v.scene);if(v.comp)v.comp.render();else r.render(v.scene,v.cam);};
+  if(DRAW&&T.EffectComposer&&T.ShaderPass){if(!v.comp){v.comp=new T.EffectComposer(r);v.comp.addPass(new T.RenderPass(v.scene,v.cam));}
+    v.draw=new T.ShaderPass(DRAW_SHADER);v.comp.addPass(v.draw);}
+  v.size=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;if(w!==v.w||h!==v.h){v.w=w;v.h=h;const pr=Math.min(1.5,devicePixelRatio||1);r.setPixelRatio(pr);r.setSize(w,h,false);if(v.comp){v.comp.setPixelRatio(pr);v.comp.setSize(w,h);}if(v.draw)v.draw.uniforms.res.value.set(w*pr,h*pr);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}return true;};
+  v.render=()=>{if(v.draw)v.draw.uniforms.time.value=performance.now()/1000;if(INK&&((v.ik=(v.ik||0)+1)%30===1))inkScene(v.scene);if(v.comp)v.comp.render();else r.render(v.scene,v.cam);};
   return v;}
 function addLights(scene,n){
   scene.add(new T.HemisphereLight(0x46526e,0x0b0806,.75));
@@ -478,7 +529,7 @@ ${vn?'#ifndef FLAT_SHADED\nvNormal = normalize( transformedNormal );\n#endif':''
     sh.vertexShader=BEND_GLSL+v;});}
 // objets « rigides » (voitures) : ils ne se tordent pas avec la route ; on les place nous-mêmes au bon endroit, tournés selon le cap
 const RIG=new Map();
-function rigid(o){o.traverse(x=>{if(!x.material)return;const one=m=>{if(!m||m.userData.noBend)return m;let q=RIG.get(m);if(!q){q=m.clone();q.userData={noBend:1};RIG.set(m,q);}return q;};
+function rigid(o){o.traverse(x=>{if(!x.material)return;const one=m=>{if(!m||m.userData.noBend)return m;let q=RIG.get(m);if(!q){q=m.clone();q.userData=m.userData.accent?{noBend:1,accent:1}:{noBend:1};RIG.set(m,q);}return q;};
   x.material=Array.isArray(x.material)?x.material.map(one):one(x.material);});
   const u=o.userData,sw=m=>m&&RIG.get(m)||m;if(u.bar)u.bar=u.bar.map(sw);if(u.paint)u.paint=sw(u.paint);if(u.mat)u.mat=sw(u.mat);if(u.line)u.line=sw(u.line);}
 const RV=new T.Vector3();
@@ -543,7 +594,7 @@ function buildTrack(Tk,NL){
   for(let i=0;i<=len;i++){const cg=new T.Group();cg.position.x=i*CW+CW/2;W.add(cg);race.cells[i]=cg;const k=Tk.t[i];
     if(k==='virage'){
       const ov=new T.Mesh(new T.PlaneGeometry(CW-.15,RW),new T.MeshBasicMaterial({color:0xff2e88,transparent:true,opacity:.14,blending:T.AdditiveBlending,depthWrite:false}));ov.rotation.x=-Math.PI/2;ov.position.y=.016;cg.add(ov);
-      const cm=new T.MeshLambertMaterial({map:CURB.clone()});cm.map.needsUpdate=true;cm.map.repeat.set(2,1);
+      const cm=ACC(new T.MeshLambertMaterial({map:CURB.clone()}));cm.map.needsUpdate=true;cm.map.repeat.set(2,1);
       for(const s of[-1,1])cg.add(box(CW,.09,.5,cm,0,.045,s*(RW/2-.25)));
       // corde (verte) : +1 case si on respecte le MAX ; extérieur (jaune) : MAX +1 ; voies du milieu : MAX du virage
       const inner=(Tk.dir&&Tk.dir[i]>0)?NL-1:0,outer=NL-1-inner;
@@ -551,10 +602,10 @@ function buildTrack(Tk,NL){
         const txt=co?'MAX '+Tk.lim[i]+' · +1':'MAX '+(Tk.lim[i]+(ex?1:0)),col=co?'#7cff6b':ex?'#ffe14d':'#ffe6f1';
         const lab=new T.Mesh(new T.PlaneGeometry(co?LW*1.5:LW*1.15,LW*.58),new T.MeshBasicMaterial({map:textTex(txt,col,co?336:256,128,'700 72px Chakra Petch, sans-serif'),transparent:true,depthWrite:false}));
         lab.rotation.x=-Math.PI/2;lab.position.set(0,.03,z);cg.add(lab);}
-      const sign=box(2.2,.9,.1,new T.MeshBasicMaterial({map:CHEV}),0,1.25,-(RW/2+1.2));cg.add(sign);for(const x of[-.8,.8])cg.add(box(.08,1,.08,mDark(),x,.5,-(RW/2+1.2)));
+      const sign=box(2.2,.9,.1,ACC(new T.MeshBasicMaterial({map:CHEV})),0,1.25,-(RW/2+1.2));cg.add(sign);for(const x of[-.8,.8])cg.add(box(.08,1,.08,mDark(),x,.5,-(RW/2+1.2)));
       const sg=glowSprite(0xffb020,2.4,.25);sg.position.set(0,1.25,-(RW/2+.9));cg.add(sg);
     }
-    if(Tk.closed[i]>=0){const z=lz(Tk.closed[i],NL);const sm=new T.MeshLambertMaterial({map:STRIPE.clone(),emissive:0x332211});sm.map.needsUpdate=true;sm.map.repeat.set(3,1);
+    if(Tk.closed[i]>=0){const z=lz(Tk.closed[i],NL);const sm=ACC(new T.MeshLambertMaterial({map:STRIPE.clone(),emissive:0x332211}));sm.map.needsUpdate=true;sm.map.repeat.set(3,1);
       cg.add(box(CW*.86,.85,.5,sm,0,.45,z-LW*.25));cg.add(box(CW*.86,.85,.5,sm,0,.45,z+LW*.25));
       for(const x of[-1.4,0,1.4]){const c=new T.Mesh(new T.ConeGeometry(.22,.6,10),M('cone',()=>new T.MeshLambertMaterial({color:0xff6a10,emissive:0x331000})));c.position.set(x,.3,z);cg.add(c);}
       const bl=glowSprite(0xffa020,1.6,1);bl.position.set(0,1.05,z);cg.add(bl);race.hazards.push(bl);}
@@ -899,7 +950,7 @@ function buildTrack(Tk,NL){
 }
 function syncCars(R,NL,now,o){
   if(race.R!==R){while(race.carG.children.length)race.carG.remove(race.carG.children[0]);
-    for(const c of R.cars){c._m=makeCar(c.model||'std',c.color,{spoiler:c.player,parts:c.parts,glow:c.player&&o.flashy?c.color:null,cop:c.cop,van:c.van});race.carG.add(c._m);rigid(c._m);
+    for(const c of R.cars){c._m=makeCar(c.model||'std',c.color,{spoiler:c.player,accent:c.player,parts:c.parts,glow:c.player&&o.flashy?c.color:null,cop:c.cop,van:c.van});race.carG.add(c._m);rigid(c._m);
       if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);rigid(c._g);}}
     race.R=R;}
   for(const c of R.cars)if(!c._m){c._m=makeCar(c.model||'std',c.color,{cop:c.cop,van:c.van});race.carG.add(c._m);rigid(c._m);if(!c.player){c._g=makeGhost(c.model||'std');setGhostColor(c._g,c.color);race.carG.add(c._g);rigid(c._g);}}
