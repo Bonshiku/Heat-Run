@@ -1795,19 +1795,25 @@ function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   try{const g=curCar();G3.cine.play($('cineGL'),g.model,g.color,carOpts(g));}catch(e){console.error(e);return cineEnd();}
   K.className='ln k off';c.classList.remove('p1');c.classList.add('gl','bars');
   cineAt(1200,()=>cSnd('rev'));       // plan 1 : la route vide, un grondement au loin
-  cineAt(2900,()=>{cSnd('whoosh');cSnd('pass');}); // plan 2 : elles déboulent
-  cineAt(3600,()=>cSnd('rev'));       // plan 3 : coude à coude
-  cineAt(5100,()=>cSnd('pass'));      // plan 4 : la Carrée prend la tête
-  cineAt(6400,()=>{cSnd('skid');cSnd('rev');}); // plan 5 : Vega arrive en drift devant eux
-  cineAt(6700,()=>cSnd('skid'));      // ils pilent
-  cineAt(7900,()=>cSnd('rev'));       // Vega fait gronder son moteur
-  cineAt(8500,()=>cSnd('skid'));      // plan 6 : la patrouille freine devant elles
-  cineAt(9200,()=>cSir(true));        // gyrophares, sirène
-  cineAt(9500,()=>{cSnd('rev');cSnd('skid');}); // Vega repart
-  cineAt(10600,()=>{cSnd('rev');cSnd('skid');}); // plan 7 : feu vert, chacun pour soi
-  cineAt(12000,()=>cSnd('pass'));
-  cineAt(14000,()=>cSnd('nitro'));    // plan 8 : nitro sur la bretelle
-  cineAt(16500,toVista);}
+  cineAt(2800,()=>{cSnd('whoosh');cSnd('pass');}); // elles déboulent
+  cineAt(3000,()=>cSnd('bump'));      // la Roadster tape la Carrée
+  cineAt(4800,()=>cSnd('bump'));      // plan 2 : Brutus tape la Carrée
+  cineAt(5400,()=>{cSnd('bump');cSnd('rev');}); // la Carrée rend le coup
+  cineAt(6600,()=>cSnd('bump'));      // plan 3 : la Roadster lui coupe la route
+  cineAt(7300,()=>{cSnd('skid');cSnd('rev');}); // plan 4 : le n°1 débarque en travers
+  cineAt(8100,()=>cSnd('skid'));      // plan 5 : les trois pilent en drift
+  cineAt(8500,()=>cSnd('skid'));
+  cineAt(10500,()=>cSnd('rev'));      // plan 6 : face à face
+  cineAt(11400,()=>cSir(true));       // plan 7 : sirènes, deux patrouilles par les côtés
+  cineAt(11600,()=>cSnd('skid'));
+  cineAt(12300,()=>cSnd('rev'));
+  cineAt(13000,()=>cSnd('rev'));      // plan 8 : le n°1 fait patiner
+  cineAt(13300,()=>{cSnd('skid');cSnd('whoosh');});
+  cineAt(14900,()=>cSnd('pass'));
+  cineAt(16300,()=>{cSnd('rev');cSnd('skid');}); // plan 9 : chacun de son côté
+  cineAt(17500,()=>cSnd('pass'));
+  cineAt(19500,()=>cSnd('nitro'));    // plan 10 : nitro sur la bretelle
+  cineAt(22000,toVista);}
 function toVista(){const c=$('cine');CINE.stage=2;try{G3.cine.stop();}catch(e){}
   heroCar(curCar(),'vista');try{G3.show.chaseStart(true);}catch(e){console.error(e);}
   CINE.gl=false;c.classList.remove('on','gl','bars','p1');if(CINE.snd)musicStart();
