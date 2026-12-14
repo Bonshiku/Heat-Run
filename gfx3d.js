@@ -68,7 +68,10 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},tDepth:{value:null},cn:{value
     float lap=max(abs(wl+wr-2.*w0),abs(wd+wu-2.*w0))/max(w0,1e-6);
     float gd=max(abs(wr-wl),abs(wu-wd))/max(w0,1e-6);
     float ge=max(smoothstep(.0015,.005,lap),smoothstep(.12,.3,gd));
-    float edge=max(smoothstep(.22,.42,e),ge)*.92*(1.-.6*red0);
+    // trait épais (≈2,5 px) sur la silhouette des voitures et objets, comme le trait Freestyle des décors cuits
+    vec2 t2=tx*2.;float s0=W(uv),sl=W(uv-vec2(t2.x,0)),sr=W(uv+vec2(t2.x,0)),sd=W(uv-vec2(0,t2.y)),su=W(uv+vec2(0,t2.y));
+    float sil=smoothstep(.1,.22,max(max(abs(sl-s0),abs(sr-s0)),max(abs(sd-s0),abs(su-s0)))/max(s0,1e-6));
+    float edge=max(max(smoothstep(.22,.42,e)*(1.-.6*red0),ge),sil)*.95;
     if(dbg>.5){gl_FragColor=vec4(vec3(1.-ge),1.);return;}
     // échelle de valeurs franche, comme le rendu Blender : papier / gris clair / gris moyen hachuré / gris foncé / presque noir
     float t=l+(vn(px*.01+fr*.3)-.5)*.02;
@@ -87,8 +90,10 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},tDepth:{value:null},cn:{value
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
     float red=smoothstep(.18,.38,sat)*smoothstep(.04,.12,mx);
     // teinte d'origine, valeur dessinée : la couleur se pose comme un feutre sur le dessin
-    vec3 hue=c/max(mx,1e-3);vec3 acc=mix(hue,vec3(1.),.08)*.92;
-    float af=mix(1.,.8,smoothstep(.5,.45,mx));af=mix(af,.58,smoothstep(.25,.21,mx));af=mix(af,.32,smoothstep(.09,.07,mx));acc*=af*(1.-smoothstep(.5,.45,mx)*max(h1,h2)*.15);
+    // couleur posée comme un lavis sur le papier, ombrée par paliers de hachures comme dans Blender
+    vec3 hue=c/max(mx,1e-3);vec3 acc=mix(paper,hue*.95,.72);
+    float a1=smoothstep(.42,.38,mx),a2=smoothstep(.22,.18,mx),a3=smoothstep(.07,.05,mx);
+    acc*=mix(1.,.82,a1);acc=mix(acc,ink3,a1*(1.-a2)*h1*.55);acc=mix(acc,ink3,a2*max(h1,h2)*.7);acc=mix(acc,acc*.35,a2);acc=mix(acc,ink3*1.5,a3);
     acc=mix(acc,ink3,edge);
     gl_FragColor=vec4(mix(g,acc,red),1.);}`};
 const INKSNAP=`vec3 inkD=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
