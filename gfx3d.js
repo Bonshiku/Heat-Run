@@ -56,25 +56,26 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     vec2 uv=vUv+wob;
     vec3 c=texture2D(tDiffuse,uv).rgb;float l=lu(c);
     // contours au crayon (Sobel sur la luminosité, deux épaisseurs)
-    float e=0.;for(int k=1;k<=3;k++){vec2 d=tx*float(k)*1.3;
+    float e=0.;for(int k=1;k<=2;k++){vec2 d=tx*float(k);
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
-      float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy)/(.6+.4*float(k)));}
-    float edge=smoothstep(.07,.17,e);
-    // à plat, comme un dessin : papier blanc, zone hachurée, aplat noir. Aucun dégradé.
-    float t=clamp(pow(l*1.6,.62),0.,1.);
-    float tn=vn(px*.012+fr*.37)*.08;
-    float black=step(t+tn,.13),mid=step(t+tn,.34)*(1.-black),light=step(t+tn,.52)*(1.-black)*(1.-mid);
+      float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy)/float(k));}
+    float edge=smoothstep(.12,.3,e)*.85;
+    // gris doux, en quelques valeurs fondues (lavis), comme un dessin au crayon : pas de hachures partout
+    float t=clamp(pow(l*1.7,.6),0.,1.);
+    float qv=floor(t*4.)/4.,fq=fract(t*4.);float tq=qv+.25*smoothstep(.35,.65,fq);
+    float tone=mix(.16,.96,mix(t,tq,.6));
+    // un peu de texture crayon seulement dans les ombres
     vec2 q=px+(vec2(vn(px*.02+fr),vn(px*.02+9.+fr))-.5)*3.;
-    float s1=abs(fract((q.x+q.y)/6.)-.5)*2.,s2=abs(fract((q.x-q.y)/6.)-.5)*2.;
-    float h1=1.-smoothstep(.12,.42,s1),h2=1.-smoothstep(.12,.42,s2);
-    float ink=max(black,max(mid*max(h1,h2),light*h1*.8));
-    vec3 paper=vec3(.94,.92,.87)*(.95+.05*vn(px*.6))*(.97+.03*h21(px));
-    vec3 g=mix(paper,vec3(.06,.055,.06),ink);
-    g=mix(g,vec3(.04),edge);
+    float s1=abs(fract((q.x+q.y)/6.)-.5)*2.;
+    float ink=(1.-smoothstep(.1,.4,s1))*smoothstep(.3,.12,t)*.35*(.5+.5*vn(px*.1));
+    vec3 paper=vec3(.94,.92,.87)*(.95+.05*vn(px*.6))*(.98+.02*h21(px));
+    vec3 g=paper*tone;
+    g=mix(g,vec3(.08),ink);
+    g=mix(g,vec3(.06),edge);
     // couleur d'accent : seul le rouge vif reste en couleur, en aplat avec son ombre noire
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
     float red=smoothstep(.35,.6,sat)*smoothstep(.62,.35,c.g/max(c.r,1e-3))*smoothstep(.85,.6,c.b/max(c.r,1e-3))*smoothstep(.12,.3,c.r);
-    vec3 acc=l<.07?mix(vec3(.85,.1,.12),vec3(.06),h1):vec3(.85,.1,.12);
+    vec3 acc=vec3(.86,.1,.12)*(.5+.6*clamp(l*2.5,0.,1.));
     acc=mix(acc,vec3(.04),edge);
     gl_FragColor=vec4(mix(g,acc,red),1.);}`};
 const INKSNAP=`vec3 inkD=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
