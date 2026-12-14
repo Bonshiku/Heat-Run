@@ -110,7 +110,8 @@ function drawMat(m){if(!m||m.userData.drawn||m.userData.accent)return;m.userData
   // textures et couleurs de sommets : passées en gris dans le shader, pour que seul ce qui est marqué « accent » reste en couleur
   if((m.map&&m.map!==GLOW)||m.vertexColors||m.emissiveMap){const tr=m.transparent||m.alphaTest>0;addPatch(m,'draw',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\n\ttotalEmissiveRadiance*=emissiveMapTexelToLinear(texture2D(emissiveMap,vUv,9.)).rgb;\n#endif\n\ttotalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.3,.59,.11)));').replace('#include <map_fragment>',m.map&&!tr?'#ifdef USE_MAP\n\tvec4 texelColor=mapTexelToLinear(texture2D(map,vUv,9.));diffuseColor.rgb*=vec3(dot(texelColor.rgb,vec3(.3,.59,.11)));\n#endif':'#include <map_fragment>')
       .replace('#include <color_fragment>','#include <color_fragment>\n\t'+(tr&&m.map?'diffuseColor.rgb=vec3(step(.45,dot(diffuseColor.rgb,vec3(.3,.59,.11)))*.9+.05);':'diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)));'));});}}
-function inkScene(root,v){if(v)v.lights=[];root.traverse(o=>{if(v&&o.isLight)v.lights.push(o);if(!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];
+function inkScene(root,v){if(v)v.lights=[];root.traverse(o=>{if(v&&o.isLight)v.lights.push(o);if(!o.material)return;
+  if(DRAW&&v&&v.shadow&&o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)){const m=o.material,solid=!m.transparent&&!m.isMeshBasicMaterial;o.receiveShadow=solid;o.castShadow=solid&&!o.userData.out;if(o.castShadow){const d=shadowDepthFor(m);if(d)o.customDepthMaterial=d;}}const ms=Array.isArray(o.material)?o.material:[o.material];
   if(DRAW)ms.forEach(drawMat);if(o.isMesh)ms.forEach(inkMat);});}
 const OUTM=new T.MeshBasicMaterial({color:0x07050c,side:T.BackSide});
 function inkOutline(g,w){w=w||.035;const list=[];g.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&!o.material.transparent&&!o.material.isMeshBasicMaterial&&!o.userData.out)list.push(o);});
@@ -457,7 +458,10 @@ function makeView(canvas,opt){
     for(const rt of[v.comp.renderTarget1,v.comp.renderTarget2]){rt.depthTexture=new T.DepthTexture();rt.depthTexture.type=T.UnsignedIntType;}}
   v.size=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;if(w!==v.w||h!==v.h){v.w=w;v.h=h;const pr=Math.min(1.5,devicePixelRatio||1);r.setPixelRatio(pr);r.setSize(w,h,false);if(v.comp){v.comp.setPixelRatio(pr);v.comp.setSize(w,h);}if(v.draw)v.draw.uniforms.res.value.set(w*pr,h*pr);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}return true;};
   v.render=()=>{if(v.draw){const u=v.draw.uniforms;u.time.value=performance.now()/1000;u.tDepth.value=v.comp.readBuffer.depthTexture;u.cn.value=v.cam.near;u.cf.value=v.cam.far;}if(INK&&((v.ik=(v.ik||0)+1)%30===1))inkScene(v.scene,v);if(DRAW){const gr=c=>{if(c&&c.isColor){const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);}};gr(v.scene.background);if(v.scene.fog)gr(v.scene.fog.color);if(v.lights)for(const o of v.lights){gr(o.color);gr(o.groundColor);if(o.userData.draw)continue;if(o.isPointLight||o.isSpotLight)o.intensity=Math.min(o.intensity,.25);}
-    if(!v.drawRig){v.drawRig=new T.Group();const hm=new T.HemisphereLight(0xffffff,0x6a6a6a,.55),dl=new T.DirectionalLight(0xffffff,.75);hm.userData.draw=dl.userData.draw=1;dl.position.set(-30,60,40);v.drawRig.add(hm,dl);v.scene.add(v.drawRig);}}if(v.comp)v.comp.render();else r.render(v.scene,v.cam);};
+    if(!v.drawRig){v.drawRig=new T.Group();const hm=new T.HemisphereLight(0xffffff,0x6a6a6a,v.shadow?.42:.55),dl=new T.DirectionalLight(0xffffff,v.shadow?1:.75);hm.userData.draw=dl.userData.draw=1;dl.position.set(-30,60,40);v.drawRig.add(hm,dl);v.scene.add(v.drawRig);v.sun=dl;
+      if(v.shadow){r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);const c=dl.shadow.camera;c.left=-48;c.right=48;c.top=48;c.bottom=-48;c.near=1;c.far=220;dl.shadow.bias=-.0006;dl.shadow.normalBias=.04;v.drawRig.add(dl.target);}}
+    if(v.shadow&&v.sun){const cam=v.cam,dir=new T.Vector3();cam.getWorldDirection(dir);const k=dir.y<-.05?-cam.position.y/dir.y:40,tg=cam.position.clone().addScaledVector(dir,Math.min(k,90));
+      v.sun.target.position.copy(tg);v.sun.position.copy(tg).add(new T.Vector3(-36,72,48));v.sun.target.updateMatrixWorld();}}if(v.comp)v.comp.render();else r.render(v.scene,v.cam);};
   return v;}
 function addLights(scene,n){
   scene.add(new T.HemisphereLight(0x46526e,0x0b0806,.75));
@@ -499,7 +503,7 @@ race.applySafe=()=>{const v=race.v;if(race.safe>=1&&v)v.comp=null;BEND.off=race.
 race.check=()=>{const v=race.v,gl=v.r.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,px=new Uint8Array(4);let n=0,m=0;
   for(const fx of[.15,.5,.85])for(const fy of[.2,.5,.8]){gl.readPixels(Math.floor(W*fx),Math.floor(H*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);m++;if(px[0]>228&&px[1]>228&&px[2]>228)n++;}
   if(n>=m-1){race.bad=(race.bad||0)+1;if(race.bad>=2){race.bad=0;if(race.safe>=1&&race.safe<3&&!race.probed){race.probed=1;let ok=false;try{ok=race.probe();}catch(e){}if(ok){if(race.onSafe)try{race.onSafe(race.safe,true);}catch(e){}return;}}race.probed=0;race.safe++;try{localStorage.setItem('heatrun-gfx',race.safe);}catch(e){}race.applySafe();race.R=null;if(race.onSafe)try{race.onSafe(race.safe);}catch(e){}}}else race.bad=0;};
-race.init=(canvas)=>{const v=race.v=makeView(canvas,{fov:38,fog:.013});
+race.init=(canvas)=>{const v=race.v=makeView(canvas,{fov:38,fog:.013});v.shadow=DRAW;
   race.lights=addLights(v.scene,5);race.rain=makeRain(1400,90,26,46);v.scene.add(race.rain);
   race.world=new T.Group();v.scene.add(race.world);race.carG=new T.Group();v.scene.add(race.carG);
   race.camX=0;race.last=performance.now();
@@ -546,7 +550,17 @@ mvPosition = instanceMatrix * mvPosition;
 vec4 bwp = modelMatrix * mvPosition; bwp.xyz = bendP( bwp.xyz ); mvPosition = viewMatrix * bwp; gl_Position = projectionMatrix * mvPosition;
 ${lit?'transformedNormal = normalize( mat3( viewMatrix ) * bendV( ( vec4( transformedNormal, 0.0 ) * viewMatrix ).xyz ) );':''}
 ${vn?'#ifndef FLAT_SHADED\nvNormal = normalize( transformedNormal );\n#endif':''}`);
+    if(t!=='SpriteMaterial')v=v.replace('#include <worldpos_vertex>',`#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )
+vec4 worldPosition = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+worldPosition = instanceMatrix * worldPosition;
+#endif
+worldPosition = modelMatrix * worldPosition; worldPosition.xyz = bendP( worldPosition.xyz );
+#endif`);
     sh.vertexShader=BEND_GLSL+v;});}
+// ombres portées du style dessin : la carte d'ombre doit aussi courber le décor
+const SHDM=new Map();
+function shadowDepthFor(m){let d=SHDM.get(m);if(d===undefined){d=null;if(m.userData.patchFns&&m.userData.patchFns.bend){d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});bendMat(d);}SHDM.set(m,d);}return d;}
 // objets « rigides » (voitures) : ils ne se tordent pas avec la route ; on les place nous-mêmes au bon endroit, tournés selon le cap
 const RIG=new Map();
 function rigid(o){o.traverse(x=>{if(!x.material)return;const one=m=>{if(!m||m.userData.noBend)return m;let q=RIG.get(m);if(!q){q=m.clone();q.userData=m.userData.accent?{noBend:1,accent:1}:{noBend:1};RIG.set(m,q);}return q;};
