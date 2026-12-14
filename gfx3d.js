@@ -449,8 +449,17 @@ function setWorld(k){const w=WORLDS[k]||WORLDS.centre,v=race.v;k=WORLDS[k]?k:'ce
   race.skies=race.skies||{};for(const s in race.skies)race.skies[s].visible=false;
   if(!race.skies[k]){race.skies[k]=makeSky(k);v.scene.add(race.skies[k]);}race.sky=race.skies[k];race.sky.visible=true;}
 const NEONS=[0xff2e88,0x2ee6ff,0xffb347,0xb388ff,0x7cff6b];
+// style dessin : façade claire, fenêtres tracées à l'encre (au lieu des fenêtres lumineuses floutées en points)
+const WDRAW=[0,1,2].map(v=>ctex(128,128,(k)=>{k.fillStyle='#d6d1c6';k.fillRect(0,0,128,128);k.strokeStyle='#1a1a1c';k.lineWidth=3;
+  for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=14+c*58,y=10+r*40,w=42,h=26;k.fillStyle=(r+c+v)%3===0?'#efeae0':(r*2+c+v)%4===1?'#8c8880':'#55534f';k.fillRect(x,y,w,h);k.strokeRect(x,y,w,h);k.beginPath();k.moveTo(x+w/2,y);k.lineTo(x+w/2,y+h);k.stroke();}
+  k.fillStyle='#1a1a1c';k.fillRect(0,124,128,4);}));
+function winTexD(w,h){const t=new T.CanvasTexture(WDRAW[Math.floor(rnd()*3)].image);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/4.5)),Math.max(1,h/11));return t;}
 function makeBuilding(w,h,d,dim){
   const g=new T.Group();
+  if(DRAW){const fm=ACC(new T.MeshLambertMaterial(dim?{color:0xd2cdc2}:{color:0xffffff,map:winTexD(w,h)})),sm=dim?fm:ACC(new T.MeshLambertMaterial({color:0xdedad2,map:winTexD(d,h)}));
+    const b=new T.Mesh(new T.BoxGeometry(w,h,d),[sm,sm,M('roofD',()=>new T.MeshLambertMaterial({color:0x8a877f})),M('roofD',()=>new T.MeshLambertMaterial({color:0x8a877f})),fm,fm]);b.position.y=h/2;g.add(b);
+    if(rnd()<.25&&h>10){const ant=box(.08,rr(1.5,4),.08,mDark(),rr(-w/4,w/4),h+1.2,0);g.add(ant);}
+    return g;}
   const mat=new T.MeshLambertMaterial({color:0x0e0f13,emissive:0xffffff,emissiveMap:winTex(w,h,dim)});
   const side=new T.MeshLambertMaterial({color:0x0b0c10,emissive:0x777777,emissiveMap:winTex(d,h,true)});
   const top=M('roof',()=>new T.MeshLambertMaterial({color:0x14151a}));
@@ -1400,11 +1409,11 @@ function buildShop(S){const g=new T.Group();S.add(g);g.visible=false;
   return g;}
 show.init=()=>{const c=document.createElement('canvas');c.className='g3show';const v=show.v=makeView(c,{fov:32,fog:.03,bloom:.8,keep:1});const S=v.scene;
   show.lights=addLights(S,5);
-  const ground=new T.Mesh(new T.CircleGeometry(40,48),new T.MeshPhongMaterial({color:0x101114,shininess:50,specular:0x1c1c20}));
+  const ground=new T.Mesh(new T.CircleGeometry(40,48),new T.MeshPhongMaterial({color:DRAW?0x8f8b83:0x101114,shininess:50,specular:0x1c1c20}));
   const stage=show.stage=new T.Group();S.add(stage);
   const key=new T.SpotLight(0xffd2a0,2.4,30,.6,.7,1.2);key.position.set(3,7,5);S.add(key);S.add(key.target);show.key3=key;ground.rotation.x=-Math.PI/2;stage.add(ground);
   const lp=makeLamp();lp.position.set(-3.6,0,-2.6);lp.rotation.y=Math.PI*.3;stage.add(lp);show.lamp=new T.Vector3(-2.9,5.2,-1.3);
-  seed=31;for(let i=0;i<16;i++){const w=rr(6,12),h=rr(10,34),b=makeBuilding(w,h,8,i%3!==0);b.position.set(i*9-70,0,-rr(26,40));stage.add(b);}
+  seed=31;for(let i=0;i<16;i++){const w=rr(6,12),h=rr(10,34),b=makeBuilding(w,h,8,i%3!==0);b.position.set(i*9-70,0,-rr(26,40));if(!DRAW)stage.add(b);}
   buildCity(S);buildVista(S);show.shop=buildShop(S);show.lot=buildLot(S);show.amb=S.children.filter(o=>o.isHemisphereLight||o.isDirectionalLight).map(o=>({o,i:o.intensity}));
   show.rain=makeRain(900,30,14,24);S.add(show.rain);
   show.turn=new T.Group();S.add(show.turn);
@@ -1418,16 +1427,16 @@ show.init=()=>{const c=document.createElement('canvas');c.className='g3show';con
 /* ---------- ÉCRAN TITRE : la ville vue de très loin, depuis une voie rapide où passent des courses ---------- */
 const VLANES=[.6,-3.4],VCOL=['#2ee6ff','#ff2e88','#ffb347','#b388ff','#7cff6b','#ff6a2e','#ffe14d','#e8e8ff'],VMOD=['carree','brutus','roadster','pickup','hatch','mini4x4','bulle'];
 function buildVista(S){const g=show.vista=new T.Group();g.visible=false;S.add(g);seed=413;
-  const sky=new T.Mesh(new T.SphereGeometry(480,24,12),new T.MeshBasicMaterial({map:skyTex(),side:T.BackSide,fog:false,depthWrite:false}));sky.position.set(0,-150,10);g.add(sky);
+  const sky=new T.Mesh(new T.SphereGeometry(480,24,12),DRAW?new T.MeshBasicMaterial({color:0xe4dfd4,side:T.BackSide,fog:false,depthWrite:false}):new T.MeshBasicMaterial({map:skyTex(),side:T.BackSide,fog:false,depthWrite:false}));sky.position.set(0,-150,10);g.add(sky);
   g.add(new T.AmbientLight(0x6a6f9a,.6));const fill=new T.DirectionalLight(0xffb27a,.6);fill.position.set(-30,14,30);g.add(fill);
   // lueur de la ville sur l'horizon
-  const halo=glowSprite(0xff7a5a,420,.4);halo.material.fog=false;halo.position.set(20,-6,-380);g.add(halo);
-  const halo2=glowSprite(0xff2e88,200,.22);halo2.material.fog=false;halo2.position.set(-80,0,-370);g.add(halo2);
+  if(!DRAW){const halo=glowSprite(0xff7a5a,420,.4);halo.material.fog=false;halo.position.set(20,-6,-380);g.add(halo);
+  const halo2=glowSprite(0xff2e88,200,.22);halo2.material.fog=false;halo2.position.set(-80,0,-370);g.add(halo2);}
   // la ville, en contrebas, très loin : tapis de lumières puis les tours
-  const base=-20;const vg=new T.Mesh(new T.PlaneGeometry(900,400),new T.MeshLambertMaterial({color:0x0b0a12}));vg.rotation.x=-Math.PI/2;vg.position.set(0,base,-260);g.add(vg);
-  for(let i=0;i<700;i++){const z=-rr(150,320),c=rnd()<.75?0xffb35a:rnd()<.5?0x9fe9df:0xff5ab0,s=glowSprite(c,rr(1,2.4)*(1+(-z)/200),rr(.45,.95));s.position.set(rr(-420,420),base+.5,z);g.add(s);}
+  const base=-20;const vg=new T.Mesh(new T.PlaneGeometry(900,400),new T.MeshLambertMaterial({color:DRAW?0x77746d:0x0b0a12}));vg.rotation.x=-Math.PI/2;vg.position.set(0,base,-260);g.add(vg);
+  for(let i=0;i<(DRAW?0:700);i++){const z=-rr(150,320),c=rnd()<.75?0xffb35a:rnd()<.5?0x9fe9df:0xff5ab0,s=glowSprite(c,rr(1,2.4)*(1+(-z)/200),rr(.45,.95));s.position.set(rr(-420,420),base+.5,z);g.add(s);}
   for(let i=0;i<80;i++){const cx=Math.abs(rr(-1,1))**1.3*(rnd()<.5?-1:1)*260,far=-rr(300,345),h=rr(9,24)*(1.5-Math.abs(cx)/260),w=rr(7,15),b=makeBuilding(w,h,rr(10,16),rnd()<.5);b.position.set(cx,base,far);g.add(b);}
-  for(let i=0;i<6;i++){const h=rr(36,50),w=rr(8,12),b=makeBuilding(w,h,12,false);b.position.set(rr(-110,110),base,-rr(310,330));g.add(b);const r=glowSprite(0xff2020,6,.9);r.position.set(b.position.x,base+h+2,b.position.z);g.add(r);g.userData.blink=(g.userData.blink||[]).concat(r);}
+  for(let i=0;i<6;i++){const h=rr(36,50),w=rr(8,12),b=makeBuilding(w,h,12,false);b.position.set(rr(-110,110),base,-rr(310,330));g.add(b);if(DRAW)continue;const r=glowSprite(0xff2020,6,.9);r.position.set(b.position.x,base+h+2,b.position.z);g.add(r);g.userData.blink=(g.userData.blink||[]).concat(r);}
   // la voie rapide en viaduc
   const road=new T.Mesh(new T.PlaneGeometry(700,9.4),new T.MeshPhongMaterial({color:0x1d1e24,shininess:110,specular:0x5a5a66}));road.rotation.x=-Math.PI/2;road.position.set(0,.005,-1.4);g.add(road);
   const sh=new T.Mesh(new T.PlaneGeometry(700,30),new T.MeshPhongMaterial({color:0x15161b,shininess:40,specular:0x222228}));sh.rotation.x=-Math.PI/2;sh.position.set(0,-.01,18);g.add(sh);
@@ -1435,7 +1444,7 @@ function buildVista(S){const g=show.vista=new T.Group();g.visible=false;S.add(g)
   for(const z of[3.1,-5.9])g.add(box(700,.02,.14,M('vedge',()=>new T.MeshBasicMaterial({color:0xe0b040})),0,.02,z));
   const rail=new T.MeshPhongMaterial({color:0x8a8f9c,shininess:80,specular:0x666666});g.add(box(700,.22,.08,rail,0,.62,-6.6));for(let x=-350;x<350;x+=4)g.add(box(.1,.6,.1,rail,x,.3,-6.6));
   g.add(box(700,.12,4,new T.MeshLambertMaterial({color:0x101018}),0,-.06,-8.6));
-  for(let x=-336;x<340;x+=16){const lp=makeLamp();lp.position.set(x+4,0,-6.9);g.add(lp);}
+  for(let x=-336;x<340;x+=16){const lp=makeLamp();lp.position.set(x+4,0,-6.9);if(DRAW)lp.children.forEach(o=>{if(o.isSprite||o.material&&o.material.transparent)o.visible=false;});g.add(lp);}
   // les pilotes : des groupes de 2 à 4 qui passent en trombe, parfois suivis par la police
   g.userData.cars=[];g.userData.next=0;g.userData.n=0;
   return g;}
@@ -1499,8 +1508,8 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
   const dt=Math.min(.05,(now-show.last)/1000);show.last=now;
   if(show.mode==='vista'){show.vista.visible=true;show.stage.visible=show.city.visible=show.rain.visible=show.shop.visible=show.lot.visible=show.turn.visible=false;show.spark.visible=show.ring.visible=false;
     show.amb.forEach(a=>a.o.intensity=a.i*.4);show.lights.forEach(l=>l.intensity=0);show.key3.intensity=0;show.rim.intensity=0;
-    vistaFrame(now,dt,v);v.scene.fog.color.set(0x2a1e36);v.scene.fog.density=.0026;v.render();return;}
-  show.vista.visible=false;show.key3.intensity=2.4;show.rim.intensity=1.2;
+    vistaFrame(now,dt,v);v.scene.fog.color.set(DRAW?0xd9d4c8:0x2a1e36);v.scene.fog.density=DRAW?.0022:.0026;if(DRAW){v.r.setClearColor(0xe4dfd4,1);show.amb.forEach(a=>a.o.intensity=a.i);}v.render();return;}
+  show.vista.visible=false;show.key3.intensity=2.4;show.rim.intensity=1.2;if(DRAW){v.scene.fog.color.set(0xd9d4c8);v.scene.fog.density=.012;v.r.setClearColor(0xe4dfd4,1);if(v.scene.background&&v.scene.background.isColor)v.scene.background.set(0xe4dfd4);}
   const pick=show.mode==='pick',hero=!pick&&show.mode!=='boss'&&show.mode!=='garage'&&show.mode!=='event';show.stage.visible=!hero&&!pick;show.city.visible=hero;show.rain.visible=!hero&&!pick;show.shop.visible=false;show.lot.visible=pick;if(!pick)show.amb.forEach(a=>a.o.intensity=a.i);show.turn.visible=!pick||!show.lot.userData.cars.length;show.lights.forEach(l=>{l.color.set(pick?0xd6e4ff:0xffa24a);l.intensity=pick?1.05:1.7;l.distance=pick?9.5:26;});if(!hero){show.turn.position.set(0,0,0);show.key3.position.set(3,7,5);show.key3.target.position.set(0,0,0);show.key3.intensity=2.4;}
   stepRain(show.rain,dt);const sw=Math.sin(now/2600),sw2=Math.sin(now/3700);
   // voiture fixe, de trois-quarts face ; la caméra respire à peine
