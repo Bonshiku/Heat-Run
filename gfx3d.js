@@ -52,18 +52,19 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     vec2 px=gl_FragCoord.xy,tx=1./res;
     // le trait tremble un peu, et change par à-coups comme une animation dessinée (4 images/s)
     float fr=floor(time*4.);
-    vec2 wob=(vec2(vn(px*.035+fr*7.1),vn(px*.035+31.7+fr*3.3))-.5)*2.2*tx;
+    vec2 wob=(vec2(vn(px*.03+fr*7.1),vn(px*.03+31.7+fr*3.3))-.5)*1.1*tx;
     vec2 uv=vUv+wob;
     vec3 c=texture2D(tDiffuse,uv).rgb;float l=lu(c);
     // contours au crayon (Sobel sur la luminosité, deux épaisseurs)
-    // contours : Sobel sur une image adoucie, trait épais et net
-    float e=0.;for(int k=2;k<=3;k++){vec2 d=tx*float(k);
+    float red0=smoothstep(.3,.6,(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)))/max(max(c.r,max(c.g,c.b)),1e-3))*step(c.g*2.,c.r);
+    // contours : Sobel sur une image adoucie, trait net
+    float e=0.;for(int k=1;k<=2;k++){vec2 d=tx*float(k)*1.25;
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
       float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy));}
-    float edge=smoothstep(.26,.42,e);
+    float edge=smoothstep(.28,.46,e)*(1.-.6*red0);
     // paliers (réglages Blender) : blanc ; gris clair hachuré ; gris moyen à hachures croisées ; gris foncé plein
     float t=clamp(l*1.9,.03,1.);
-    float p1=smoothstep(.44,.40,t),p2=smoothstep(.24,.20,t),p3=smoothstep(.08,.06,t);
+    float p1=smoothstep(.47,.43,t),p2=smoothstep(.3,.26,t),p3=smoothstep(.08,.06,t);
     vec2 q=px;float hp=max(5.,res.y/150.);
     float h1=1.-smoothstep(.0,.22,abs(fract((q.x+q.y)/hp)-.5)*2.-.62);
     float h2=1.-smoothstep(.0,.22,abs(fract((q.x-q.y)/(hp*.9))-.5)*2.-.64);
@@ -71,8 +72,8 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     vec3 paper=vec3(.922,.902,.851)*(.985+.015*h21(px));
     vec3 ink3=vec3(.031,.031,.035);
     vec3 g=paper;
-    g=mix(g,paper*.72,p1);g=mix(g,vec3(.28),p1*h1*.75);
-    g=mix(g,paper*.6,p2);g=mix(g,vec3(.22),p2*h2*.75);
+    g=mix(g,paper*.66,p1);g=mix(g,vec3(.25),p1*h1*.85);
+    g=mix(g,paper*.56,p2);g=mix(g,vec3(.2),p2*h2*.85);
     g=mix(g,vec3(.2,.2,.21),p3);
     g=mix(g,ink3,edge);
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
@@ -124,6 +125,14 @@ const mDash=()=>M('dash',()=>new T.MeshBasicMaterial({color:0xbfc2c8}));
 const mPole=()=>M('pole',()=>new T.MeshLambertMaterial({color:0x2a2c33}));
 function paintMat(col){const c=new T.Color(col),h={};c.getHSL(h);c.setHSL(h.h,Math.min(h.s,.85),Math.min(h.l,.42));// teinte gardée, pas de peinture « fluo » qui sature la lumière
   return new T.MeshPhongMaterial({color:c,shininess:90,specular:0x4a4a4a,envMap:ENV,reflectivity:.2,combine:T.MixOperation});}
+
+// style dessin : traînées rouges des feux arrière sur le bitume mouillé (bandes cassées, en fondu, sans contour)
+const WET=ctex(64,256,(k,w,h)=>{k.clearRect(0,0,w,h);let sd=7;const r=()=>(sd=(sd*9301+49297)%233280)/233280;
+  for(let i=0;i<9;i++){const x=6+r()*52,lw=2+r()*5;let y=0;while(y<h){const len=8+r()*40,gap=3+r()*14;const a=(1-y/h)*(.55+r()*.45);
+    k.fillStyle=`rgba(215,12,16,${Math.min(1,a*1.3).toFixed(3)})`;k.fillRect(x+(r()-.5)*2,y,lw,len);y+=len+gap;}}});
+function wetTrail(g,xr,W){if(!DRAW)return;const m=ACC(M('wet',()=>new T.MeshBasicMaterial({map:WET,transparent:true,depthWrite:false})));
+  const ge=M('wetG',()=>{const q=new T.PlaneGeometry(.42,2.6);q.rotateZ(-Math.PI/2);q.rotateX(-Math.PI/2);return q;});
+  for(const z of[-1,1]){const p=new T.Mesh(ge,m);p.position.set(xr-1.3,.025,z*(W/2-.32));p.renderOrder=2;g.add(p);}}
 function glowSprite(col,s,op){const m=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op==null?1:op,blending:T.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m;}
 function glowDecal(col,w,d,op){const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;}
 function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d,w>3?Math.min(120,Math.ceil(w/2)):1,1,d>20?Math.min(40,Math.ceil(d/6)):1),m);o.position.set(x||0,y||0,z||0);return o;}
@@ -247,7 +256,7 @@ function makeGLBCar(src0,color,o){
     const w=new T.Group(),sp=new T.Group(),inner=new T.Group();w.position.copy(w0.position);sp.rotation.x=Math.PI/2;inner.rotation.x=-Math.PI/2;
     w0.parent.remove(w0);w0.position.set(0,0,0);inner.add(w0);sp.add(inner);w.add(sp);w.userData.sp=sp;g.add(w);wheels.push(w);}
   g.add(src);
-  let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
+  wetTrail(g,bb.min.x,W);let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
   const shd=new T.Mesh(new T.PlaneGeometry(L*1.15,W*1.3),new T.MeshBasicMaterial({map:GLOW,color:0x000000,transparent:true,opacity:.85,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=.012;g.add(shd);
   g.userData={L,W,wheels,glow,bar:red&&blue?[red,blue]:null,paint:P,top};
   if(INK)inkOutline(g);
@@ -342,7 +351,7 @@ function makeCar(model,color,o){
     g.add(box(.12,.08,cw*.8,mDark(),xrf-.05,top+ch+.08,0));for(let i=-2;i<=2;i++){const b=glowSprite(0xfff1c4,.45,.5);b.position.set(xrf+.02,top+ch+.08,i*.18);g.add(b);}}
   if(model==='super')for(const z of[-1,1])g.add(box(.7,.18,.05,mDark(),-.25,b0+.26,z*(W/2+.01)));
   // --- options
-  let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
+  wetTrail(g,-L/2,W);let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
   let bar=null;
   if(o.cop){bar=[new T.MeshBasicMaterial({color:0xff2030}),new T.MeshBasicMaterial({color:0x2050ff})];g.add(box(.3,.12,.5,bar[0],cx,top+ch+.15,-.28));g.add(box(.3,.12,.5,bar[1],cx,top+ch+.15,.28));
     g.add(box(L*.6,.02,W*.9,mWhite(),cx+.2,top+.05,0));}
