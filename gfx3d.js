@@ -146,12 +146,12 @@ const WET=ctex(64,256,(k,w,h)=>{k.clearRect(0,0,w,h);let sd=7;const r=()=>(sd=(s
     k.fillStyle=`rgba(215,12,16,${Math.min(1,a*1.3).toFixed(3)})`;k.fillRect(x+(r()-.5)*2,y,lw,len);y+=len+gap;}}});
 // traînées des feux arrière : invisibles à l'arrêt, elles s'allongent quand la voiture va vite (vitesse mesurée au rendu)
 const TAILT=ctex(128,16,(k,w,h)=>{const g=k.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(255,40,50,0)');g.addColorStop(.75,'rgba(255,40,50,.55)');g.addColorStop(1,'rgba(255,90,90,1)');k.fillStyle=g;k.fillRect(0,h*.3,w,h*.4);});
-function tailTrail(g,xr,W,y){const m=ACC(new T.MeshBasicMaterial({map:TAILT,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
-  const ge=M('tailG',()=>{const q=new T.PlaneGeometry(1,.16);q.translate(-.5,0,0);return q;}),ge2=M('tailG2',()=>{const q=new T.PlaneGeometry(1,.16);q.translate(-.5,0,0);q.rotateX(Math.PI/2);return q;});
-  const ud=g.userData,wp=new T.Vector3(),parts=[];
-  const upd=()=>{const now=performance.now();if(ud._tt===now)return;const dtt=ud._tt?(now-ud._tt)/1000:0;ud._tt=now;g.getWorldPosition(wp);
-    let v=0;if(ud._tp&&dtt>0&&dtt<.5){v=wp.distanceTo(ud._tp)/dtt;if(v>140)v=0;}ud._tp=(ud._tp||new T.Vector3()).copy(wp);ud._tv=(ud._tv||0)+(v-(ud._tv||0))*Math.min(1,dtt*6);
-    const k=Math.max(0,Math.min(1,(ud._tv-12)/14)),len=.2+Math.min(9,ud._tv*.16);m.opacity=k*.9;for(const p of parts)p.scale.x=len;};
+function tailTrail(g,xr,W,y){const m=ACC(new T.MeshBasicMaterial({map:TAILT,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+  const ge=M('tailG',()=>{const q=new T.PlaneGeometry(1,.22);q.translate(-.5,0,0);return q;}),ge2=M('tailG2',()=>{const q=new T.PlaneGeometry(1,.22);q.translate(-.5,0,0);q.rotateX(Math.PI/2);return q;});
+  const wp=new T.Vector3(),parts=[];
+  const upd=()=>{const ud=g.userData,now=performance.now();if(ud._tt===now)return;const dtt=ud._tt?(now-ud._tt)/1000:0;ud._tt=now;g.getWorldPosition(wp);
+    let v=0;if(ud._tp&&dtt>0&&dtt<.5){v=wp.distanceTo(ud._tp)/dtt;if(v>140)v=0;}ud._tp=(ud._tp||new T.Vector3()).copy(wp);if(ud.trailV!=null)v=ud.trailV;ud._tv=(ud._tv||0)+(v-(ud._tv||0))*Math.min(1,dtt*6);
+    const k=Math.max(0,Math.min(1,(ud._tv-12)/14)),len=.2+Math.min(5,ud._tv*.1);m.opacity=k*.75;for(const p of parts)p.scale.x=len;};
   for(const z of[-1,1])for(const q of[ge,ge2]){const p=new T.Mesh(q,m);p.position.set(xr-.02,y,z*(W*.36));p.renderOrder=3;p.onBeforeRender=upd;p.frustumCulled=false;g.add(p);parts.push(p);}}
 function glowSprite(col,s,op){const m=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op==null?1:op,blending:T.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m;}
 function glowDecal(col,w,d,op){const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;}
@@ -1496,7 +1496,7 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
   // où se posent les voitures (à droite du menu)
   const HX=nar?1:3.6,ar=a*a*(3-2*a);
   const wob=(f,ph)=>Math.sin(u*f+ph);
-  const place=(m,x,z,sp,rz)=>{m.position.set(x,0,z);m.rotation.y=rz||0;for(const w of m.userData.wheels||[])w.userData.sp.rotation.y-=sp*dt*.5;};
+  const place=(m,x,z,sp,rz)=>{m.position.set(x,0,z);m.userData.trailV=sp;m.rotation.y=rz||0;for(const w of m.userData.wheels||[])w.userData.sp.rotation.y-=sp*dt*.5;};
   const ea=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
   const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0),c1=-62+(HX-4.6+62)*ea((u-.25)/3.4)+.45*wob(.3,1),c2=-76+(HX-9.5+76)*ea((u-.45)/3.6)+.4*wob(.27,2);
   const z2=VLANES[0]+.15*wob(.4,3),z1=VLANES[1]+.12*wob(.37,1);
@@ -1745,6 +1745,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
     cine.sirG[0].position.set(c0.x,c0.y+1.8,c0.z);cine.sirG[1].position.set(c0.x,c0.y+1.8,c0.z);cine.sirG[0].material.opacity=sirOn&&on?.9:0;cine.sirG[1].material.opacity=sirOn&&!on?.9:0;}
   // feux du carrefour : rouge pour l'avenue, vert au départ
   if(cine.tl){const g=t>CN.go-.15;for(const q of cine.tl){const red=g?!q.red:q.red,c=red?0xff2a2a:0x2aff7a;q.lt.material.color.setHex(c);q.gl.material.color.setHex(c);q.lt.position.y=red?4.6:4.0;q.gl.position.y=q.lt.position.y;}}
+  cine.hero.userData.trailV=hv;cine.riv.forEach(m=>m.userData.trailV=t<CN.go?rv:30);cine.vega.userData.trailV=t<7.5?30:t>CN.vega?30:0;cine.cops.forEach(m=>m.userData.trailV=t>CN.p7?30:t<CN.copStop?25:0);
   const spin=(m,sp)=>{for(const w of m.userData.wheels||[])w.userData.sp.rotation.y-=sp*dt*.9;};
   spin(cine.hero,t>CN.go&&t<CN.go+.9?40:hv);spin(cine.vega,t<7.5?20:t>CN.vega?30:0);cine.riv.forEach(m=>spin(m,t<CN.go?rv:30));cine.cops.forEach(m=>spin(m,20));
   const nit=t>CN.nitro&&t<CN.nitro+1.6;cine.flame.visible=nit;if(nit)cine.flame.scale.set(1+Math.random()*.6,1,1);
