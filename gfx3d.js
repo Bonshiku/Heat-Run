@@ -41,9 +41,10 @@ const MC={};const M=(k,f)=>MC[k]||(MC[k]=f());
 let INK=true;try{INK=localStorage.getItem('heatrun-style')!=='classic';}catch(e){}
 /* ---------- style « dessin » : noir et blanc encré sur papier, le rouge seul garde sa couleur ---------- */
 const DRAW=DRAW0;
-const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280,720)},time:{value:0}},
+const DRAW_SHADER={uniforms:{tDiffuse:{value:null},tDepth:{value:null},cn:{value:.1},cf:{value:600},dbg:{value:0},res:{value:new T.Vector2(1280,720)},time:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 res;uniform float time;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tDiffuse;uniform sampler2D tDepth;uniform float cn,cf,dbg;
+  float W(vec2 uv){float d=texture2D(tDepth,uv).x;return -((cf-cn)*d-cf)/(cn*cf);}uniform vec2 res;uniform float time;varying vec2 vUv;
   float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
   float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -61,7 +62,13 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     float e=0.;for(int k=1;k<=1;k++){vec2 d=tx*float(k);
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
       float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy));}
-    float edge=smoothstep(.22,.42,e)*.92*(1.-.6*red0);
+    // traits « Freestyle » : bords et plis des formes 3D, lus dans la profondeur (1/z est linéaire sur un plan)
+    float w0=W(uv),wl=W(uv-vec2(tx.x,0)),wr=W(uv+vec2(tx.x,0)),wd=W(uv-vec2(0,tx.y)),wu=W(uv+vec2(0,tx.y));
+    float lap=max(abs(wl+wr-2.*w0),abs(wd+wu-2.*w0))/max(w0,1e-6);
+    float gd=max(abs(wr-wl),abs(wu-wd))/max(w0,1e-6);
+    float ge=max(smoothstep(.0015,.005,lap),smoothstep(.12,.3,gd));
+    float edge=max(smoothstep(.22,.42,e),ge)*.92*(1.-.6*red0);
+    if(dbg>.5){gl_FragColor=vec4(vec3(1.-ge),1.);return;}
     // échelle de valeurs franche, comme le rendu Blender : papier / gris clair / gris moyen hachuré / gris foncé / presque noir
     float t=l+(vn(px*.01+fr*.3)-.5)*.02;
     vec2 q=px;float hp=max(4.,res.y/180.);
@@ -446,9 +453,10 @@ function makeView(canvas,opt){
     v.comp=new T.EffectComposer(r);v.comp.addPass(new T.RenderPass(v.scene,v.cam));
     v.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),(opt&&opt.bloom||.7)*.75,.4,.9);{const hm=v.bloom.materialHighPassFilter;if(hm){hm.fragmentShader=hm.fragmentShader.replace(/}\s*$/,'vec4 q=gl_FragColor;gl_FragColor=(q.r<1e4&&q.g<1e4&&q.b<1e4&&q.r>=0.&&q.g>=0.&&q.b>=0.)?min(q,vec4(8.)):vec4(0.);}');hm.needsUpdate=true;}}v.comp.addPass(v.bloom);}
   if(DRAW&&T.EffectComposer&&T.ShaderPass){if(!v.comp){v.comp=new T.EffectComposer(r);v.comp.addPass(new T.RenderPass(v.scene,v.cam));}
-    v.draw=new T.ShaderPass(DRAW_SHADER);v.comp.addPass(v.draw);}
+    v.draw=new T.ShaderPass(DRAW_SHADER);v.comp.addPass(v.draw);
+    for(const rt of[v.comp.renderTarget1,v.comp.renderTarget2]){rt.depthTexture=new T.DepthTexture();rt.depthTexture.type=T.UnsignedIntType;}}
   v.size=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;if(w!==v.w||h!==v.h){v.w=w;v.h=h;const pr=Math.min(1.5,devicePixelRatio||1);r.setPixelRatio(pr);r.setSize(w,h,false);if(v.comp){v.comp.setPixelRatio(pr);v.comp.setSize(w,h);}if(v.draw)v.draw.uniforms.res.value.set(w*pr,h*pr);v.cam.aspect=w/h;v.cam.updateProjectionMatrix();}return true;};
-  v.render=()=>{if(v.draw)v.draw.uniforms.time.value=performance.now()/1000;if(INK&&((v.ik=(v.ik||0)+1)%30===1))inkScene(v.scene,v);if(DRAW){const gr=c=>{if(c&&c.isColor){const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);}};gr(v.scene.background);if(v.scene.fog)gr(v.scene.fog.color);if(v.lights)for(const o of v.lights){gr(o.color);gr(o.groundColor);if(o.userData.draw)continue;if(o.isPointLight||o.isSpotLight)o.intensity=Math.min(o.intensity,.25);}
+  v.render=()=>{if(v.draw){const u=v.draw.uniforms;u.time.value=performance.now()/1000;u.tDepth.value=v.comp.readBuffer.depthTexture;u.cn.value=v.cam.near;u.cf.value=v.cam.far;}if(INK&&((v.ik=(v.ik||0)+1)%30===1))inkScene(v.scene,v);if(DRAW){const gr=c=>{if(c&&c.isColor){const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);}};gr(v.scene.background);if(v.scene.fog)gr(v.scene.fog.color);if(v.lights)for(const o of v.lights){gr(o.color);gr(o.groundColor);if(o.userData.draw)continue;if(o.isPointLight||o.isSpotLight)o.intensity=Math.min(o.intensity,.25);}
     if(!v.drawRig){v.drawRig=new T.Group();const hm=new T.HemisphereLight(0xffffff,0x6a6a6a,.55),dl=new T.DirectionalLight(0xffffff,.75);hm.userData.draw=dl.userData.draw=1;dl.position.set(-30,60,40);v.drawRig.add(hm,dl);v.scene.add(v.drawRig);}}if(v.comp)v.comp.render();else r.render(v.scene,v.cam);};
   return v;}
 function addLights(scene,n){
