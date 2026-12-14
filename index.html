@@ -1798,10 +1798,12 @@ function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   cineAt(2900,()=>{cSnd('whoosh');cSnd('pass');}); // plan 2 : elles déboulent
   cineAt(3600,()=>cSnd('rev'));       // plan 3 : coude à coude
   cineAt(5100,()=>cSnd('pass'));      // plan 4 : la Carrée prend la tête
-  cineAt(5900,()=>cSnd('skid'));      // plan 5 : on pile au feu rouge
-  cineAt(7300,()=>cSnd('rev'));
+  cineAt(6400,()=>{cSnd('skid');cSnd('rev');}); // plan 5 : Vega arrive en drift devant eux
+  cineAt(6700,()=>cSnd('skid'));      // ils pilent
+  cineAt(7900,()=>cSnd('rev'));       // Vega fait gronder son moteur
   cineAt(8500,()=>cSnd('skid'));      // plan 6 : la patrouille freine devant elles
   cineAt(9200,()=>cSir(true));        // gyrophares, sirène
+  cineAt(9500,()=>{cSnd('rev');cSnd('skid');}); // Vega repart
   cineAt(10600,()=>{cSnd('rev');cSnd('skid');}); // plan 7 : feu vert, chacun pour soi
   cineAt(12000,()=>cSnd('pass'));
   cineAt(14000,()=>cSnd('nitro'));    // plan 8 : nitro sur la bretelle
