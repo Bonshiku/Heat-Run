@@ -1786,25 +1786,26 @@ function cineInput(){if(!CINE.snd){cineSound();return;}cineEnd();}
 function startIntro(){const c=$('cine');CINE.on=true;CINE.stage=0;CINE.gl=true;MSTATE='cine';CINE.snd=!noGesture();
   $('mmenu').hidden=true;$('mwall').hidden=true;$('mfoot').style.visibility='hidden';$('mplate').hidden=true;
   c.classList.add('on','p1');cineSkipLabel();
-  const K=$('cnK');cineAt(400,()=>{K.textContent='Radio police · canal 4 · 03 h 12';K.className='ln k on';cSnd('radio');});
-  cineAt(1500,()=>cSnd('radio'));
   if(!G3.ok||!G3.cine){cineAt(2600,cineEnd);return;}
   try{G3.cine.init($('cineGL'));}catch(e){console.error(e);}
   const t0=performance.now(),g=curCar(),wait=()=>{if(!CINE.on||CINE.stage)return;const el=performance.now()-t0;
-    if(el>=2200&&(el>7000||G3.glbReady([g.model,'patrouille'])))go3D();else setTimeout(wait,100);};
+    if(el>=500&&(el>7000||G3.glbReady([g.model,'patrouille','roadster','brutus'])))go3D();else setTimeout(wait,100);};
   setTimeout(wait,100);}
 function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   try{const g=curCar();G3.cine.play($('cineGL'),g.model,g.color,carOpts(g));}catch(e){console.error(e);return cineEnd();}
   K.className='ln k off';c.classList.remove('p1');c.classList.add('gl','bars');
-  cineAt(250,()=>cSnd('rev'));        // plan 2 : le moteur
-  cineAt(1600,()=>cSnd('tick'));      // les phares
-  cineAt(4300,()=>cSnd('skid'));      // plan 3 : la patrouille freine
-  cineAt(5300,()=>cSir(true));        // gyrophares, sirène
-  cineAt(5600,()=>{cSnd('rev');cSnd('skid');}); // départ en trombe
-  cineAt(7500,()=>cSnd('whoosh'));    // plan 4 : elle frôle la caméra
-  cineAt(9000,()=>cSnd('pass'));      // plan 5 : le carrefour
-  cineAt(11600,()=>cSnd('nitro'));    // plan 6 : nitro sur la bretelle
-  cineAt(14000,toVista);}
+  cineAt(1200,()=>cSnd('rev'));       // plan 1 : la route vide, un grondement au loin
+  cineAt(2900,()=>{cSnd('whoosh');cSnd('pass');}); // plan 2 : elles déboulent
+  cineAt(3600,()=>cSnd('rev'));       // plan 3 : coude à coude
+  cineAt(5100,()=>cSnd('pass'));      // plan 4 : la Carrée prend la tête
+  cineAt(5900,()=>cSnd('skid'));      // plan 5 : on pile au feu rouge
+  cineAt(7300,()=>cSnd('rev'));
+  cineAt(8500,()=>cSnd('skid'));      // plan 6 : la patrouille freine devant elles
+  cineAt(9200,()=>cSir(true));        // gyrophares, sirène
+  cineAt(10600,()=>{cSnd('rev');cSnd('skid');}); // plan 7 : feu vert, chacun pour soi
+  cineAt(12000,()=>cSnd('pass'));
+  cineAt(14000,()=>cSnd('nitro'));    // plan 8 : nitro sur la bretelle
+  cineAt(16500,toVista);}
 function toVista(){const c=$('cine');CINE.stage=2;try{G3.cine.stop();}catch(e){}
   heroCar(curCar(),'vista');try{G3.show.chaseStart(true);}catch(e){console.error(e);}
   CINE.gl=false;c.classList.remove('on','gl','bars','p1');if(CINE.snd)musicStart();
