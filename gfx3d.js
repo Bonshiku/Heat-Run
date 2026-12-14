@@ -56,30 +56,26 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     vec2 uv=vUv+wob;
     vec3 c=texture2D(tDiffuse,uv).rgb;float l=lu(c);
     // contours au crayon (Sobel sur la luminosité, deux épaisseurs)
-    float e=0.;for(int k=1;k<=2;k++){vec2 d=tx*float(k);
+    float e=0.;for(int k=1;k<=3;k++){vec2 d=tx*float(k)*1.3;
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
-      float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy)/float(k));}
-    float edge=smoothstep(.09,.26,e);
-    // valeur : la nuit est relevée pour que le papier respire
+      float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy)/(.6+.4*float(k)));}
+    float edge=smoothstep(.07,.17,e);
+    // à plat, comme un dessin : papier blanc, zone hachurée, aplat noir. Aucun dégradé.
     float t=clamp(pow(l*1.6,.62),0.,1.);
-    // hachures selon l'ombre : une passe, puis croisées, puis serrées
+    float tn=vn(px*.012+fr*.37)*.08;
+    float black=step(t+tn,.13),mid=step(t+tn,.34)*(1.-black),light=step(t+tn,.52)*(1.-black)*(1.-mid);
     vec2 q=px+(vec2(vn(px*.02+fr),vn(px*.02+9.+fr))-.5)*3.;
-    float s1=abs(fract((q.x+q.y)/7.)-.5)*2.,s2=abs(fract((q.x-q.y)/7.)-.5)*2.,s3=abs(fract((q.x+q.y*.35)/4.)-.5)*2.;
-    float ink=0.;
-    ink=max(ink,(1.-smoothstep(.0,.35,s1))*smoothstep(.6,.38,t));
-    ink=max(ink,(1.-smoothstep(.0,.35,s2))*smoothstep(.48,.25,t));
-    ink=max(ink,(1.-smoothstep(.0,.45,s3))*smoothstep(.26,.08,t));
-    ink*=.45+.4*vn(px*.15);
-    float tone=mix(.18,1.,smoothstep(.02,.9,t));
-    vec3 paper=vec3(.93,.91,.86)*(.93+.07*vn(px*.6))*(.97+.03*h21(px));
-    vec3 g=paper*tone;
-    g=mix(g,vec3(.07,.065,.07),ink*.85);
-    g=mix(g,vec3(.05),edge*(.7+.3*vn(px*.3+fr)));
-    // couleur d'accent : seul le rouge vif reste en couleur
+    float s1=abs(fract((q.x+q.y)/6.)-.5)*2.,s2=abs(fract((q.x-q.y)/6.)-.5)*2.;
+    float h1=1.-smoothstep(.12,.42,s1),h2=1.-smoothstep(.12,.42,s2);
+    float ink=max(black,max(mid*max(h1,h2),light*h1*.8));
+    vec3 paper=vec3(.94,.92,.87)*(.95+.05*vn(px*.6))*(.97+.03*h21(px));
+    vec3 g=mix(paper,vec3(.06,.055,.06),ink);
+    g=mix(g,vec3(.04),edge);
+    // couleur d'accent : seul le rouge vif reste en couleur, en aplat avec son ombre noire
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
     float red=smoothstep(.35,.6,sat)*smoothstep(.62,.35,c.g/max(c.r,1e-3))*smoothstep(.85,.6,c.b/max(c.r,1e-3))*smoothstep(.12,.3,c.r);
-    vec3 acc=vec3(.86,.1,.12)*(.55+.65*clamp(l*2.2,0.,1.));
-    acc=mix(acc,vec3(.08,.02,.02),edge*.6);
+    vec3 acc=l<.07?mix(vec3(.85,.1,.12),vec3(.06),h1):vec3(.85,.1,.12);
+    acc=mix(acc,vec3(.04),edge);
     gl_FragColor=vec4(mix(g,acc,red),1.);}`};
 const INKSNAP=`vec3 inkD=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
   float inkB=max(.03,dot(diffuseColor.rgb,vec3(.3,.59,.11)));float inkL=dot(inkD,vec3(.3,.59,.11))/inkB;
@@ -230,7 +226,7 @@ function liveDone(k){for(let i=LIVE.length-1;i>=0;i--)if(LIVE[i].model===k){try{
 const STREET=['pickup','hatch','mini4x4','bulle'],CIVIL=['taxi','camionnette','bombee','bus','citadine','monospace','break'];
 const GLBMAT={Glass:()=>mGlass(),Carbon:()=>mCarbon(),Chrome:()=>mChrome(),Tire:()=>mTire(),Rim:()=>mRim(),Tail:()=>mTail(),Head:()=>mHead(),FlameCore:()=>mAmber()};
 function makeGLBCar(src0,color,o){
-  const g=new T.Group(),P=DRAW&&o&&o.accent?M('accentP',()=>{const m=new T.MeshLambertMaterial({color:0xc8141e});m.userData.accent=1;return m;}):paintMat(color),src=src0.clone(true);
+  const g=new T.Group(),P=DRAW&&o&&o.accent?M('accentP',()=>{const m=new T.MeshLambertMaterial({color:0xc8141e,emissive:0x5a0608});m.userData.accent=1;return m;}):paintMat(color),src=src0.clone(true);
   let red=null,blue=null;const own=m=>{const c=m.color?m.color.clone().convertLinearToSRGB():new T.Color(0x333333);return new T.MeshPhongMaterial({color:c,shininess:60,specular:0x333333});};
   const ownC={};src.traverse(n=>{if(n.isMesh){const om=n.material,nm=om&&om.name;
     if(nm==='LightRed'){if(!red){red=new T.MeshBasicMaterial({color:0xff2030});red.userData.accent=1;}n.material=red;}
