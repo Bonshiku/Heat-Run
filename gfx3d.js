@@ -211,7 +211,7 @@ function makeWheel(r,tw,rimMat,style,cal,side){
 /* ---------- voitures modélisées dans Blender (.glb) ----------
    Conventions : +Y en haut, avant vers +X, origine au sol ; roues Wheel_FL/FR/RL/RR (origine au moyeu) ;
    matériaux Paint (remplacé par la couleur du jeu), Glass, Carbon, Chrome, Head, Tail, FlameCore, Tire, Rim. */
-const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/roadster.glb',scene:null},brutus:{url:'modeles/brutus.glb',scene:null},pickup:{url:'modeles/pickup.glb',scene:null},hatch:{url:'modeles/hatch.glb',scene:null},mini4x4:{url:'modeles/mini4x4.glb',scene:null},bulle:{url:'modeles/bulle.glb',scene:null},taxi:{url:'modeles/taxi.glb',scene:null},camionnette:{url:'modeles/camionnette.glb',scene:null},bombee:{url:'modeles/bombee.glb',scene:null},bus:{url:'modeles/bus.glb',scene:null},citadine:{url:'modeles/citadine.glb',scene:null},monospace:{url:'modeles/monospace.glb',scene:null},'break':{url:'modeles/break.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null}};let COPN=0;let GLBV=0;
+const GLB={carree:{url:'modeles/carree.glb',scene:null},roadster:{url:'modeles/roadster.glb',scene:null},brutus:{url:'modeles/brutus.glb',scene:null},pickup:{url:'modeles/pickup.glb',scene:null},hatch:{url:'modeles/hatch.glb',scene:null},mini4x4:{url:'modeles/mini4x4.glb',scene:null},bulle:{url:'modeles/bulle.glb',scene:null},taxi:{url:'modeles/taxi.glb',scene:null},camionnette:{url:'modeles/camionnette.glb',scene:null},bombee:{url:'modeles/bombee.glb',scene:null},bus:{url:'modeles/bus.glb',scene:null},citadine:{url:'modeles/citadine.glb',scene:null},monospace:{url:'modeles/monospace.glb',scene:null},'break':{url:'modeles/break.glb',scene:null},patrouille:{url:'modeles/patrouille.glb',scene:null},banalisee:{url:'modeles/banalisee.glb',scene:null},fourgon:{url:'modeles/fourgon.glb',scene:null},n1:{url:'modeles/n1.glb',scene:null}};let COPN=0;let GLBV=0;
 // décors « cuits » dans Blender (piste 2) disponibles : modeles/decor/<nom>_dessin.glb ; bitumes : img/bitume_dessin_<monde>.png
 const COOKED=new Set(['abri_vanne','barrage_loin_a','barrage_loin_b','barrage_proche','bollard','boulevard_loin_a','boulevard_loin_b','boulevard_proche','cargo_milieu_a','cargo_milieu_b','cargo_poupe','cargo_proue','corniche_loin_a','corniche_loin_b','corniche_proche','docks_loin_a','docks_loin_b','docks_proche','express_loin_a','express_loin_b','express_proche','grue_portique','indus_loin_a','indus_loin_b','indus_proche','metro_loin_a','metro_loin_b','metro_rame','montagne_loin_a','montagne_loin_b','montagne_proche','passerelle','phare','pin_parasol','pont_loin_a','pont_loin_b','pont_proche','pont_pylone','rocher_a','rocher_b','rocher_c','sapin','sapin_neige','tete_station','tour_prise_eau','tunnel_loin_a','tunnel_loin_b','tunnel_portail','tunnel_proche','ville_loin_a','ville_loin_b','ville_proche']),COOKBIT=['port','centre','hauteurs'];
 function loadGLB(){if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
@@ -284,6 +284,7 @@ function makeGLBCar(src0,color,o){
     if(nm==='LightRed'){if(!red){red=new T.MeshBasicMaterial({color:0xff2030});red.userData.accent=1;}n.material=red;}
     else if(nm==='LightBlue')n.material=blue||(blue=ACC(new T.MeshBasicMaterial({color:0x2050ff})));
     else if(nm==='Paint')n.material=o.keepPaint?(ownC.Paint||(ownC.Paint=own(om))):P;
+    else if(nm==='Stripe')n.material=ownC.Stripe||(ownC.Stripe=ACC(own(om)));
     else if(GLBMAT[nm])n.material=GLBMAT[nm]();
     else n.material=ownC[nm]||(ownC[nm]=own(om));}});
   src.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(src),L=bb.max.x-bb.min.x,W=bb.max.z-bb.min.z,top=bb.max.y;
@@ -1711,7 +1712,7 @@ function cBeams(car){const g=new T.Group();for(const z of[-.55,.55]){const q=glo
 cine.play=(canvas,model,color,o)=>{if(!cine.v)cine.init(canvas);const v=cine.v,S=v.scene;
   if(cine.cars)cine.cars.forEach(c=>S.remove(c));
   cine.hero=makeCar(model||'std',color||'#2ee6ff',Object.assign({},o||{}));
-  cine.riv=RIV.map(([m,c])=>makeCar(m,c,{}));cine.vega=makeCar('super','#ff3b3b',{spoiler:1});
+  cine.riv=RIV.map(([m,c])=>makeCar(m,c,{}));cine.vega=GLB.n1.scene?makeCar('n1','#eef1f5',{}):makeCar('super','#ff3b3b',{spoiler:1});
   cine.cops=[makeCar('std','#e4e7ee',{cop:1,copm:'patrouille'}),makeCar('std','#d9dde6',{cop:1,copm:'patrouille'})];
   cine.cars=[cine.hero,...cine.riv,cine.vega,...cine.cops];cine.cars.forEach(c=>{c.rotation.order='YZX';S.add(c);});
   [cine.hero,...cine.riv,cine.vega].forEach(c=>cBeams(c));
