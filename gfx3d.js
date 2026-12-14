@@ -56,22 +56,24 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     vec2 uv=vUv+wob;
     vec3 c=texture2D(tDiffuse,uv).rgb;float l=lu(c);
     // contours au crayon (Sobel sur la luminosité, deux épaisseurs)
-    // contours : Sobel sur une image adoucie (on saute le détail des textures), trait épais à bords effilés
-    float e=0.;for(int k=2;k<=3;k++){vec2 d=tx*float(k)*1.2;
+    // contours : Sobel sur une image adoucie, trait épais et net
+    float e=0.;for(int k=2;k<=3;k++){vec2 d=tx*float(k);
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
       float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy));}
-    float edge=smoothstep(.2,.4,e)*(.75+.25*vn(px*.04+fr));
-    // réglages du rendu Blender (style-dessin/dessin.py) : v = luminance × 1,9 ; paliers 0,42 / 0,22 / 0,07
-    float t=clamp(l*1.9,.03,1.)+(vn(px*.01+fr*.3)-.5)*.03;
-    float p1=step(t,.42),p2=step(t,.22),p3=step(t,.07);
-    vec2 q=px/res.y+(vec2(vn(px*.03+fr),vn(px*.03+9.+fr))-.5)*.004;
-    float h1=step(fract((q.x+q.y)*150.),.32),h2=step(fract((q.x-q.y)*165.),.30);
-    vec3 paper=vec3(.922,.902,.851)*(.95+.05*vn(px*.5))*(.98+.03*h21(px));
+    float edge=smoothstep(.26,.42,e);
+    // paliers (réglages Blender) : blanc ; gris clair hachuré ; gris moyen à hachures croisées ; gris foncé plein
+    float t=clamp(l*1.9,.03,1.);
+    float p1=smoothstep(.44,.40,t),p2=smoothstep(.24,.20,t),p3=smoothstep(.08,.06,t);
+    vec2 q=px;float hp=max(5.,res.y/150.);
+    float h1=1.-smoothstep(.0,.22,abs(fract((q.x+q.y)/hp)-.5)*2.-.62);
+    float h2=1.-smoothstep(.0,.22,abs(fract((q.x-q.y)/(hp*.9))-.5)*2.-.64);
+    h1=clamp(h1,0.,1.);h2=clamp(h2,0.,1.);
+    vec3 paper=vec3(.922,.902,.851)*(.985+.015*h21(px));
     vec3 ink3=vec3(.031,.031,.035);
     vec3 g=paper;
-    g=mix(g,ink3,p1*h1*.85);
-    g=mix(g,ink3,p2*h2*.85);
-    g=mix(g,ink3*1.5,p3);
+    g=mix(g,paper*.72,p1);g=mix(g,vec3(.28),p1*h1*.75);
+    g=mix(g,paper*.6,p2);g=mix(g,vec3(.22),p2*h2*.75);
+    g=mix(g,vec3(.2,.2,.21),p3);
     g=mix(g,ink3,edge);
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
     float red=smoothstep(.18,.38,sat)*smoothstep(.04,.12,mx);
@@ -98,7 +100,8 @@ const ACC=m=>{m.userData.accent=1;return m;};
 function drawMat(m){if(!m||m.userData.drawn||m.userData.accent)return;m.userData.drawn=1;
   const gr=c=>{if(!c)return;const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);};gr(m.color);gr(m.emissive);gr(m.specular);
   // textures et couleurs de sommets : passées en gris dans le shader, pour que seul ce qui est marqué « accent » reste en couleur
-  if(m.map||m.vertexColors)addPatch(m,'draw',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.rgb=vec3(mix(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.2,.6));');});}
+  if(m.map||m.vertexColors||m.emissiveMap){const tr=m.transparent||m.alphaTest>0;addPatch(m,'draw',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\n\ttotalEmissiveRadiance*=emissiveMapTexelToLinear(texture2D(emissiveMap,vUv,9.)).rgb;\n#endif\n\ttotalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.3,.59,.11)));').replace('#include <map_fragment>',m.map&&!tr?'#ifdef USE_MAP\n\tvec4 texelColor=mapTexelToLinear(texture2D(map,vUv,9.));diffuseColor.rgb*=vec3(dot(texelColor.rgb,vec3(.3,.59,.11)));\n#endif':'#include <map_fragment>')
+      .replace('#include <color_fragment>','#include <color_fragment>\n\t'+(tr&&m.map?'diffuseColor.rgb=vec3(step(.45,dot(diffuseColor.rgb,vec3(.3,.59,.11)))*.9+.05);':'diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)));'));});}}
 function inkScene(root,v){if(v)v.lights=[];root.traverse(o=>{if(v&&o.isLight)v.lights.push(o);if(!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];
   if(DRAW)ms.forEach(drawMat);if(o.isMesh)ms.forEach(inkMat);});}
 const OUTM=new T.MeshBasicMaterial({color:0x07050c,side:T.BackSide});
