@@ -52,28 +52,28 @@ const DRAW_SHADER={uniforms:{tDiffuse:{value:null},res:{value:new T.Vector2(1280
     vec2 px=gl_FragCoord.xy,tx=1./res;
     // le trait tremble un peu, et change par à-coups comme une animation dessinée (4 images/s)
     float fr=floor(time*4.);
-    vec2 wob=(vec2(vn(px*.03+fr*7.1),vn(px*.03+31.7+fr*3.3))-.5)*1.1*tx;
+    vec2 wob=(vec2(vn(px*.03+fr*7.1),vn(px*.03+31.7+fr*3.3))-.5)*.7*tx;
     vec2 uv=vUv+wob;
     vec3 c=texture2D(tDiffuse,uv).rgb;float l=lu(c);
     // contours au crayon (Sobel sur la luminosité, deux épaisseurs)
     float red0=smoothstep(.3,.6,(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)))/max(max(c.r,max(c.g,c.b)),1e-3))*step(c.g*2.,c.r);
     // contours : Sobel sur une image adoucie, trait net
-    float e=0.;for(int k=1;k<=2;k++){vec2 d=tx*float(k)*1.25;
+    float e=0.;for(int k=1;k<=1;k++){vec2 d=tx*float(k);
       float a=L(uv+vec2(-d.x,d.y)),b=L(uv+vec2(0,d.y)),cc=L(uv+d),dd=L(uv-vec2(d.x,0)),ff=L(uv+vec2(d.x,0)),g=L(uv-d),h=L(uv-vec2(0,d.y)),ii=L(uv+vec2(d.x,-d.y));
       float gx=-a-2.*dd-g+cc+2.*ff+ii,gy=a+2.*b+cc-g-2.*h-ii;e=max(e,sqrt(gx*gx+gy*gy));}
-    float edge=smoothstep(.28,.46,e)*(1.-.6*red0);
+    float edge=smoothstep(.22,.42,e)*.92*(1.-.6*red0);
     // échelle de valeurs franche, comme le rendu Blender : papier / gris clair / gris moyen hachuré / gris foncé / presque noir
     float t=l+(vn(px*.01+fr*.3)-.5)*.02;
-    vec2 q=px;float hp=max(5.,res.y/150.);
-    float h1=clamp(1.-smoothstep(.0,.22,abs(fract((q.x+q.y)/hp)-.5)*2.-.62),0.,1.);
-    float h2=clamp(1.-smoothstep(.0,.22,abs(fract((q.x-q.y)/(hp*.9))-.5)*2.-.64),0.,1.);
+    vec2 q=px;float hp=max(4.,res.y/180.);
+    float h1=clamp(1.-smoothstep(.0,.22,abs(fract((q.x+q.y)/hp)-.5)*2.-.78),0.,1.);
+    float h2=clamp(1.-smoothstep(.0,.22,abs(fract((q.x-q.y)/(hp*.9))-.5)*2.-.8),0.,1.);
     vec3 paper=vec3(.922,.902,.851)*(.985+.015*h21(px));
     vec3 ink3=vec3(.031,.031,.035);
     float b1=smoothstep(.62,.58,t),b2=smoothstep(.4,.36,t),b3=smoothstep(.17,.14,t),b4=smoothstep(.075,.06,t);
     float fill=mix(1.,.8,b1);fill=mix(fill,.6,b2);fill=mix(fill,.36,b3);fill=mix(fill,.17,b4);
     vec3 g=paper*fill;
     // hachures : simples sur le gris clair, croisées sur le gris moyen et le gris foncé, juste un peu plus sombres que le fond
-    float hs=b1*(1.-b2)*h1*.14+b2*(1.-b4)*max(h1,h2)*.2;
+    float hs=b1*(1.-b2)*h1*.3+b2*(1.-b4)*max(h1,h2)*.42;
     g*=1.-hs;
     g=mix(g,ink3,edge);
     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);
@@ -101,7 +101,7 @@ const ACC=m=>{m.userData.accent=1;return m;};
 function drawMat(m){if(!m||m.userData.drawn||m.userData.accent)return;m.userData.drawn=1;
   const gr=c=>{if(!c)return;const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l,l,l);};gr(m.color);gr(m.emissive);gr(m.specular);
   // textures et couleurs de sommets : passées en gris dans le shader, pour que seul ce qui est marqué « accent » reste en couleur
-  if(m.map||m.vertexColors||m.emissiveMap){const tr=m.transparent||m.alphaTest>0;addPatch(m,'draw',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\n\ttotalEmissiveRadiance*=emissiveMapTexelToLinear(texture2D(emissiveMap,vUv,9.)).rgb;\n#endif\n\ttotalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.3,.59,.11)));').replace('#include <map_fragment>',m.map&&!tr?'#ifdef USE_MAP\n\tvec4 texelColor=mapTexelToLinear(texture2D(map,vUv,9.));diffuseColor.rgb*=vec3(dot(texelColor.rgb,vec3(.3,.59,.11)));\n#endif':'#include <map_fragment>')
+  if((m.map&&m.map!==GLOW)||m.vertexColors||m.emissiveMap){const tr=m.transparent||m.alphaTest>0;addPatch(m,'draw',sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\n\ttotalEmissiveRadiance*=emissiveMapTexelToLinear(texture2D(emissiveMap,vUv,9.)).rgb;\n#endif\n\ttotalEmissiveRadiance=vec3(dot(totalEmissiveRadiance,vec3(.3,.59,.11)));').replace('#include <map_fragment>',m.map&&!tr?'#ifdef USE_MAP\n\tvec4 texelColor=mapTexelToLinear(texture2D(map,vUv,9.));diffuseColor.rgb*=vec3(dot(texelColor.rgb,vec3(.3,.59,.11)));\n#endif':'#include <map_fragment>')
       .replace('#include <color_fragment>','#include <color_fragment>\n\t'+(tr&&m.map?'diffuseColor.rgb=vec3(step(.45,dot(diffuseColor.rgb,vec3(.3,.59,.11)))*.9+.05);':'diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)));'));});}}
 function inkScene(root,v){if(v)v.lights=[];root.traverse(o=>{if(v&&o.isLight)v.lights.push(o);if(!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];
   if(DRAW)ms.forEach(drawMat);if(o.isMesh)ms.forEach(inkMat);});}
@@ -210,7 +210,7 @@ const DEC={};['docks_loin_a','docks_loin_b','docks_proche','grue_portique','pass
 const decOK=(...ks)=>ks.every(k=>DEC[k]&&DEC[k].scene);
 let DECFIX=true,DECLIT=.3;const DECM={},EDGES=new Map(),INKL=new T.LineBasicMaterial({color:0x07050c});
 // matériaux Blender -> matériaux du jeu (ombrage en aplats « encre ») ; arêtes vives tracées en lignes d'encre
-const INKM=new T.MeshBasicMaterial({color:0x07050c});
+const INKM=new T.MeshBasicMaterial({color:0x07050c});INKM.visible=!DRAW;// style dessin : pas de coque d'encre épaisse, les traits fins viennent du filtre
 function decMat(om,o){const nm=om&&om.name||'';
   // version BD : coque d'encre (normales inversées, face avant) et textures dessinées à la main
   if(nm==='Ink')return INKM;
@@ -259,7 +259,7 @@ function makeGLBCar(src0,color,o){
   wetTrail(g,bb.min.x,W);let glow=null;if(o.glow){glow=glowDecal(o.glow,L*1.4,W*2.3,.45);glow.position.y=.03;g.add(glow);}
   const shd=new T.Mesh(new T.PlaneGeometry(L*1.15,W*1.3),new T.MeshBasicMaterial({map:GLOW,color:0x000000,transparent:true,opacity:.85,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=.012;g.add(shd);
   g.userData={L,W,wheels,glow,bar:red&&blue?[red,blue]:null,paint:P,top};
-  if(INK)inkOutline(g);
+  if(INK&&!DRAW)inkOutline(g);
   return g;}
 function makeCar(model,color,o){
   if(o&&o.cop){const cops=(o.van?['fourgon']:['patrouille','banalisee','patrouille','fourgon']).filter(k=>GLB[k].scene);if(cops.length)return makeGLBCar(GLB[cops[(COPN++)%cops.length]].scene,color,Object.assign({},o,{keepPaint:1}));}
@@ -357,7 +357,7 @@ function makeCar(model,color,o){
     g.add(box(L*.6,.02,W*.9,mWhite(),cx+.2,top+.05,0));}
   const shd=new T.Mesh(new T.PlaneGeometry(L*1.15,W*1.3),new T.MeshBasicMaterial({map:GLOW,color:0x000000,transparent:true,opacity:.85,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=.012;g.add(shd);
   g.userData={L,W,wheels,glow,bar,paint:P,top:top+ch};
-  if(INK)inkOutline(g);
+  if(INK&&!DRAW)inkOutline(g);
   return g;
 }
 function makeGhost(model){const S=SPEC[model]||SPEC.std,g=new T.Group();
