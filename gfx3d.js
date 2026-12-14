@@ -1695,6 +1695,10 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
   // la rivale de gauche tourne à gauche, celle de droite à droite (chemins qui partent de loin derrière, pour leurs patrouilles)
   cine.pL=cPathBuild([[AVX-4,200],[AVX-4,XZ+2.4],[AVX-200,XZ+2.4]],5);
   cine.pR=cPathBuild([[AVX+4,200],[AVX+4,XZ+2.4],[AVX+200,XZ+2.4]],5);
+  // plan 1, la route vide : un journal qui vole, une canette, une bouche d'égout qui fume
+  cine.paper=new T.Mesh(new T.PlaneGeometry(1.1,.8),new T.MeshLambertMaterial({color:0xd9d5c9,side:T.DoubleSide}));S.add(cine.paper);
+  cine.can=new T.Mesh(new T.CylinderGeometry(.08,.08,.23,12),new T.MeshPhongMaterial({color:0xa3a7b0,shininess:80}));S.add(cine.can);
+  {const mh=new T.Mesh(new T.CylinderGeometry(.42,.42,.03,20),new T.MeshPhongMaterial({color:0x0d0d10}));mh.position.set(AVX+1.6,.02,236);S.add(mh);}
   // étincelles des chocs
   const dot=ctex(16,16,(k,w,h)=>{k.fillStyle='#fff';k.beginPath();k.arc(8,8,7,0,7);k.fill();});
   cine.sparks=[];for(let i=0;i<90;i++){const sp=new T.Sprite(ACC(new T.SpriteMaterial({map:dot,color:0xffc04a,transparent:true,depthWrite:false})));sp.scale.set(.24,.07,1);sp.visible=false;S.add(sp);cine.sparks.push({s:sp,life:0});}
@@ -1798,10 +1802,19 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   for(const p of cine.sparks)if(p.life>0){p.life-=dt;p.vy-=9.8*dt;p.x+=p.vx*dt;p.y=Math.max(.03,p.y+p.vy*dt);p.z+=p.vz*dt;p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.min(1,p.life*4);if(p.life<=0)p.s.visible=false;}
   cine.head.intensity=0;
   {const far=pz>340;cine.hero.visible=!far;cine.riv.forEach(m=>m.visible=!far);}
+  // --- plan 1 : la route vide s'anime avant leur passage
+  {const TP=3.13,TC=3.38,on1=t<CN.p2+.5;cine.paper.visible=cine.can.visible=on1;
+    if(t<TP){cine.paper.position.set(AVX-2+3.3*t,.04+.22*Math.abs(Math.sin(t*4.2)),240+.4*Math.sin(t*1.3));cine.paper.rotation.set(-Math.PI/2+.5*Math.sin(t*5),.6*Math.sin(t*3.1),t*1.2);}
+    else{const u=t-TP;cine.paper.position.set(AVX-2+3.3*TP+2*u,Math.max(.04,.3+7*u-4.9*u*u),240-30*u);cine.paper.rotation.set(t*14,t*9,t*6);}
+    const a=.018*sm((t-1.3)/1.8);
+    if(t<TC){cine.can.position.set(AVX+5+Math.sin(t*93)*a,.08+Math.abs(Math.sin(t*71))*a,228.5);cine.can.rotation.set(Math.PI/2,.4+Math.sin(t*57)*a*6,0);}
+    else{const u=t-TC;cine.can.position.set(AVX+5+2*u,Math.max(.08,.08+3.4*u-4.9*u*u),228.5-20*u);cine.can.rotation.set(Math.PI/2+u*22,.4+u*9,0);}
+    if(t<CN.p2){cine.steam=(cine.steam||0)+dt*15;while(cine.steam>1){cine.steam--;cPuff(AVX+1.6+(Math.random()-.5)*.5,.1,236+(Math.random()-.5)*.5,(Math.random()-.3)*.5,.9+Math.random()*.5,(Math.random()-.5)*.4,.8);}}
+    if(t>3.12&&t<3.7)for(const p of cine.smoke)if(p.life>0&&p.z>215&&p.z<260){p.vz=-24;p.vx+=(Math.random()-.5)*.4;}}
   // --- caméra, plan par plan
   let fov=40,shk=0;const cam=v.cam,look=ct3;cam.up.set(0,1,0);
   if(t<CN.p2){// plan 1 : la route vide, puis elles déboulent en se frottant et frôlent la caméra
-    cam.position.set(AVX+6.4,.6,224);look.set(AVX+.6,1.3,360);fov=34+8*sm((t-3.1)/.4);}
+    cam.position.set(AVX+6.4,.6,224);look.set(AVX+.6,1.3,360);fov=34+8*sm((t-3.1)/.4);shk=.035*sm((t-1.5)/1.7);}
   else if(t<CN.p3){// plan 2 : travelling de côté, coups de portière
     const u=(t-CN.p2)/(CN.p3-CN.p2);cam.position.set(AVX+8.6,1.5,pz-7+3*u);look.set(AVX-.5,.7,pz+1.5);fov=44;shk=.02;}
   else if(t<CN.p4){// plan 3 : de dos, en plongée, la Roadster coupe la route à la Carrée
@@ -1827,7 +1840,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   cam.lookAt(look);
   cine.sky.position.set(cam.position.x,-90,cam.position.z);
   cine.rain.position.set(cam.position.x,cam.position.y-8,cam.position.z);stepRain(cine.rain,dt);
-  {const cx=look.x*.6+cam.position.x*.4,cz=look.z*.6+cam.position.z*.4,nr=cine.lamps.map(l=>({l,d:Math.hypot(l.x-cx,l.z-cz)})).sort((a,b)=>a.d-b.d);cine.lights.forEach((p,i)=>{const n=nr[i];if(n){p.position.copy(n.l);p.visible=true;}else p.visible=false;});}
+  {const cx=look.x*.6+cam.position.x*.4,cz=look.z*.6+cam.position.z*.4,nr=cine.lamps.map(l=>({l,d:Math.hypot(l.x-cx,l.z-cz)})).sort((a,b)=>a.d-b.d);cine.lights.forEach((p,i)=>{const n=nr[i];if(n){p.position.copy(n.l);p.visible=true;}else p.visible=false;p.intensity=i===0&&t<3.3&&Math.sin(t*37)+Math.sin(t*23.3)<-.7?.1:1.7;});}
   v.render();};
 onGLB=()=>{if(show.car&&show.lastCar)show.setCar(...show.lastCar);if(show.lastLine)show.lineup(...show.lastLine);};
 loadGLB();
