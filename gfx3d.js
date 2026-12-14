@@ -1768,7 +1768,6 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
     else{const [s2,v2]=goS(t,GO[k],CA*.95,0);cPlace(m,RP[k],RS0+s2,0,drift(k,t));m.userData.trailV=v2;}}
   hp.x=cine.hero.position.x;hp.y=cine.hero.position.y;
   // les chocs : étincelles
-  for(const h of RHIT)if(t>=h[0]&&t<h[0]+.18){const a=RC[h[1]].position,b=RC[h[2]].position;cSpark((a.x+b.x)/2,.45,(a.z+b.z)/2,-pv);}
   // fumée : drift à l'arrêt, patinage au départ
   for(const k of['H','R','B']){const m=RC[k];if(t>CN.brake+.1&&t<CN.stop+.2)cRear(m,15,dt,.95);if(t>GO[k]&&t<GO[k]+1.1)cRear(m,22,dt,1);}
   // --- Vega : arrive en drift, attend, fait patiner et file à droite (vers la bretelle)
@@ -1804,8 +1803,8 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   {const far=pz>340;cine.hero.visible=!far;cine.riv.forEach(m=>m.visible=!far);}
   // --- plan 1 : la route vide s'anime avant leur passage
   {const TP=3.13,TC=3.38,on1=t<CN.p2+.5;cine.paper.visible=cine.can.visible=on1;
-    if(t<TP){cine.paper.position.set(AVX-2+3.3*t,.04+.22*Math.abs(Math.sin(t*4.2)),240+.4*Math.sin(t*1.3));cine.paper.rotation.set(-Math.PI/2+.5*Math.sin(t*5),.6*Math.sin(t*3.1),t*1.2);}
-    else{const u=t-TP;cine.paper.position.set(AVX-2+3.3*TP+2*u,Math.max(.04,.3+7*u-4.9*u*u),240-30*u);cine.paper.rotation.set(t*14,t*9,t*6);}
+    if(t<TP){cine.paper.position.set(AVX-2+3.3*t,.15+.35*t+.9*Math.abs(Math.sin(t*1.9)),240+.4*Math.sin(t*1.3));cine.paper.rotation.set(-Math.PI/2+.5*Math.sin(t*5),.6*Math.sin(t*3.1),t*1.2);}
+    else{const u=t-TP;cine.paper.position.set(AVX-2+3.3*TP+2*u,Math.max(.04,.15+.35*TP+.9*Math.abs(Math.sin(TP*1.9))+9*u-4.9*u*u),240-30*u);cine.paper.rotation.set(t*14,t*9,t*6);}
     const a=.018*sm((t-1.3)/1.8);
     if(t<TC){cine.can.position.set(AVX+5+Math.sin(t*93)*a,.08+Math.abs(Math.sin(t*71))*a,228.5);cine.can.rotation.set(Math.PI/2,.4+Math.sin(t*57)*a*6,0);}
     else{const u=t-TC;cine.can.position.set(AVX+5+2*u,Math.max(.08,.08+3.4*u-4.9*u*u),228.5-20*u);cine.can.rotation.set(Math.PI/2+u*22,.4+u*9,0);}
