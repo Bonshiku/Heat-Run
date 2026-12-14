@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Heat Run — prototype</title>
+<title>Wanted: Blacklist — prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@500;700&family=Permanent+Marker&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
 <style>
 /* VOICE: nuit street, nerveux, jeu de cartes au tour par tour
    IDEA: une table de jeu posée sur une rue de nuit : la route est un plateau de cases
@@ -308,7 +308,7 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 .mkick{margin:0 0 -26px;font-size:12px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#ffcf7a;text-shadow:0 2px 8px #000;animation:miIn .6s .15s cubic-bezier(.2,.8,.2,1) backwards}.mkick b{color:#ff2e88}
 #intro.cinebg .mmenu .logo.sm{animation:logoIn 1s cubic-bezier(.2,.8,.2,1) backwards,neon 5s 1.2s ease-in-out infinite}
 #intro.cinebg .mnav .mi{animation:miIn .55s cubic-bezier(.2,.8,.2,1) backwards}
-#intro.cinebg .mnav .mi:nth-child(1){animation-delay:.35s}#intro.cinebg .mnav .mi:nth-child(2){animation-delay:.47s}#intro.cinebg .mnav .mi:nth-child(3){animation-delay:.59s}#intro.cinebg .mnav .mi:nth-child(4){animation-delay:.71s}
+#intro.cinebg .mnav .mi:nth-child(1){animation-delay:.35s}#intro.cinebg .mnav .mi:nth-child(2){animation-delay:.47s}#intro.cinebg .mnav .mi:nth-child(3){animation-delay:.59s}#intro.cinebg .mnav .mi:nth-child(4){animation-delay:.71s}#intro.cinebg .mnav .mi:nth-child(5){animation-delay:.83s}
 .gdiag{white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#9aa0c3;background:#ffffff08;border:1px solid #ffffff14;border-radius:8px;padding:8px 10px;margin:6px 0 0;user-select:text}
 .mi.mreset span{font-size:clamp(15px,1.6vw,19px);color:#9aa0c3}.mi.mreset.on span{color:#fff}.mi.mreset.ask span{color:#ff4d6a}
 #intro.cinebg .mplate{animation:plateIn .7s .8s cubic-bezier(.2,.8,.2,1) both}
@@ -459,7 +459,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 #intro .kick{display:inline-block;padding:5px 14px 5px 12px;background:#0b0614;border-left:4px solid #2ee6ff;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);color:#f4ecdd;font-weight:700}
 #intro .blink{padding:8px 18px;background:#0b0614;border:2px solid var(--na);border-radius:6px;box-shadow:4px 4px 0 #ff2e88;font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:22px;letter-spacing:.14em;text-shadow:none}
 #intro .mmenu{padding:0 clamp(30px,5vw,76px) 0 clamp(20px,4vw,52px);background:linear-gradient(#0b0614d9,#0b0614c0),radial-gradient(circle at 10% 20%,#ff2e8833,transparent 45%),radial-gradient(circle at 90% 90%,#2ee6ff22,transparent 45%);clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);border-left:5px solid #2ee6ff;box-shadow:inset 0 0 0 1px #ffffff10}
-#intro .mkick{margin:0 0 4px;letter-spacing:.16em;line-height:1.5}
+#intro .mkick:empty{display:none}#intro .mkick{margin:0 0 4px;letter-spacing:.16em;line-height:1.5}
 #intro .mnav{margin-top:10px}
 #intro .mi{padding:8px 22px 8px 20px;color:#8b90b0;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 #intro .mi span{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;letter-spacing:.08em}
@@ -469,6 +469,81 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 #intro .mi.mreset span{font-family:inherit;font-weight:700;letter-spacing:.05em}
 #intro .mplate{border-radius:0;padding:12px 18px 12px 26px;background:linear-gradient(#0b0614e6,#0b0614cc);border:0;border-right:5px solid var(--na);clip-path:polygon(16px 0,100% 0,100% 100%,0 100%);box-shadow:none}
 #intro .mplate .nm{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;letter-spacing:.04em;text-shadow:3px 3px 0 #0b0614}
+
+/* ---------- menu principal : la Liste noire punaisée au mur ---------- */
+.mwall{position:absolute;inset:0 0 46px 0;overflow:hidden;background:
+ radial-gradient(ellipse 50% 80% at 66% -10%,#ffd9a03a,#ffd9a000 70%),
+ radial-gradient(circle at 0% 0%,#ff2e8840,#ff2e8800 42%),
+ radial-gradient(circle at 100% 100%,#2ee6ff33,#2ee6ff00 48%),
+ repeating-linear-gradient(180deg,#0b0614 0 3px,#5a5a6e 3px 5px,#47465a 5px 13px,#38374a 13px 20px,#2a293a 20px 26px),
+ #38374a;animation:fadeIn .5s both}
+.mwall::before{content:'';position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(#5a5a6e,#2a293a);border-top:4px solid #0b0614;box-shadow:inset 0 3px 0 #ffffff1a}
+.mwall::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#0b0614 1.4px,#0000 1.8px) 0 0/6px 6px;-webkit-mask:linear-gradient(90deg,#000 0%,#0000 30%,#0000 75%,#000 100%);mask:linear-gradient(90deg,#000 0%,#0000 30%,#0000 75%,#000 100%);opacity:.45}
+#intro.picking .mwall{opacity:0;pointer-events:none;transition:opacity .35s}
+.sheet{position:absolute;top:clamp(44px,7vh,70px);right:clamp(18px,4vw,64px);width:min(800px,calc(100vw - 540px));box-sizing:border-box;color:#f4ecdd}
+.tw-h{position:relative;display:flex;align-items:flex-end;gap:18px;margin:0 0 6px 10px}
+.tw-h h2{margin:0;font:400 clamp(58px,6.4vw,98px)/.95 "Sedgwick Ave Display",cursive;color:#f4ecdd;-webkit-text-stroke:4px #0b0614;paint-order:stroke fill;text-shadow:5px 6px 0 #ff2e88,9px 11px 0 #0b0614;transform:rotate(-4deg);transform-origin:left bottom;animation:sprayIn .5s .1s both}
+.tw-h .cnt{font:400 clamp(30px,3vw,44px)/1 Bangers,Impact,sans-serif;letter-spacing:.04em;color:#ffd23f;-webkit-text-stroke:3px #0b0614;paint-order:stroke fill;text-shadow:3px 4px 0 #0b0614;transform:rotate(-8deg);margin-bottom:14px;animation:sprayIn .4s .45s both}
+@keyframes sprayIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.tw-g{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:clamp(8px,2.2vh,26px) 30px}
+.tg{all:unset;box-sizing:border-box;position:relative;justify-self:start;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;padding:4px 10px 6px;transform:rotate(var(--r));cursor:default;animation:sprayIn .35s var(--d) both}
+.tg .no{font:400 clamp(20px,1.8vw,26px)/1 Bangers,Impact,sans-serif;color:#f4ecdd;-webkit-text-stroke:2px #0b0614;paint-order:stroke fill;text-shadow:2px 2px 0 #0b0614;letter-spacing:.04em}
+.tg .nm{position:relative;display:block;justify-self:start;font:400 clamp(36px,4vw,60px)/1 "Sedgwick Ave Display",cursive;color:var(--c);white-space:nowrap;-webkit-text-stroke:3px #0b0614;paint-order:stroke fill;text-shadow:4px 4px 0 #0b0614}
+.tg .nm i{position:absolute;top:74%;width:5px;border-radius:0 0 4px 4px;background:var(--c);border:2px solid #0b0614;border-top:0;z-index:-1}
+.tg .cr{grid-column:2;margin-top:4px;font:700 clamp(10px,.9vw,13px)/1.2 "Chakra Petch",sans-serif;color:#c9cde6;text-shadow:1px 1px 0 #0b0614;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg svg.mk{position:absolute;inset:-8px -14px;width:calc(100% + 28px);height:calc(100% + 16px);overflow:visible;pointer-events:none}
+.tg svg.mk path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tg.beat .nm{color:color-mix(in srgb,var(--c) 45%,#3b3a4c)}.tg.beat .nm i{display:none}.tg .nm svg.mk{inset:-4px -10px;width:calc(100% + 20px);height:calc(100% + 8px)}.tg.beat svg.mk path{stroke:#0b0614;stroke-width:6}
+.tg.cur svg.mk{inset:-16px -26px;width:calc(100% + 52px);height:calc(100% + 32px);z-index:-1}.tg.cur svg.mk path.o{stroke:#0b0614;stroke-width:10}.tg.cur svg.mk path{stroke:#ff2340;stroke-width:5;stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1s .9s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tg.cur .ar{position:absolute;left:calc(100% + 18px);top:34%;white-space:nowrap;font:400 22px/1 "Rubik Spray Paint",Bangers,sans-serif;color:#ff2340;transform:rotate(-6deg);text-shadow:2px 2px 0 #0009;animation:sprayIn .3s 1.6s both}
+.tg.lock{min-height:clamp(40px,5vw,62px)}.tg.lock .no{font-size:clamp(26px,2.4vw,34px);color:#8b8aa3;opacity:.8}
+.tg.beat,.tg.cur{cursor:pointer}.tg.beat:hover,.tg.cur:hover,.tg.cur:focus-visible{transform:rotate(0) scale(1.05)}
+.tw-f{margin:18px 0 0 12px;font:700 13px/1.3 "Chakra Petch",sans-serif;color:#c9cde6;letter-spacing:.06em;text-transform:uppercase}
+.pol{all:unset;box-sizing:border-box;position:relative;display:block;padding:6px 6px 0;background:#fbf9f4;box-shadow:0 4px 10px #0005;transform:rotate(var(--r));transition:transform .18s,box-shadow .18s;cursor:default}
+.pol::before{content:'';position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7a8a,#c8102e 60%,#6d0715);box-shadow:1px 2px 2px #0006;z-index:2}
+.pol .ph{display:block;position:relative;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--c) 45%,#0000),#0000 70%),linear-gradient(#232031,#0c0a12)}
+.pol .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.15)}
+.pol .ph .q{position:absolute;inset:0;display:grid;place-items:center;font:56px/1 Bangers,Impact,sans-serif;color:#ffffff26}
+.pol .rk{position:absolute;left:4px;top:3px;z-index:1;font:700 11px/1 "Chakra Petch",sans-serif;color:#fff;background:#0b0614cc;padding:2px 4px}
+.pol .nm{display:block;padding:5px 2px 6px;text-align:center;font:400 15px/1.05 "Permanent Marker",cursive;color:#1d1820;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pol .nk{display:block;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font:400 10px/1 "Special Elite",monospace;color:#6a6070}
+@keyframes draw{to{stroke-dashoffset:0}}
+.mycar{position:absolute;right:clamp(30px,5vw,80px);bottom:clamp(14px,3vh,36px);display:flex;align-items:flex-end;gap:16px;animation:plateIn .7s .5s cubic-bezier(.2,.8,.2,1) both}
+.mycar .pol{width:190px;--r:3deg;cursor:pointer}.mycar .pol:hover{transform:rotate(0) scale(1.04)}
+.mycar .pol .nm{font-size:17px;white-space:normal}
+.mycar .men{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;text-align:center;background:#d5142e;color:#fff;font:400 15px/1.05 Bangers,Impact,sans-serif;letter-spacing:.04em;box-shadow:0 4px 10px #0007,inset 0 0 0 3px #fff3;transform:rotate(-10deg)}
+.mycar .men b{display:block;font-size:26px}
+.glist{display:grid;gap:10px;margin:14px 0}
+.gcar{display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:center;padding:10px 14px;background:#141624;border:1px solid #ffffff14;border-left:5px solid var(--c)}
+.gcar img{width:150px;height:90px;object-fit:contain}.gcar h3{margin:0 0 4px;font:400 24px/1 Bangers,Impact,sans-serif;letter-spacing:.04em;color:var(--c)}.gcar p{margin:0;font-size:13px;color:#c9cde6}
+.gcar .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9aa0c3}
+.gcar.lock{opacity:.55}.gcar.lock h3{color:#9aa0c3}.gcar.sel{background:#1c1830;box-shadow:inset 0 -3px 0 #ff2e88}
+.gsoon{color:#ffcf7a}
+@media (max-width:1100px){.sheet{width:min(620px,calc(100vw - 500px));padding:18px 16px}.sheet .grid{gap:14px 8px}.pol .nm{font-size:12px}.pol .nk{display:none}.mycar .pol{width:150px}}
+@media (max-width:900px){.mwall .sheet,.mwall .mycar{display:none}.gcar{grid-template-columns:90px 1fr}.gcar img{width:90px;height:56px}.gcar .btn{grid-column:1/-1}}
+
+.mdeco{position:absolute;inset:0;pointer-events:none}
+.mdeco .casing{position:absolute;left:0;right:0;top:0;height:30px;background:linear-gradient(#66657c,#3d3c50);border-bottom:4px solid #0b0614;box-shadow:0 4px 0 #0006}
+.mdeco .casing i{position:absolute;inset:9px 0 auto;height:8px;background:radial-gradient(circle,#0b0614 3px,#9aa0b5 3.5px,#9aa0b5 4.5px,#0000 5px) 0 0/90px 8px repeat-x}
+.mdeco .neon{position:absolute;left:38%;right:3%;top:40px;height:6px;border-radius:3px;background:#ffd6ec;box-shadow:0 0 0 2px #0b0614,0 0 12px 3px #ff2e88,0 0 40px 10px #ff2e8855;animation:neonFl 6s infinite}
+@keyframes neonFl{0%,40%,44%,100%{opacity:1}42%{opacity:.35}}
+.mdeco .old{position:absolute;font:400 48px/1 "Sedgwick Ave Display",cursive;opacity:.28;transform:rotate(var(--r));-webkit-text-stroke:2px #0b0614;paint-order:stroke fill;white-space:nowrap}
+.mdeco .old.ol{font:400 70px/1 Bangers,Impact,sans-serif;letter-spacing:.06em;color:#0000;-webkit-text-stroke:3px #f4ecdd;opacity:.22}
+.mdeco .plaque{position:absolute;display:grid;padding:8px 16px;background:#f4ecdd;border:4px solid #0b0614;border-radius:6px;box-shadow:4px 5px 0 #0b0614,inset 0 0 0 3px #d5142e;transform:rotate(-2deg);text-align:center;color:#d5142e;font:400 22px/1 Bangers,Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.mdeco .plaque span{font-size:15px;color:#0b0614;margin-top:3px}
+.mdeco .nopark{position:absolute;width:64px;height:64px;border-radius:50%;background:linear-gradient(45deg,#0000 45%,#d5142e 45% 55%,#0000 55%),#1f5fd1;border:7px solid #d5142e;box-shadow:0 0 0 3px #0b0614,4px 5px 0 3px #0b0614;transform:rotate(8deg)}
+.mdeco .stk{position:absolute;padding:4px 9px;border:3px solid #0b0614;border-radius:5px;font:400 16px/1 Bangers,Impact,sans-serif;letter-spacing:.08em;color:#0b0614;box-shadow:3px 3px 0 #0b0614;transform:rotate(-6deg)}
+.mdeco .stk.y{background:#ffd23f}.mdeco .stk.c{background:#2ee6ff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;padding:6px;font-size:22px;transform:rotate(12deg)}.mdeco .stk.p{background:#ff2e88;color:#f4ecdd;transform:rotate(5deg)}
+.mdeco .lock{position:absolute;bottom:4px;width:38px;height:50px;filter:drop-shadow(3px 3px 0 #0b0614)}
+@media (max-width:1100px){.mdeco .old,.mdeco .stk,.mdeco .plaque{display:none}}
+
+/* titre « Wanted: Blacklist » : « Wanted » en tampon rouge, « Blacklist » en grand lettrage BD */
+.logo.wb{text-transform:uppercase;font-size:clamp(52px,8.2vw,124px)}
+.logo.wb .w{display:block;width:max-content;margin:0 0 .08em .05em;padding:.06em .22em .02em;font-size:.42em;letter-spacing:.1em;color:#ff2340;-webkit-text-stroke:0;text-shadow:none;border:.09em solid #ff2340;border-radius:.12em;box-shadow:.07em .08em 0 #0b0614,inset 0 0 0 .04em #0b0614;transform:rotate(-5deg);background:#0b0614cc}
+.logo.sm.wb{font-size:clamp(30px,3.6vw,50px)}
+#cine .logo2 h1.wb{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;text-transform:uppercase;font-size:clamp(56px,10vw,150px);-webkit-text-stroke:3px #0b0614;paint-order:stroke fill}
+#cine .logo2 h1.wb .w{display:block;width:max-content;margin:0 auto .1em;padding:.05em .25em;font-size:.4em;letter-spacing:.12em;color:#ff2340;border:.09em solid #ff2340;border-radius:.12em;transform:rotate(-4deg);text-shadow:none;-webkit-text-stroke:0}
 </style>
 </head>
 <body>
@@ -485,11 +560,18 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
 
 <section class="panel on menu" id="intro">
   <div class="g3host" id="heroGL"></div><div class="g3host" id="menuGL"></div><div class="mshade"></div>
-  <div class="press" id="press"><p class="kick">Une ville. Une Liste noire. Dix noms à rayer.</p><h1 class="logo">HEAT<br>RUN</h1><p class="blink">Appuie sur Entrée</p></div>
+  <div class="mwall" id="mwall" hidden><div class="mdeco" aria-hidden="true"><div class="casing"><i></i></div><div class="neon"></div>
+    <span class="old" style="left:50%;bottom:22%;--r:-7deg;color:#7cff6b">turbo</span><span class="old" style="left:63%;bottom:6%;--r:4deg;color:#2ee6ff;font-size:62px">4ever</span><span class="old ol" style="right:1.5%;top:50%;--r:-5deg">ZOOM</span><span class="old" style="right:2%;top:34%;--r:9deg;color:#ffb347;font-size:34px">V8 crew</span>
+    <div class="plaque" style="left:38.5%;bottom:5%"><b>Sortie de véhicules</b><span>Stationnement interdit</span></div>
+    <div class="nopark" style="right:3%;top:16%"></div>
+    <span class="stk y" style="left:53%;bottom:7%">WANTED</span><span class="stk p" style="left:60%;bottom:15%">NO LIMIT</span>
+    <svg class="lock" viewBox="0 0 60 80" style="left:66%"><path d="M16 34 V22 a14 14 0 0 1 28 0 V34" fill="none" stroke="#0b0614" stroke-width="10"/><path d="M16 34 V22 a14 14 0 0 1 28 0 V34" fill="none" stroke="#9aa0b5" stroke-width="5"/><rect x="6" y="32" width="48" height="42" rx="6" fill="#c9a23a" stroke="#0b0614" stroke-width="4"/><circle cx="30" cy="50" r="5" fill="#0b0614"/><rect x="28" y="52" width="4" height="12" fill="#0b0614"/></svg></div><div class="sheet" id="sheet"></div><div class="mycar" id="mycar"></div></div>
+  <div class="press" id="press"><p class="kick">Une ville. Une Liste noire. Dix noms à rayer.</p><h1 class="logo wb"><span class="w">Wanted:</span>Blacklist</h1><p class="blink">Appuie sur Entrée</p></div>
   <div class="mmenu" id="mmenu" hidden>
-    <p class="mkick" id="mkick"></p><h1 class="logo sm">HEAT RUN</h1>
+    <p class="mkick" id="mkick"></p><h1 class="logo sm wb"><span class="w">Wanted:</span>Blacklist</h1>
     <nav class="mnav" id="mnav" aria-label="Menu principal">
       <button class="mi" data-m="play"><span>Jouer</span><small id="miPlay">Nuit suivante</small></button>
+      <button class="mi" data-m="garage"><span>Garage</span><small id="miGar">Tes voitures</small></button>
       <button class="mi" data-m="how"><span>Comment jouer</span><small>Les règles du bitume</small></button>
       <button class="mi" data-m="opt"><span>Options</span><small>Musique, son, affichage</small></button>
       <button class="mi mreset" data-m="reset"><span>Recommencer à zéro</span><small id="miReset">Efface la Liste noire et les voitures gagnées</small></button>
@@ -499,6 +581,7 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
   <div class="msub" id="msub" aria-live="polite">
     <button class="mback" data-back>← Retour <kbd>Échap</kbd></button>
     <div class="pane" data-p="list"><h2>La Liste noire</h2><p>Les 10 pilotes les plus recherchés de la ville. Chaque run est une nuit sur la carte du quartier, avec un membre de la Liste qui t'attend au bout. Bats-le pour le rayer et débloquer le suivant.</p><div class="list" id="listView"></div><p class="note" id="best"></p></div>
+    <div class="pane" data-p="garage"><h2>Garage</h2><p>Ta voiture de départ, et celles que tu gagnes en rayant un nom de la Liste noire. Chaque voiture part avec son propre deck.</p><div class="glist" id="gList"></div><p class="note gsoon">Bientôt : des customs à débloquer en relevant des défis ou en battant les rivaux.</p></div>
     <div class="pane" data-p="how"><h2>Comment jouer</h2><p class="lead">Roguelite de course street au tour par tour. La route est un plateau de cases. Tes cartes font avancer ta voiture, mais chacune fait chauffer le moteur. Arrive avant les rivaux sans faire exploser ton moteur.</p>
 <ul>
     <li>À chaque tour, tu pioches <b>5 cartes</b> et tu en joues autant que tu veux.</li>
@@ -539,9 +622,9 @@ body.ink #board{box-shadow:inset 0 0 0 3px #07050c}
     <div class="pcards" id="pcards"></div>
     <div class="pinfo" id="pinfo"></div>
   </div>
-  <div class="mfoot" id="mfoot"><span><kbd>↑</kbd><kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span><kbd>Échap</kbd> Retour</span><span class="mm" id="mmNow">♪ Heat Run — thème du menu</span></div>
+  <div class="mfoot" id="mfoot"><span><kbd>↑</kbd><kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span><kbd>Échap</kbd> Retour</span><span class="mm" id="mmNow">♪ Wanted: Blacklist — thème du menu</span></div>
 </section>
-<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1>HEAT<br>RUN</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><span class="skip">Clic ou Entrée : passer</span></div>
+<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><span class="skip">Clic ou Entrée : passer</span></div>
 <div id="lore"><div class="stage" id="loreStage"></div><div class="dots" id="loreDots"></div><span class="skip">Clic : suite · Échap : passer</span></div>
 <div id="fader"></div>
 <button class="pauseBtn" id="pauseBtn" hidden aria-label="Pause">❚❚ <span>Pause</span></button>
@@ -718,12 +801,12 @@ let DIFF=1;try{const v=localStorage.getItem('heatrun-diff');if(v!=null)DIFF=Math
 const DF=()=>DIFFS[DIFF],dk=n=>Math.max(1,Math.round(n*DF().dmg));
 function setDiff(i){DIFF=(i+DIFFS.length)%DIFFS.length;try{localStorage.setItem('heatrun-diff',DIFF);}catch(e){}}
 function myIni(){const g=(run.car&&run.car.id?run.car:GARAGE.find(x=>x.id===run.car))||GARAGE[0];return (g.ini||5)+(has('turbo')?1:0)+(has('moteur')?1:0);}
-function streetRacers(n,bonus){const names=shuffle(NAMES),cols=shuffle(RCOL);return Array.from({length:n},(_,k)=>{const st=pick(stylePool()),S=STYLES[st],mb=men(1)?1:0;return{name:names[k],color:cols[k%cols.length],style:st,tag:S.tag,model:pick(['std','std','muscle','coupe']),lo:S.lo+bonus+mb,hi:S.hi+bonus+mb,ini:Math.max(1,({normal:5,brute:5,bloqueur:4,prudent:3,nitro:7,finisseur:4,collant:6,chauffard:5,provoc:5}[st]||5)+ri(-1,1)+(DIFF>=2?1:0))};});}
+function streetRacers(n,bonus){const names=shuffle(NAMES),cols=shuffle(RCOL);return Array.from({length:n},(_,k)=>{const st=pick(stylePool()),S=STYLES[st],mb=men(1)?1:0;return{name:names[k],color:cols[k%cols.length],style:st,tag:S.tag,model:pick(['pickup','hatch','mini4x4','bulle']),lo:S.lo+bonus+mb,hi:S.hi+bonus+mb,ini:Math.max(1,({normal:5,brute:5,bloqueur:4,prudent:3,nitro:7,finisseur:4,collant:6,chauffard:5,provoc:5}[st]||5)+ri(-1,1)+(DIFF>=2?1:0))};});}
 const PAINTS=['#2ee6ff','#ff2e88','#ffe14d','#ff6a2e','#f4f4f4'];
 const GARAGE=[
   {id:'runner',ini:5,plan:'Un peu de tout : Accélérer en ligne droite, garde les Virages pour les cases roses et Déboîter pour sortir du trafic. La Nitro se gagne en route.',n:'La Carrée',model:'carree',color:'#2ee6ff',hp:30,tag:'Polyvalente',tx:'Une petite sportive des années 80, sans rien dessus. Équilibrée, un peu de tout.',deck:['accel','accel','accel','accel','virage','virage','deboite','refroidir']},
-  {id:'brutus',ini:4,plan:'Puissance brute : les Rapports longs (+4) creusent l\'écart en ligne droite, mais une seule carte refroidit. Coup de volant écarte un rival collé à toi.',n:'Brutus V8',model:'muscle',color:'#ff6a2e',hp:34,tag:'Puissance',tx:'Lourde et rapide en ligne droite, chauffe vite.',deck:['accel','accel','rapport','rapport','virage','deboite','coup','refroidir']},
-  {id:'libellule',ini:6,plan:'Peu de puissance mais 4 cartes sûres en virage (Virage, Corde) : c\'est là que tu doubles. Carrosserie faible : évite les chocs.',n:'Libellule',model:'coupe',color:'#ffe14d',hp:24,tag:'Agilité',tx:'Fragile mais reine des virages.',deck:['virage','virage','corde','deboite','deboite','accel','accel','discret','refroidir']},
+  {id:'brutus',ini:4,plan:'Puissance brute : les Rapports longs (+4) creusent l\'écart en ligne droite, mais une seule carte refroidit. Coup de volant écarte un rival collé à toi.',n:'Brutus V8',model:'brutus',color:'#ff6a2e',hp:34,tag:'Puissance',tx:'Lourde et rapide en ligne droite, chauffe vite.',deck:['accel','accel','rapport','rapport','virage','deboite','coup','refroidir']},
+  {id:'libellule',ini:6,plan:'Peu de puissance mais 4 cartes sûres en virage (Virage, Corde) : c\'est là que tu doubles. Carrosserie faible : évite les chocs.',n:'Libellule',model:'roadster',color:'#ffe14d',hp:24,tag:'Agilité',tx:'Fragile mais reine des virages.',deck:['virage','virage','corde','deboite','deboite','accel','accel','discret','refroidir']},
   {id:'taureau',ini:3,plan:'Carrosserie énorme. ★ Bélier pousse la voiture devant toi : parfait pour forcer un passage dans le trafic.',n:'Le Taureau',rival:0,hp:40,tag:'Tank',tx:'Encaisse tout et pousse les autres.',deck:['accel','accel','accel','belier','rapport','deboite','refroidir','virage']},
   {id:'porcelaine',ini:6,plan:'Zéro risque en virage. ★ Trajectoire parfaite avance de 3 sans risque et refroidit le moteur. Peu de vitesse brute.',n:'Porcelaine',rival:2,hp:26,tag:'Précision',tx:'Zéro faute dans les virages.',deck:['virage','virage','trajectoire','corde','accel','accel','deboite','refroidir']},
   {id:'eclipse',ini:6,plan:'★ Ombre traverse les voitures en panne : prends la voie bloquée pendant que les autres s\'entassent.',n:'Éclipse',rival:4,hp:28,tag:'Furtive',tx:'Passe là où les autres restent coincés.',deck:['accel','accel','ombre','virage','virage','deboite','discret','refroidir']},
@@ -775,14 +858,16 @@ function zonesFor(place,len,world){const m=f=>Math.round(len*f),r=Math.random();
   if(place==='Périphérique'||place==='Voie express')return r<.5?[{a:0,b:m(.4),k:'express'},{a:m(.4)+1,b:m(.75),k:r<.25?'tunnel':'pont'},{a:m(.75)+1,b:len,k:'express'}]:[{a:0,b:len,k:'express'}];
   return r<.35?[{a:0,b:m(.5),k:'ville'},{a:m(.5)+1,b:m(.8),k:'tunnel'},{a:m(.8)+1,b:len,k:'ville'}]:[{a:0,b:len,k:'ville'}];}
 function genTrack(len,place,world){
-  const t=Array(len+1).fill('route'),lim=Array(len+1).fill(0),closed=Array(len+1).fill(-1),jam=Array(len+1).fill(-1);
+  const t=Array(len+1).fill('route'),lim=Array(len+1).fill(0),closed=Array(len+1).fill(-1),jam=Array(len+1).fill(-1),bus=Array(len+1).fill(0);
   for(let i=ri(4,5);i<len-1;i+=lim[i]===2?ri(7,9):ri(4,7)){t[i]='virage';lim[i]=ri(2,4);if(Math.random()<.3)closed[i]=pick([0,NLANE-1]);}   // une épingle (MAX 2) demande de la place avant le virage suivant
-  let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;}}
+  let n=0,guard=0;while(n<Math.round(len/11)&&guard++<300){const i=ri(4,len-2);if(t[i]==='route'&&t[i-1]==='route'&&t[i+1]==='route'&&t[i-2]!=='trafic'&&t[i+2]!=='trafic'){t[i]='trafic';jam[i]=NLANE>2?pick([0,NLANE-1]):ri(0,1);n++;
+    // un bus en panne prend 2 cases de la même voie
+    if(Math.random()<.3&&i+3<len&&t[i+2]==='route'&&t[i+3]!=='trafic'){t[i+1]='trafic';jam[i+1]=jam[i];bus[i]=1;bus[i+1]=2;}}}
   t[len]='arrivee';
   // pas de case virage dans la station de métro, le long du cargo, sur le barrage ni sur un pont (leurs courbes sont douces et sans MAX)
   const zones=zonesFor(place,len,world);for(const z of zones)if(z.k==='metro'||z.k==='cargo'||z.k==='barrage'||z.k==='pont')for(let i=Math.max(0,z.a-1);i<=Math.min(len-1,z.b+1);i++)if(t[i]==='virage'){t[i]='route';lim[i]=0;closed[i]=-1;}
   const bld=[];for(let i=-4;i<len+14;i+=.7)if(Math.random()<.7)bld.push({i,top:Math.random()<.5,w:ri(20,48),h:ri(18,70),c:['#ff2e88','#2ee6ff','#ffb347','#b388ff'][ri(0,3)]});
-  const o={t,len,bld,lim,closed,jam,place,world,zones,seed:Math.floor(Math.random()*1e6)};
+  const o={t,len,bld,lim,closed,jam,bus,place,world,zones,seed:Math.floor(Math.random()*1e6)};
   // sens de chaque virage (+1 / -1), le même que celui que dessine la 3D : il dit quelle voie est à la corde
   o.dir={};try{if(window.G3&&G3.ok&&G3.race.dirs)o.dir=G3.race.dirs(o,NLANE);}catch(e){}
   for(let i=0;i<=len;i++)if(t[i]==='virage'&&!o.dir[i])o.dir[i]=Math.random()<.5?-1:1;
@@ -1193,7 +1278,7 @@ $('lanes').addEventListener('click',e=>{const b=e.target.closest('.lb');if(b&&!b
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('heatrun-mute',muted?'1':'0');}catch(e){}$('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';if(muted)voStop();};
 $('mute').textContent=muted?'🔇 Son coupé':'🔊 Son';
 
-const MODELS={std:[18,30],muscle:[20,34],coupe:[16,31],pickup:[23,38],ghost:[19,33],nitro:[16,28],super:[22,32]};
+const MODELS={std:[18,30],muscle:[20,34],coupe:[16,31],pickup:[23,38],ghost:[19,33],nitro:[16,28],super:[22,32],carree:[18,30],roadster:[16,31],brutus:[20,34],hatch:[18,30],mini4x4:[20,28],bulle:[16,26]};
 function carShape(x,y,col,glow,s,rot,model,cx){
   const k=cx||g,m=model||'std',[w,l]=MODELS[m]||MODELS.std,t=performance.now();
   k.save();k.translate(x,y);k.rotate(Math.PI/2+(rot||0));k.scale(s,s);
@@ -1226,7 +1311,7 @@ function draw(now){
   g.font='700 22px Chakra Petch,sans-serif';g.fillStyle='#ffffff38';
   for(let i=Math.floor(vis)+1;i<=Math.min(T.len,vis+7);i++){const q=PJ(i,mid,.3);if(q.x<-30||q.x>W+30||q.z>1)continue;g.fillText('?',q.x,q.y);}
   g.font='700 10px Chakra Petch,sans-serif';
-  for(let i=0;i<=Math.min(T.len,vis);i++)if(T.t[i]==='trafic'){const q=PJ(i,T.jam[i],2.1);if(q.z>1)continue;const tw=g.measureText('EN PANNE').width+10;g.fillStyle='#000b';g.beginPath();g.roundRect(q.x-tw/2,q.y-11,tw,15,4);g.fill();g.fillStyle='#ffb347';g.fillText('EN PANNE',q.x,q.y);}
+  for(let i=0;i<=Math.min(T.len,vis);i++)if(T.t[i]==='trafic'&&!(T.bus&&T.bus[i]===2)){const q=PJ(i,T.jam[i],2.1);if(q.z>1)continue;const tw=g.measureText('EN PANNE').width+10;g.fillStyle='#000b';g.beginPath();g.roundRect(q.x-tw/2,q.y-11,tw,15,4);g.fill();g.fillStyle='#ffb347';g.fillText('EN PANNE',q.x,q.y);}
   if(R.phase==='player')for(const c of R.cars)if(!c.player&&!c.done&&c.intent&&c.style!=='fantome'&&(c.intent.to!==c.p||c.intent.lane!==c.lane)){
     const a=PJ(c.vx+.45,c.vl,.45),b=PJ(c.intent.to-.45,c.intent.lane,.45);g.strokeStyle=c.color+'aa';g.lineWidth=2;g.setLineDash([5,6]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.setLineDash([]);}
   for(const c of R.cars){const lag=c.p-c.vx;if(lag>.08){g.strokeStyle=c.color+'66';g.lineWidth=2;for(const o of[-.25,0,.25]){const a=PJ(c.vx-.45,c.vl+o,.5),b=PJ(c.vx-.45-Math.min(3,lag*1.1),c.vl+o,.5);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}}}
@@ -1547,23 +1632,45 @@ function musicStart(){if(MUS.vol<=0||MUS.src)return;const ac=acx();if(!ac)return
   if(!buf){if(MUS.loading)return;MUS.loading=true;fetch(T.f).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(bf=>{MUS.bufs[T.f]=bf;MUS.loading=false;musicStart();}).catch(e=>{MUS.loading=false;console.warn('musique indisponible',e);});return;}
   const sr=ac.createBufferSource();sr.buffer=buf;sr.loop=true;sr.loopStart=T.a;sr.loopEnd=Math.min(T.b,buf.duration);sr.connect(MUS.g);
   const t=ac.currentTime;MUS.g.gain.cancelScheduledValues(t);MUS.g.gain.setValueAtTime(0,t);MUS.g.gain.linearRampToValueAtTime(MUS.vol*.7,t+1.2);sr.start(t,T.a);MUS.src=sr;musicLabel();}
-function musicLabel(){const T=TRACKS[MUS.tr];$('mmNow').textContent='♪ Heat Run — '+T.n;}
+function musicLabel(){const T=TRACKS[MUS.tr];$('mmNow').textContent='♪ Wanted: Blacklist — '+T.n;}
 function musicTrack(i){MUS.tr=(i+TRACKS.length)%TRACKS.length;try{localStorage.setItem('heatrun-track4',MUS.tr);}catch(e){}musicLabel();
   if(MUS.src){const old=MUS.src;MUS.src=null;try{old.stop();}catch(e){}}musicStart();}
 function musicVol(v){MUS.vol=v;try{localStorage.setItem('heatrun-music',v);}catch(e){}
   if(MUS.g&&AC)MUS.g.gain.setTargetAtTime(v*.7,AC.currentTime,.08);if(v>0&&!MUS.src)musicStart();}
 /* ---------- menu principal ---------- */
 let MSTATE='press',MSEL=0,MSUB=null;
+// écran titre : la ville au loin, des courses qui passent au premier plan
+if(G3.ok)try{const g=curCar();G3.show.mount($('heroGL'),g.model,g.color,{mode:'vista'});}catch(e){console.error(e);}
 const MITEMS=[...document.querySelectorAll('#mnav .mi')];
+/* Feuille de la Liste noire : une photo de surveillance par rival, rayée quand il est battu, entourée quand c'est le prochain */
+/* Liste noire taguée à la bombe sur le mur : un nom par rival, barré quand il est battu, entouré quand c'est le prochain, effacé (repeint) tant qu'il est inconnu */
+function sheetHTML(){const bt=beaten(),R=[-3,2,-1.5,2.5,-2,1.5,-2.5,3,-1,2];
+  const strike=i=>`<svg class="mk" viewBox="0 0 100 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M3 ${26+i%3} L16 ${10+i%4} L28 ${30-i%3} L42 ${8+i%3} L55 ${29-i%4} L69 ${9+i%2} L82 ${27-i%3} L97 ${12+i%3}"/></svg>`;
+  const cp='M60 2 C88 1 100 12 99 22 C97 35 72 39 46 38 C18 37 1 31 2 20 C3 8 24 2 66 5',circ=`<svg class="mk" viewBox="-6 -6 112 52" preserveAspectRatio="none" overflow="visible"><path class="o" vector-effect="non-scaling-stroke" d="${cp}"/><path vector-effect="non-scaling-stroke" d="${cp}"/></svg>`;
+  const drips=(n,k)=>[0,1,2].slice(0,1+k%3).map(j=>`<i style="left:${12+((k*37+j*29)%70)}%;height:${10+((k*13+j*7)%22)}px"></i>`).join('');
+  const tags=LIST.map((B,i)=>{const st=i<bt?'beat':i===bt?'cur':'lock';
+    return `<button class="tg ${st}" style="--r:${R[i]}deg;--c:${st==='lock'?'#55555d':B.color};--d:${(.3+i*.08).toFixed(2)}s" ${st==='lock'?'tabindex="-1" aria-disabled="true"':`data-pol="${i}"`} title="${st==='lock'?'Bats le pilote précédent pour découvrir ce nom':esc(B.n+' « '+B.nick+' » · '+B.car+(st==='beat'?' · revanche':''))}">
+      <span class="no">#${NLIST-i}</span>${st==='lock'?'':`<span class="nm">${esc(B.n)}`}${st==='lock'?'':drips(B.n,i)+(st==='beat'?strike(i):'')+'</span><span class="cr">'+esc(B.nick)+' · '+esc(B.car)+'</span>'}${st==='cur'?circ:''}</button>`;}).join('');
+  let best=0;try{best=+localStorage.getItem('heatrun-best')||0;}catch(e){}
+  return `<div class="tw-h"><h2>Liste noire</h2><span class="cnt">${bt>=NLIST?'tous rayés !':bt+' / '+NLIST}</span></div><div class="tw-g">${tags}</div>${best?`<p class="tw-f">Record de réputation : ${best}</p>`:''}`;}
 function menuRefresh(){const bt=beaten(),t=Math.min(bt,NLIST-1),B=LIST[t];
   $('miPlay').textContent=bt>=NLIST?'Liste complète · rejoue contre '+B.n:`Nuit suivante : affronte #${NLIST-t} ${B.n}`;
-  let best=0;try{best=+localStorage.getItem('heatrun-best')||0;}catch(e){}
-  $('mplate').innerHTML=`<div class="lb">${bt>=NLIST?'Liste complète':'Prochaine cible'}</div><div class="nm" style="color:${B.color}">#${NLIST-t} ${esc(B.n)} « ${esc(B.nick)} »</div><div class="sb">${esc(B.car)}${best?' · record '+best+' rép.':''}</div>`;}
+  const won=GARAGE.filter(carOK).length;$('miGar').textContent=`${won} voiture${won>1?'s':''} sur ${GARAGE.length}`;
+  $('sheet').innerHTML=sheetHTML();
+  const g=curCar(),ct=cthumb(g),mm=menMax();
+  $('mycar').innerHTML=`${mm?`<div class="men" title="Niveau de Menace débloqué">☠ Menace<b>${MENSEL} / ${mm}</b></div>`:''}<button class="pol" style="--c:${g.color}" data-gar="1" title="Changer de voiture au Garage"><span class="ph">${ct?`<img src="${ct}" alt="">`:''}</span><span class="nm">Ta caisse : ${esc(g.n)}</span></button>`;
+  try{if(MSUB==='garage')garList();}catch(e){}}
+function garList(){const cur=curCar();
+  $('gList').innerHTML=GARAGE.map(g=>{const ok=carOK(g),th=ok?cthumb(g):'',B=g.rival!=null?LIST[g.rival]:null;
+    return `<div class="gcar ${ok?'':'lock'} ${g===cur?'sel':''}" style="--c:${g.color}">${th?`<img src="${th}" alt="">`:'<span></span>'}<div><span class="tag">${esc(g.tag)}</span><h3>${ok?esc(g.n):'???'}</h3><p>${ok?esc(g.tx):`Bats #${NLIST-g.rival} ${g.rival<=beaten()?esc(B.n):'???'} pour la gagner.`}</p></div>${ok?(g===cur?'<span class="note">Au volant</span>':`<button class="btn alt" data-take="${g.id}">Prendre</button>`):''}</div>`;}).join('');}
+$('gList').addEventListener('click',e=>{const b=e.target.closest('[data-take]');if(!b)return;try{localStorage.setItem('heatrun-car',b.dataset.take);}catch(err){}sfx('ok');heroCar();menuRefresh();});
+$('mwall').addEventListener('click',e=>{if(MSTATE!=='main')return;if(e.target.closest('[data-gar]')){menuSel(MITEMS.findIndex(b=>b.dataset.m==='garage'),true);menuSub('garage');sfx('ok');return;}
+  const p=e.target.closest('[data-pol]');if(!p)return;menuSel(0,true);menuAct(0);});
 function menuSel(i,quiet){MSEL=(i+MITEMS.length)%MITEMS.length;MITEMS.forEach((b,k)=>b.classList.toggle('on',k===MSEL));if(!quiet)sfx('tick');}
-function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=st==='press';$('mfoot').style.visibility=st==='press'?'hidden':'visible';
-  if(st==='main'){{const b=beaten();$('mkick').innerHTML=b>=NLIST?'Liste noire : <b>tous rayés</b> · tu es le roi de la ville':`Objectif · battre les ${NLIST} de la Liste noire · <b>${b}</b> / ${NLIST}`;}if(CINE.bg)$('intro').classList.add('cinebg');if(G3.ok)try{G3.show.skipIntro();}catch(e){}menuRefresh();menuSel(MSEL,true);menuSub(null);}}
+function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=true;$('mwall').hidden=st==='press';$('mfoot').style.visibility=st==='press'?'hidden':'visible';
+  if(st==='main'){{const b=beaten();$('mkick').innerHTML='';}if(CINE.bg)$('intro').classList.add('cinebg');if(G3.ok)try{G3.show.skipIntro();}catch(e){}menuRefresh();menuSel(MSEL,true);menuSub(null);}}
 function menuSub(k){MSUB=k;$('msub').classList.toggle('on',!!k);document.querySelectorAll('#msub .pane').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
-  if(k==='list')renderListOnly();if(k==='opt')optSync();if(k)$('msub').scrollTop=0;}
+  if(k==='list')renderListOnly();if(k==='garage')garList();if(k==='opt')optSync();if(k)$('msub').scrollTop=0;}
 let RSTT=0;
 function resetAsk(){const b=document.querySelector('.mreset'),sm=$('miReset');
   if(!b.classList.contains('ask')){b.classList.add('ask');b.querySelector('span').textContent='Sûr ? Appuie encore';sm.textContent='Toute ta progression sera effacée';clearTimeout(RSTT);RSTT=setTimeout(resetCancel,4000);return;}
