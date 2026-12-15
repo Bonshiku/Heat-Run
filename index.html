@@ -1703,7 +1703,9 @@ $('post').addEventListener('click',e=>{
 function drawCarIn(c,B,sc){const k=c.getContext('2d');k.clearRect(0,0,c.width,c.height);const draw=()=>{k.clearRect(0,0,c.width,c.height);carShape(c.width/2,c.height/2,B.color,B.color,sc,0,B.model,k);};draw();if(B.model==='nitro'){const id=setInterval(()=>{if(!c.isConnected)return clearInterval(id);draw();},90);}}
 const TH={};function thumb(i){if(!G3.ok)return '';if(TH[i]==null){const B=LIST[i];try{TH[i]=G3.show.thumb(B.model,B.color,{});}catch(e){console.error(e);TH[i]='';}}return TH[i];}
 function heroCar(g,mode){if(!G3.ok)return;g=g||curCar();mode=mode||'vista';try{G3.show.mount($('heroGL'),g.model,g.color,Object.assign(carOpts(g),mode?{mode}:{}));if(mode==='pick')lotSync();}catch(e){console.error(e);}}
-function lotSync(){if(!G3.ok||!G3.show.lineup)return;try{G3.show.lineup(GARAGE.map(g=>({model:g.model,color:g.color,o:carOpts(g),lock:!carOK(g),tag:g.rival!=null?'#'+(NLIST-g.rival):''})),CSEL);}catch(e){console.error(e);}}
+// au garage, seules les voitures déjà gagnées sont là (celles des rivaux n'apparaissent qu'une fois le rival battu)
+const UNL=()=>GARAGE.map((g,i)=>i).filter(i=>carOK(GARAGE[i]));
+function lotSync(){if(!G3.ok||!G3.show.lineup)return;const U=UNL();try{G3.show.lineup(U.map(i=>{const g=GARAGE[i];return{model:g.model,color:g.color,o:carOpts(g)};}),Math.max(0,U.indexOf(CSEL)));}catch(e){console.error(e);}}
 const CTH={};window.addEventListener('g3cars',()=>{for(const k in CTH)delete CTH[k];});function cthumb(g){if(!G3.ok)return '';if(CTH[g.id]==null){try{CTH[g.id]=G3.show.thumb(g.model,g.color,{spoiler:g.model==='std'?1:0});}catch(e){console.error(e);CTH[g.id]='';}}return CTH[g.id];}
 function renderListOnly(){renderList(true);}
 function renderList(only){
@@ -1918,12 +1920,12 @@ function deckMini(g){const n={},o=[];g.deck.forEach(id=>{if(!n[id]){n[id]=0;o.pu
 const PRIN=`<div class="prin"><div><b>1</b><span><u>Ta voiture = ton deck de départ.</u> Chaque voiture commence la run avec ses propres cartes.</span></div><div><b>2</b><span><u>Chaque tour, tu pioches 5 cartes</u> et joues celles que tu veux. Une carte fait avancer, mais chauffe le moteur (<i class="deg">2°</i>). Plus de 10° : il explose.</span></div><div><b>3</b><span><u>Ton deck grandit pendant la run</u> : +1 carte au choix à chaque victoire, et le garage peut en retirer. À la run suivante, retour au deck de départ.</span></div><div><b>4</b><span><u>Cartes roses</u> : jamais de tête-à-queue en virage. <u class="gold">★ Signature</u> : une carte unique à la voiture d'un rival.</span></div></div>`;
 function deckChips(g){const n={};g.deck.forEach(id=>n[id]=(n[id]||0)+1);return Object.keys(n).map(id=>`<span class="${CARDS[id].r==='s'?'s':''}">${CARDS[id].r==='s'?'★ ':''}${esc(CARDS[id].n)}${n[id]>1?' ×'+n[id]:''}</span>`).join('');}
 function pickRender(){const bt=beaten();
-  $('pick').classList.toggle('car',PSTEP==='car');$('pkick').textContent=PSTEP==='car'?'Police semée · 1/2':'En ville · 2/2';$('ptitle').textContent=PSTEP==='car'?'Choisis ta voiture':'Choisis ta cible';
+  $('pick').classList.toggle('car',PSTEP==='car');$('pkick').textContent=PSTEP==='car'?'La planque · 1/2':'En ville · 2/2';$('ptitle').textContent=PSTEP==='car'?'Choisis ta voiture':'Choisis ta cible';
   if(PSTEP==='car'){
     $('pcards').innerHTML=GARAGE.map((g,i)=>{const ok=carOK(g),th=cthumb(g);
       return `<button class="pc ${ok?'':'lock'} ${i===CSEL?'on':''}" data-pk="${i}" style="--bc:${g.color}" ${ok?'':'aria-disabled="true"'} aria-label="${ok?esc(g.n):'Verrouillée'}">${th?`<img src="${th}" alt="">`:'<img alt="">'}${ok?'':'<span class="lk">🔒</span>'}<b style="color:${ok?g.color:'#777'}">${ok?esc(g.n):'???'}</b></button>`;}).join('');
     const g=GARAGE[CSEL],ok=carOK(g),D=deckStats(g),pip=(v,l)=>{v=Math.max(1,Math.min(5,Math.round(v)));return `<span class="pl">${l}</span><span class="pp">${[1,2,3,4,5].map(k=>`<i class="${k<=v?'f':''}"></i>`).join('')}</span>`;};$('pinfo').classList.add('car');
-    const nav=`<span class="cnav"><button data-cn="-1" ${CSEL?'':'disabled'} aria-label="Voiture précédente">‹</button><em>${CSEL+1} / ${GARAGE.length}</em><button data-cn="1" ${CSEL<GARAGE.length-1?'':'disabled'} aria-label="Voiture suivante">›</button></span>`;
+    const U=UNL(),up=U.indexOf(CSEL),nav=`<span class="cnav"><button data-cn="-1" ${up>0?'':'disabled'} aria-label="Voiture précédente">‹</button><em>${up+1} / ${U.length}</em><button data-cn="1" ${up<U.length-1?'':'disabled'} aria-label="Voiture suivante">›</button></span>`;
     $('pinfo').innerHTML=ok?`${nav}<div class="ctop"><span class="nm" style="color:${g.color}">${esc(g.n)}</span><span class="tg" style="--bc:${g.color}">${esc(g.tag)}</span></div>
       <p class="ctx">${esc(g.tx)}${g.sig?` <b class="gold">★ ${esc(CARDS[g.sig].n)}</b>`:''}</p>
       <div class="st3">${pip((D.spd-1.6)/2*5,'Vitesse')}${pip(D.cur+1,'Virages')}${pip((g.hp-18)/22*5,'Solidité')}${pip(g.ini-3,'Réflexes ⚡')}</div>
@@ -1951,7 +1953,7 @@ function pickClose(){if(MSTATE!=='pick')return;sfx('back');
   if(PSTEP==='target'){fade(()=>{PSTEP='car';if(G3.ok)try{G3.show.duel(null);}catch(e){}pickRender();heroCar(curCar(),'pick');},200);return;}
   $('mfoot').firstElementChild.innerHTML='<kbd>↑</kbd><kbd>↓</kbd> Choisir';$('pick').hidden=true;$('intro').classList.remove('picking');MSTATE='main';heroCar();if(CINE.bg)$('intro').classList.add('cinebg');
   if(G3.ok)try{G3.show.setView('front');}catch(e){}}
-function pickSel(i){if(PSTEP==='car'){const n=Math.max(0,Math.min(GARAGE.length-1,i));if(n!==CSEL){CSEL=n;sfx('tick');pickRender();if(carOK(GARAGE[n])){heroCar(GARAGE[n],'pick');sfx('rev');}else lotSync();}return;}
+function pickSel(i){if(PSTEP==='car'){const U=UNL(),p=U.indexOf(CSEL),q=Math.max(0,Math.min(U.length-1,p+(i>CSEL?1:i<CSEL?-1:0))),n=U[q];if(n!==CSEL){CSEL=n;sfx('tick');pickRender();heroCar(GARAGE[n],'pick');sfx('rev');}return;}
   const bt=beaten(),n=Math.max(0,Math.min(Math.min(bt,NLIST-1),i));if(n!==PSEL){PSEL=n;sfx('tick');pickRender();}}
 function pickGo(){if(MSTATE!=='pick')return;
   if(PSTEP==='car'){const g=GARAGE[CSEL];if(!carOK(g))return;sfx('ok');try{localStorage.setItem('heatrun-car',g.id);}catch(e){}
