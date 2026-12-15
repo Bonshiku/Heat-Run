@@ -1732,8 +1732,8 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
     // patin de l'hélico vu depuis la porte (plan 9) + tache du projecteur au sol
     const sk=cine.skid=new T.Group(),dk=mDark();sk.add(box(1.9,.085,.085,dk,.2,0,0));sk.add(box(.06,.32,.06,dk,-.25,.16,0));sk.add(box(.06,.32,.06,dk,.55,.16,0));
     sk.add(box(.25,.085,.085,dk,-.82,.04,0)).rotation.z=.35;sk.visible=false;S.add(sk);
-    cine.spot=glowDecal(0xffffff,8,8,.8);cine.spot.visible=false;S.add(cine.spot);
-    {const g=new T.ConeGeometry(2.6,1,24,1,true);g.translate(0,-.5,0);g.rotateX(-Math.PI/2);// pointe en 0, axe vers +z (longueur 1)
+    cine.spot=glowDecal(0xffffff,13,13,.8);cine.spot.visible=false;S.add(cine.spot);
+    {const g=new T.ConeGeometry(5,1,28,1,true);g.translate(0,-.5,0);g.rotateX(-Math.PI/2);// pointe en 0, axe vers +z (longueur 1)
      cine.beam=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));cine.beam.visible=false;S.add(cine.beam);}}
   // étincelles des chocs
   const dot=ctex(16,16,(k,w,h)=>{k.fillStyle='#fff';k.beginPath();k.arc(8,8,7,0,7);k.fill();});
