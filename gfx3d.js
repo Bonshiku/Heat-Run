@@ -1443,8 +1443,11 @@ function buildVista(S){const g=show.vista=new T.Group();g.visible=false;S.add(g)
   // la ville, en contrebas, très loin : tapis de lumières puis les tours
   const base=-20;const vg=new T.Mesh(new T.PlaneGeometry(900,400),new T.MeshLambertMaterial({color:DRAW?0x77746d:0x0b0a12}));vg.rotation.x=-Math.PI/2;vg.position.set(0,base,-260);g.add(vg);
   for(let i=0;i<(DRAW?0:700);i++){const z=-rr(150,320),c=rnd()<.75?0xffb35a:rnd()<.5?0x9fe9df:0xff5ab0,s=glowSprite(c,rr(1,2.4)*(1+(-z)/200),rr(.45,.95));s.position.set(rr(-420,420),base+.5,z);g.add(s);}
-  for(let i=0;i<80;i++){const cx=Math.abs(rr(-1,1))**1.3*(rnd()<.5?-1:1)*260,far=-rr(300,345),h=rr(9,24)*(1.5-Math.abs(cx)/260),w=rr(7,15),b=makeBuilding(w,h,rr(10,16),rnd()<.5);b.position.set(cx,base,far);g.add(b);}
-  for(let i=0;i<6;i++){const h=rr(36,50),w=rr(8,12),b=makeBuilding(w,h,12,false);b.position.set(rr(-110,110),base,-rr(310,330));g.add(b);if(DRAW)continue;const r=glowSprite(0xff2020,6,.9);r.position.set(b.position.x,base+h+2,b.position.z);g.add(r);g.userData.blink=(g.userData.blink||[]).concat(r);}
+  const city=g.userData.city=[];
+  for(let i=0;i<120;i++){const cx=rr(-400,400),far=-rr(300,345),h=rr(9,24)*(1.5-Math.min(1,Math.abs(cx)/400)*.7),w=rr(7,15),b=makeBuilding(w,h,rr(10,16),rnd()<.5);b.position.set(cx,base,far);g.add(b);city.push({m:b,x0:cx,per:800,k:.3});}
+  // un rang d'immeubles plus proches, qui défile plus vite (effet de profondeur)
+  for(let x=-350;x<350;x+=rr(16,30)){const b=makeBuilding(rr(9,14),rr(14,26),rr(10,14),rnd()<.5);b.position.set(x,base,-rr(95,125));g.add(b);city.push({m:b,x0:x,per:700,k:.6});}
+  for(let i=0;i<6;i++){const h=rr(36,50),w=rr(8,12),b=makeBuilding(w,h,12,false);b.position.set(rr(-110,110),base,-rr(310,330));g.add(b);city.push({m:b,x0:b.position.x,per:800,k:.3});if(DRAW)continue;const r=glowSprite(0xff2020,6,.9);r.position.set(b.position.x,base+h+2,b.position.z);g.add(r);g.userData.blink=(g.userData.blink||[]).concat(r);}
   // la voie rapide en viaduc
   const road=new T.Mesh(new T.PlaneGeometry(700,9.4),new T.MeshPhongMaterial({color:0x1d1e24,shininess:110,specular:0x5a5a66}));road.rotation.x=-Math.PI/2;road.position.set(0,.005,-1.4);g.add(road);
   const sh=new T.Mesh(new T.PlaneGeometry(700,30),new T.MeshPhongMaterial({color:0x15161b,shininess:40,specular:0x222228}));sh.rotation.x=-Math.PI/2;sh.position.set(0,-.01,18);g.add(sh);
@@ -1494,14 +1497,25 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
   // vitesse de défilement du décor (la caméra « suit » une fois la voiture posée)
   const V=30*sm((u-1.2)/2.4),q=Math.max(0,Math.min(1,(u-1.2)/2.4));C.off=30*(2.4*(q*q*q-q*q*q*q/2)+Math.max(0,u-3.6));
   for(const o of show.vista.userData.scroll){const x=o.x0-C.off,p=o.per;o.m.position.x=((x+p/2)%p+p)%p-p/2;}
+  for(const o of show.vista.userData.city){const x=o.x0-C.off*o.k,p=o.per;o.m.position.x=((x+p/2)%p+p)%p-p/2;}
   // où se posent les voitures (à droite du menu)
   const HX=nar?1:3.6,ar=a*a*(3-2*a);
   const wob=(f,ph)=>Math.sin(u*f+ph);
   const place=(m,x,z,sp,rz)=>{m.position.set(x,0,z);m.userData.trailV=sp;m.rotation.y=rz||0;for(const w of m.userData.wheels||[])w.userData.sp.rotation.y-=sp*dt*.5;};
   const ea=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
-  const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0),c1=-62+(HX-4.6+62)*ea((u-.25)/3.4)+.45*wob(.3,1),c2=-76+(HX-9.5+76)*ea((u-.45)/3.6)+.4*wob(.27,2);
-  const z2=VLANES[0]+.15*wob(.4,3),z1=VLANES[1]+.12*wob(.37,1);
-  place(C.hero,hx,VLANES[0]+.05*wob(.5,0),30+V,0);place(C.cops[0],c1,z1,30+V,0);place(C.cops[1],c2,z2,30+V,0);
+  // une fois posés, ça vit : coup de nitro, une patrouille qui remonte et tente de la tasser, l'autre qui change de voie, l'hélico qui balaie
+  const P=u<4?-1:(u-4)%14,bp=(a0,b0,r)=>sm((P-a0)/r)*(1-sm((P-b0)/r)),dbp=(a0,b0,r)=>(bp(a0,b0,r)-((P-.05)<0?0:sm((P-.05-a0)/r)*(1-sm((P-.05-b0)/r))))/.05;
+  const nit=bp(1,3.6,.7),surge=bp(5.6,9.8,1),tass=bp(7.2,8.4,.35),swap=bp(6.2,10.2,.8);
+  const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0)+3.2*nit,c1=-62+(HX-4.6+62)*ea((u-.25)/3.4)+.45*wob(.3,1)+4.9*surge,c2=-76+(HX-9.5+76)*ea((u-.45)/3.6)+.4*wob(.27,2)-1.5*surge;
+  const z2=VLANES[0]+.15*wob(.4,3)+(VLANES[1]-VLANES[0])*swap,z1=VLANES[1]+.12*wob(.37,1)+1.3*tass,zh=VLANES[0]+.05*wob(.5,0)+.45*tass;
+  place(C.hero,hx,zh,30+V+30*nit,-.08*tass);place(C.cops[0],c1,z1,30+V+10*surge,.1*tass-.05*bp(5.6,6.6,.4));place(C.cops[1],c2,z2,30+V,-.06*(bp(6.2,7.2,.4)-bp(9.2,10.2,.4)));
+  if(!C.flame){const fl=ACC(new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));C.flame=new T.Group();for(const z of[-.4,.4]){const c=new T.Mesh(new T.ConeGeometry(.18,1.6,8),fl);c.rotation.z=Math.PI/2;c.position.set(-.75,0,z);C.flame.add(c);}}
+  if(C.flame.parent!==C.hero){C.hero.add(C.flame);C.flame.position.set(-(C.hero.userData.L||4)/2,.42,0);}
+  C.flame.visible=P>1&&P<2.6;if(C.flame.visible)C.flame.scale.set(1+Math.random()*.6,1,1);
+  if(!C.heli){const h=C.heli=new T.Group(),cm=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+    const cone=new T.Mesh(new T.ConeGeometry(4,30,28,1,true),cm);cone.position.y=15;h.add(cone);show.vista.add(h);C.heliL=new T.SpotLight(0xffffff,0,60,.16,.5,1);show.vista.add(C.heliL);show.vista.add(C.heliL.target);}
+  {const hp=P>10.5?(P-10.5)/3.3:-1,on=hp>0&&hp<1,x=-40+70*hp;C.heli.visible=on;C.heliL.intensity=on?5*Math.sin(Math.PI*hp):0;
+    if(on){C.heli.position.set(x,0,-1.4);C.heli.rotation.set(-.25,0,.35);C.heliL.position.set(x-10,28,-9);C.heliL.target.position.set(x,0,-1.4);}}
   const f=Math.sin(now/70)>0;for(const m of C.cops){if(m.userData.siren){m.userData.siren[0].material.opacity=f?1:.1;m.userData.siren[1].material.opacity=f?.1:1;}const b=m.userData.bar;if(b){b[0].color.setHex(f?0xff2030:0x300508);b[1].color.setHex(f?0x081030:0x2050ff);}}
   // caméra : part du ras de la route et monte se poser sur le cadre du menu
   const sw=Math.sin(u/3.1)*.2*a,Z=nar?22:15;
@@ -1604,7 +1618,7 @@ show.thumb=(model,color,o)=>{if(!show.v)show.init();const v=show.v,c=v.canvas,ol
    ===================================================================== */
 const cine={v:null,on:false};
 // temps des plans (s, depuis le début de la 3D)
-const CN={p2:3.5,p3:5.8,p4:7.2,p5:8.3,p6:10.2,p7:11.4,p7b:12.2,p8:13.0,p9:15.9,p10:19.0,end:22.0,brake:8.0,stop:9.4,vin:7.2,vega:13.3,copIn:10.4,copStop:11.95,siren:11.0,cop1:13.75,cop2:14.0,copIn2:12.6,go:16.3,nitro:19.5};
+const CN={p2:3.5,p3:5.8,p4:7.2,p5:8.3,p6:10.2,p7:11.4,p7b:12.2,p8:13.0,p9:15.9,p9b:17.5,p10:19.0,end:22.0,brake:8.0,stop:9.4,vin:7.2,vega:13.3,copIn:10.4,copStop:11.95,siren:11.0,cop1:13.75,cop2:14.0,copIn2:12.6,go:16.3,nitro:19.5};
 function cPathBuild(pts,R){const S=[];let s=0;
   const push=(x,z)=>{if(S.length){const p=S[S.length-1];const d=Math.hypot(x-p.x,z-p.z);if(d<1e-6)return;s+=d;}S.push({x,z,s,th:0});};
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;
@@ -1700,12 +1714,17 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
   cine.paper=new T.Mesh(new T.PlaneGeometry(1.1,.8),new T.MeshLambertMaterial({color:0xd9d5c9,side:T.DoubleSide}));S.add(cine.paper);
   cine.can=new T.Mesh(new T.CylinderGeometry(.08,.08,.23,12),new T.MeshPhongMaterial({color:0xa3a7b0,shininess:80}));S.add(cine.can);
   {const mh=new T.Mesh(new T.CylinderGeometry(.42,.42,.03,20),new T.MeshPhongMaterial({color:0x0d0d10}));mh.position.set(AVX+1.6,.02,236);S.add(mh);}
+  // l'hélico de la police : son projecteur sur la bretelle
+  {const h=cine.heli=new T.Group(),cm=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+    const cone=new T.Mesh(new T.ConeGeometry(4.2,34,28,1,true),cm);cone.position.y=17;h.add(cone);cine.heliCone=cone;
+    const body=new T.Group();body.position.y=34.5;body.add(box(3.4,1.3,1.4,mDark(),0,0,0));body.add(box(3,.18,.2,mDark(),-2.8,.3,0));const rot=box(7,.05,.25,mDark(),0,.85,0);body.add(rot);cine.rotor=rot;h.add(body);
+    h.visible=false;S.add(h);cine.heliL=new T.SpotLight(0xffffff,0,60,.16,.5,1);S.add(cine.heliL);S.add(cine.heliL.target);}
   // étincelles des chocs
   const dot=ctex(16,16,(k,w,h)=>{k.fillStyle='#fff';k.beginPath();k.arc(8,8,7,0,7);k.fill();});
   cine.sparks=[];for(let i=0;i<90;i++){const sp=new T.Sprite(ACC(new T.SpriteMaterial({map:dot,color:0xffc04a,transparent:true,depthWrite:false})));sp.scale.set(.24,.07,1);sp.visible=false;S.add(sp);cine.sparks.push({s:sp,life:0});}
 };
 // position de la Carrée sur son chemin (abscisse s) et vitesse
-const CA=14,CV=34,CV2=48,VR=50,ZSTOP=-38,VX=AVX+3,VZ=XZ+3.5;
+const CA=20,CV=34,CV2=48,VR=50,ZSTOP=-38,VX=AVX+3,VZ=XZ+3.5;
 // départ : distance parcourue et vitesse
 function goS(t,t0,acc,nit){if(t<t0)return[0,0];const u=t-t0,tm=CV/acc;if(u<tm)return[.5*acc*u*u,acc*u];let s=.5*acc*tm*tm;
   if(!nit||t<CN.nitro)return[s+CV*(u-tm),CV];s+=CV*(CN.nitro-t0-tm);const n=t-CN.nitro;s+=CV*n+(CV2-CV)*(n<1.2?n*n/2.4:.6+(n-1.2));return[s,CV+(CV2-CV)*Math.min(1,n/1.2)];}
@@ -1784,7 +1803,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   const K=cine.cops,sV=goS(t,CN.vega,24,0)[0];
   // poursuite de Vega depuis une pose arrêtée : glisse et pivote jusqu'à son chemin
   const cChase=(m,x0,z0,y0,tG,gap,bd)=>{const u=t-tG,k=sm(u/bd),p=cAt(cine.pV,Math.max(9,sV-gap),0,{});let d=-p.th-y0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
-    cPut(m,x0+(p.x-x0)*k,z0+(p.z-z0)*k,y0+d*k);m.userData.trailV=30;if(u<.8)cRear(m,22,dt,1);};
+    cPut(m,x0+(p.x-x0)*k,z0+(p.z-z0)*k,y0+d*k+Math.sign(d)*.55*Math.sin(Math.PI*k));m.userData.trailV=30;if(u<bd+.2)cRear(m,30,dt,1.1);};
   {const m=K[0],tS=CN.copStop,t0=CN.siren+.15,zP=-75,zS=XZ-6,x0=AVX-4.8,q=cl((t-t0)/(tS-t0)),z=zP+(zS-zP)*sm(q),yaw=-Math.PI/2+.9*sm((t-tS+.6)/.6);
     m.visible=t>CN.p4-.5&&t<CN.p10;
     if(t<CN.cop1){cPut(m,x0,z,yaw);m.userData.trailV=q>0&&q<1?(zS-zP)/(tS-t0)*6*q*(1-q):0;if(t>tS-.6&&t<tS+.1)cRear(m,24,dt,1);if(t>t0&&t<t0+.4)cRear(m,20,dt,.8);}
@@ -1811,6 +1830,9 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   for(const p of cine.smoke)if(p.life>0){p.life-=dt*.5;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const s=(1.2+(1-p.life)*5)*(p.k||1);p.s.scale.set(s,s,1);p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.max(0,p.life)*.3;if(p.life<=0)p.s.visible=false;}
   for(const p of cine.sparks)if(p.life>0){p.life-=dt;p.vy-=9.8*dt;p.x+=p.vx*dt;p.y=Math.max(.03,p.y+p.vy*dt);p.z+=p.vz*dt;p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.min(1,p.life*4);if(p.life<=0)p.s.visible=false;}
   cine.head.intensity=0;
+  {const on=t>CN.p10-.2,u=t-CN.p10,hx=cine.hero.position.x,hy=cine.hero.position.y,hzz=cine.hero.position.z,ox=9*(1-sm(u/1.1)),oz=-3*(1-sm(u/1.1));
+    cine.heli.visible=on;if(on){cine.heli.position.set(hx+ox*.3,hy,hzz+oz*.3-.5);cine.heli.rotation.set(-.32,0,.3+.15*Math.sin(t*1.3));cine.rotor.rotation.y=t*40;
+      cine.heliL.position.set(hx+ox-10,hy+32,hzz+oz-11);cine.heliL.target.position.set(hx+ox*.2,hy,hzz);cine.heliL.intensity=5;}else cine.heliL.intensity=0;}
   {const far=pz>340;cine.hero.visible=!far;cine.riv.forEach(m=>m.visible=!far);}
   // --- plan 1 : la route vide s'anime avant leur passage
   {const TP=3.13,TC=3.38,on1=t<CN.p2+.5;cine.paper.visible=cine.can.visible=on1;
@@ -1839,8 +1861,10 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
     if(t<CN.p7b){cam.position.set(AVX+2.5,1.1,XZ+1);look.set(AVX-4,1.3,XZ-40);}else{cam.position.set(AVX+4,1.3,XZ-.5);look.set(AVX+40,1.4,XZ-3);}fov=46;}
   else if(t<CN.p9){// plan 8 : le n°1 fait patiner et file droit sur nous, les deux patrouilles derrière
     cam.position.set(AVX+5.4,.7,XZ-28);look.set(AVX-.5,1.2,XZ+2);fov=44;shk=t>CN.vega-.3&&t<CN.vega+.6?.03:0;}
-  else if(t<CN.p10){// plan 9 : vu du ciel, la 2e vague arrive, chacun part de son côté
-    const u=(t-CN.p9)/(CN.p10-CN.p9);cam.up.set(0,0,-1);cam.position.set(AVX,52+6*u,ZSTOP-3);look.set(AVX,0,ZSTOP-3.01);fov=50;}
+  else if(t<CN.p9b){// plan 9 : vu du ciel, la 2e vague arrive, chacun part de son côté
+    const u=(t-CN.p9)/(CN.p9b-CN.p9);cam.up.set(0,0,-1);cam.position.set(AVX,52+6*u,ZSTOP-3);look.set(AVX,0,ZSTOP-3.01);fov=50;}
+  else if(t<CN.p10){// plan 9b : au ras du sol, la Carrée et ses deux patrouilles passent en trombe, la caméra les suit
+    cam.position.set(AVX+4.6,.5,-84);const q=hp.x,dz=hz+84;look.set(q-.6,.8+rampY(hz),hz);fov=40-8*Math.exp(-dz*dz/60);shk=.06*Math.exp(-dz*dz/40);}
   else{// plan 10 : la bretelle, travelling de côté qui monte avec elle
     const u=(t-CN.p10)/(CN.end-CN.p10),fw=hz+3;cam.position.set(hp.x+13-2*u,hp.y+2.2+1.5*u,hz+5-3*u);look.set(AVX,rampY(fw)+.8,fw);fov=36;}
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix();}
