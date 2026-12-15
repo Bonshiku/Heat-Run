@@ -161,6 +161,7 @@ function carBeams(m){const L=m.userData.L||4,W=m.userData.W||1.9;
     q.setAttribute('color',new T.Float32BufferAttribute([.55,.53,.47, 0,0,0, 0,0,0],3));return q;});
   const mt=M('beamM2',()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
   for(const z of[-1,1]){const c=new T.Mesh(ge,mt);c.position.set(L/2-.1,.04,z*W*.3);c.renderOrder=2;m.add(c);}return m;}
+function $tc(t){const s=Math.floor(t),p=n=>String(n).padStart(2,'0');return '23:47:'+p(12+s)+':'+p(Math.floor((t%1)*24));}
 function glowSprite(col,s,op){const m=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op==null?1:op,blending:T.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m;}
 function glowDecal(col,w,d,op){const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;}
 function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d,w>3?Math.min(120,Math.ceil(w/2)):1,1,d>20?Math.min(40,Math.ceil(d/6)):1),m);o.position.set(x||0,y||0,z||0);return o;}
@@ -1731,7 +1732,9 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
     // patin de l'hélico vu depuis la porte (plan 9) + tache du projecteur au sol
     const sk=cine.skid=new T.Group(),dk=mDark();sk.add(box(1.9,.085,.085,dk,.2,0,0));sk.add(box(.06,.32,.06,dk,-.25,.16,0));sk.add(box(.06,.32,.06,dk,.55,.16,0));
     sk.add(box(.25,.085,.085,dk,-.82,.04,0)).rotation.z=.35;sk.visible=false;S.add(sk);
-    cine.spot=glowDecal(0xffffff,9,9,.32);ACC(cine.spot.material);cine.spot.visible=false;S.add(cine.spot);}
+    cine.spot=glowDecal(0xffffff,8,8,.8);cine.spot.visible=false;S.add(cine.spot);
+    {const g=new T.ConeGeometry(2.6,1,24,1,true);g.translate(0,-.5,0);g.rotateX(-Math.PI/2);// pointe en 0, axe vers +z (longueur 1)
+     cine.beam=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));cine.beam.visible=false;S.add(cine.beam);}}
   // étincelles des chocs
   const dot=ctex(16,16,(k,w,h)=>{k.fillStyle='#fff';k.beginPath();k.arc(8,8,7,0,7);k.fill();});
   cine.sparks=[];for(let i=0;i<90;i++){const sp=new T.Sprite(ACC(new T.SpriteMaterial({map:dot,color:0xffc04a,transparent:true,depthWrite:false})));sp.scale.set(.24,.07,1);sp.visible=false;S.add(sp);cine.sparks.push({s:sp,life:0});}
@@ -1896,8 +1899,10 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   if(t>CN.nitro&&t<CN.nitro+1.4)shk=.04+.14*nk;
   cam.position.x+=(Math.random()-.5)*shk;cam.position.y+=(Math.random()-.5)*shk;
   cam.lookAt(look);
-  {const on=heliCam===1;cine.skid.visible=on;cine.spot.visible=on;if(on){cam.updateMatrixWorld();cine.skid.position.set(.4,-.36,-1);cine.skid.position.applyMatrix4(cam.matrixWorld);cine.skid.quaternion.copy(cam.quaternion);cine.skid.rotateZ(.12);cine.skid.rotateX(.25);cine.skid.scale.setScalar(.55);
-    const H=cine.hero.position;cine.spot.position.set(H.x,.06,H.z);cine.spot.material.opacity=.55+.06*Math.sin(t*7);
+  {const on=heliCam===1;cine.skid.visible=on;cine.spot.visible=on;cine.beam.visible=on;
+   {const hud=typeof document!=='undefined'&&document.getElementById('heliHud');if(hud){hud.style.display=on?'block':'none';if(on){const f=Math.floor(t*24),tc=$tc(t);hud.querySelector('.tc').textContent=tc;hud.querySelector('.rec').style.opacity=Math.floor(t*2)%2?'.25':'1';}}}if(on){cam.updateMatrixWorld();cine.skid.position.set(.4,-.36,-1);cine.skid.position.applyMatrix4(cam.matrixWorld);cine.skid.quaternion.copy(cam.quaternion);cine.skid.rotateZ(.12);cine.skid.rotateX(.25);cine.skid.scale.setScalar(.55);
+    const H=cine.hero.position;cine.spot.position.set(H.x,.06,H.z);cine.spot.material.opacity=.8+.08*Math.sin(t*7);
+    const ap=cine._ap||(cine._ap=new T.Vector3());ap.set(H.x+12,30,H.z-9);cine.beam.position.copy(ap);cine.beam.lookAt(H.x,0,H.z);cine.beam.scale.set(1,1,ap.distanceTo(cine.spot.position));
     cine.heliL.position.copy(cam.position);cine.heliL.target.position.set(H.x,0,H.z);cine.heliL.intensity=4;}}
   cine.sky.position.set(cam.position.x,-90,cam.position.z);
   cine.rain.position.set(cam.position.x,cam.position.y-8,cam.position.z);stepRain(cine.rain,dt);

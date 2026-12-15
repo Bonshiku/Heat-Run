@@ -324,6 +324,11 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 #cine.gl .ln.k{color:#ff6b7a;letter-spacing:.28em;bottom:calc(13vh + 22px + 2*clamp(15px,1.9vw,23px)*1.5 + 14px)!important}#cine.gl .ln.a{font-size:clamp(15px,1.9vw,23px)!important;line-height:1.5;max-width:min(900px,90vw);margin:0 auto}#cine.gl .ln.k::before{content:'● ';color:#ff2a3c;animation:recdot 1s steps(2) infinite}@keyframes recdot{50%{opacity:0}}#cine.gl .ln.a{font-family:ui-monospace,Menlo,Consolas,monospace;font-style:normal;letter-spacing:.01em;text-shadow:0 0 12px #000,0 2px 4px #000}
 #cineGL{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s}#cine.gl #cineGL{opacity:1}#cine.gl .dim{background:radial-gradient(ellipse at 50% 50%,#00000000 55%,#000000b0)}#cine.gl{background:#000}
 #cine .lbx{position:absolute;left:0;right:0;height:13vh;background:#000;transition:transform .7s cubic-bezier(.7,0,.2,1);z-index:2}
+#heliHud{display:none;position:absolute;left:3vw;right:3vw;top:15vh;bottom:15vh;z-index:1;pointer-events:none;color:#f4f1e8;font:700 clamp(11px,1.15vw,15px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-shadow:0 0 2px #000,1px 1px 0 #000}
+#heliHud .c{position:absolute;width:5vw;height:5vw;border:3px solid #f4f1e8;filter:drop-shadow(1px 1px 0 #000)}
+#heliHud .tl{left:0;top:0;border-right:0;border-bottom:0}#heliHud .tr{right:0;top:0;border-left:0;border-bottom:0}#heliHud .bl{left:0;bottom:0;border-right:0;border-top:0}#heliHud .br{right:0;bottom:0;border-left:0;border-top:0}
+#heliHud b{position:absolute}#heliHud .rec{left:2vw;top:1.6vw;color:#ff2a2a}#heliHud .id{right:2vw;top:1.6vw}#heliHud .tc{left:2vw;bottom:1.6vw}#heliHud .zm{right:2vw;bottom:3.4vw}
+#heliHud .x{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;background:linear-gradient(#f4f1e8,#f4f1e8) 50% 0/2px 14px no-repeat,linear-gradient(#f4f1e8,#f4f1e8) 50% 100%/2px 14px no-repeat,linear-gradient(#f4f1e8,#f4f1e8) 0 50%/14px 2px no-repeat,linear-gradient(#f4f1e8,#f4f1e8) 100% 50%/14px 2px no-repeat;opacity:.8}
 #cine .lbx.t{top:0;transform:translateY(-100%)}#cine .lbx.b{bottom:0;transform:translateY(100%)}
 #cine.bars .lbx{transform:none}
 #cine .dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#05060a40,#05060ae0 75%);opacity:0;transition:opacity .8s}
@@ -723,7 +728,7 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{back
   </div>
   <div class="mfoot" id="mfoot"><span><kbd>↑</kbd><kbd>↓</kbd> Choisir</span><span><kbd>Entrée</kbd> Valider</span><span><kbd>Échap</kbd> Retour</span><span class="mm" id="mmNow">♪ Wanted: Blacklist — thème du menu</span></div>
 </section>
-<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><div class="sirfx"></div><span class="skip" id="cnSkip">Clic ou Entrée : passer</span></div>
+<div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div id="heliHud"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><b class="rec">● REC</b><b class="id">POLICE · HÉLICO 7 · CAM 2</b><b class="tc">23:47:12:00</b><b class="zm">ZOOM ×4 · SUIVI AUTO</b><i class="x"></i></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><div class="sirfx"></div><span class="skip" id="cnSkip">Clic ou Entrée : passer</span></div>
 <div id="fader"></div>
 <div id="quitScr" hidden><small>Clic pour relancer</small></div>
 <button class="pauseBtn" id="pauseBtn" hidden aria-label="Pause">❚❚ <span>Pause</span></button>
