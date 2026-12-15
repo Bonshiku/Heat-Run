@@ -1541,12 +1541,12 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
 // LE GARAGE (la planque) : une pièce fermée, porte à rideau côté rue (x = GX1), rue dehors centrée en SX.
 // seules les voitures déjà gagnées sont là, posées en vrac ; un passage reste libre de la porte au milieu
 const GX0=-12,GX1=10,GZ=8,GH=5.2,DW=3.6,DH=3.8,SX=GX1+7;
-const GPROPS=[{x:GX0+.6,z:0,th:0,l:1,w:4.4},{x:GX0+.9,z:-(GZ-.9),th:0,l:1.6,w:1.6},{x:GX0+.9,z:GZ-.9,th:0,l:1.6,w:1.6},{x:GX1-1.1,z:-(GZ-1),th:0,l:1.6,w:1.8},{x:GX1-1.2,z:GZ-1.1,th:0,l:1.4,w:1.4},{x:-1.5,z:GZ-.7,th:0,l:3.4,w:1}];
+const GPROPS=[{x:GX0+.5,z:0,th:0,l:1,w:4.6},{x:GX0+.9,z:-(GZ-.9),th:0,l:1,w:1},{x:GX0+.9,z:GZ-.9,th:0,l:1,w:1},{x:GX0+2.35,z:-(GZ-1.2),th:0,l:.9,w:1.7},{x:-6,z:-(GZ-.4),th:0,l:1.3,w:.75},{x:2.05,z:-(GZ-.75),th:0,l:1.1,w:1},{x:6.8,z:-(GZ-.7),th:0,l:.6,w:1},{x:GX1-1.1,z:-(GZ-1),th:0,l:1.6,w:1.8},{x:GX1-1.2,z:GZ-1.1,th:0,l:1.4,w:1.4},{x:-1.5,z:GZ-.6,th:0,l:3.4,w:.9},{x:-5.7,z:GZ-.5,th:0,l:2.4,w:.8},{x:GX0+.35,z:-4.4,th:0,l:.7,w:1.4},{x:GX0+.45,z:4.5,th:0,l:.6,w:2.6},{x:-8.6,z:-(GZ-.45),th:0,l:.8,w:.9},{x:4.4,z:-(GZ-.45),th:0,l:.6,w:.6},{x:-1,z:-(GZ-.9),th:0,l:.8,w:.5},{x:3.6,z:GZ-.35,th:0,l:2.4,w:.8},{x:6.4,z:GZ-.55,th:0,l:1.4,w:1.1},{x:-9.6,z:GZ-.4,th:0,l:1.7,w:.8},{x:9.05,z:-4.85,th:0,l:1,w:1}];
 function rectHit(a,b,m){const ax=[[Math.cos(a.th),Math.sin(a.th)],[-Math.sin(a.th),Math.cos(a.th)]],bx=[[Math.cos(b.th),Math.sin(b.th)],[-Math.sin(b.th),Math.cos(b.th)]],d=[b.x-a.x,b.z-a.z];
   for(const u of[...ax,...bx]){const ra=a.l/2*Math.abs(u[0]*ax[0][0]+u[1]*ax[0][1])+a.w/2*Math.abs(u[0]*ax[1][0]+u[1]*ax[1][1]),rb=b.l/2*Math.abs(u[0]*bx[0][0]+u[1]*bx[0][1])+b.w/2*Math.abs(u[0]*bx[1][0]+u[1]*bx[1][1]);if(Math.abs(d[0]*u[0]+d[1]*u[1])>ra+rb+m)return false;}return true;}
 function meetSpots(n){const out=[];
   for(let i=0;i<n;i++){let best=null;
-    for(let k=0;k<400&&!best;k++){const h=j=>{const v=Math.sin(i*127.1+k*71.3+j*311.7)*43758.5;return v-Math.floor(v);};
+    for(let k=0;k<2000&&!best;k++){const h=j=>{const v=Math.sin(i*127.1+k*71.3+j*311.7)*43758.5;return v-Math.floor(v);};
       const x=GX0+2.6+h(1)*(GX1-GX0-6),z=(h(2)*2-1)*(GZ-1.4),cx=(GX0+GX1)/2-2,th=Math.atan2(-z*.6,cx-x)+(h(3)-.5)*1.3,c={x,z,th,l:4.8,w:2.3};
       const cs=Math.abs(Math.cos(th)),sn=Math.abs(Math.sin(th)),hx=cs*c.l/2+sn*c.w/2,hz=sn*c.l/2+cs*c.w/2;
       let ok=x-hx>GX0+.3&&x+hx<GX1-.5&&Math.abs(z)+hz<GZ-.3;
@@ -1573,17 +1573,18 @@ function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.u
   // néons du plafond
   const tubeM=ACC(M('gtube',()=>new T.MeshBasicMaterial({color:0xf2f6ff})));
   for(let x=GX0+4.5;x<GX1-1;x+=6)for(const z of[-4,4]){g.add(box(2.4,.08,.16,tubeM,x,GH-.45,z));g.add(box(.05,.4,.05,iron,x-1,GH-.25,z));g.add(box(.05,.4,.05,iron,x+1,GH-.25,z));ud.lamps.push(new T.Vector3(x,GH-.8,z));}
-  // établi et panneau à outils au fond, pneus, fûts, compresseur, étagère
-  g.add(box(1,1,4.4,M('bench',()=>new T.MeshLambertMaterial({color:DRAW?0x6d5a44:0x3a2a1c})),GX0+.6,.5,0));
-  g.add(box(.06,1.6,4.4,M('pegb',()=>new T.MeshLambertMaterial({color:DRAW?0x9a8e78:0x4a4030})),GX0+.05,2,0));
-  for(let j=0;j<9;j++)g.add(box(.08,.4+Math.random()*.4,.1,iron,GX0+.12,1.6+Math.random()*.6,-1.9+j*.48));
-  for(const [x,z] of[[GX0+.9,-(GZ-.9)],[GX0+.9,GZ-.9],[GX0+2.4,-(GZ-.9)]])for(let k=0;k<4;k++){const t=new T.Mesh(new T.TorusGeometry(.38,.17,6,14),iron);t.rotation.x=Math.PI/2;t.position.set(x,.17+k*.32,z);g.add(t);}
-  for(let j=0;j<3;j++)g.add(new T.Mesh(new T.CylinderGeometry(.32,.32,.9,12),M('drum',()=>new T.MeshLambertMaterial({color:DRAW?0x8c877c:0x5a1e1e}))).translateX(GX1-1.5+(j%2)*.7).translateY(.45).translateZ(-(GZ-.6)+Math.floor(j/2)*.7));
-  g.add(box(1.2,1,1,mDark(),GX1-1.2,.5,GZ-1.1));
-  g.add(box(3.4,2.4,.8,iron,-1.5,1.2,GZ-.6));for(let y=.5;y<2.4;y+=.6)g.add(box(3.3,.05,.75,M('shelf',()=>new T.MeshLambertMaterial({color:DRAW?0x8a857a:0x34363c})),-1.5,y,GZ-.6));
+  // intérieur modélisé dans Blender (modeles/decor/garage_interieur.glb, chargé par lotInter) ; en attendant, de simples blocs
+  ud.boxes=new T.Group();g.add(ud.boxes);
+  ud.boxes.add(box(1,1,4.4,M('bench',()=>new T.MeshLambertMaterial({color:DRAW?0x6d5a44:0x3a2a1c})),GX0+.6,.5,0));
+  ud.boxes.add(box(.06,1.6,4.4,M('pegb',()=>new T.MeshLambertMaterial({color:DRAW?0x9a8e78:0x4a4030})),GX0+.05,2,0));
+  for(let j=0;j<9;j++)ud.boxes.add(box(.08,.4+Math.random()*.4,.1,iron,GX0+.12,1.6+Math.random()*.6,-1.9+j*.48));
+  for(const [x,z] of[[GX0+.9,-(GZ-.9)],[GX0+.9,GZ-.9],[GX0+2.4,-(GZ-.9)]])for(let k=0;k<4;k++){const t=new T.Mesh(new T.TorusGeometry(.38,.17,6,14),iron);t.rotation.x=Math.PI/2;t.position.set(x,.17+k*.32,z);ud.boxes.add(t);}
+  for(let j=0;j<3;j++)ud.boxes.add(new T.Mesh(new T.CylinderGeometry(.32,.32,.9,12),M('drum',()=>new T.MeshLambertMaterial({color:DRAW?0x8c877c:0x5a1e1e}))).translateX(GX1-1.5+(j%2)*.7).translateY(.45).translateZ(-(GZ-.6)+Math.floor(j/2)*.7));
+  ud.boxes.add(box(1.2,1,1,mDark(),GX1-1.2,.5,GZ-1.1));
+  ud.boxes.add(box(3.4,2.4,.8,iron,-1.5,1.2,GZ-.6));for(let y=.5;y<2.4;y+=.6)ud.boxes.add(box(3.3,.05,.75,M('shelf',()=>new T.MeshLambertMaterial({color:DRAW?0x8a857a:0x34363c})),-1.5,y,GZ-.6));
   // affiches et tags aux murs
-  ud.tagTex=(txt,col)=>ctex(256,128,(k)=>{k.clearRect(0,0,256,128);k.font='900 italic 84px Impact, sans-serif';k.textAlign='center';k.textBaseline='middle';k.lineWidth=10;k.strokeStyle='rgba(10,10,12,.9)';k.strokeText(txt,128,66);k.fillStyle=col;k.fillText(txt,128,66);});
-  for(const [txt,x,y,z,ry] of[['NO COPS',GX0+.02,3.6,-3.2,Math.PI/2],['HEAT',-6,3.4,-GZ+.02,0],['V8',4,3.6,GZ-.02,Math.PI]]){const t=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:ud.tagTex(txt,'#efeae0'),transparent:true,depthWrite:false}));t.position.set(x,y,z);t.rotation.y=ry;g.add(t);}
+  ud.tagTex=(txt,col)=>ctex(256,128,(k)=>{k.clearRect(0,0,256,128);k.font='900 italic 84px Impact, sans-serif';const fw=k.measureText(txt).width;if(fw>230)k.font=`900 italic ${Math.floor(84*230/fw)}px Impact, sans-serif`;k.textAlign='center';k.textBaseline='middle';k.lineWidth=10;k.strokeStyle='rgba(10,10,12,.9)';k.strokeText(txt,128,66);k.fillStyle=col;k.fillText(txt,128,66);});
+  for(const [txt,x,y,z,ry] of[['NO COPS',GX0+.03,4.2,0,Math.PI/2],['HEAT',-6,3.4,-GZ+.02,0],['V8',4,3.6,GZ-.02,Math.PI]]){const t=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:ud.tagTex(txt,'#efeae0'),transparent:true,depthWrite:false}));t.position.set(x,y,z);t.rotation.y=ry;g.add(t);}
   // la porte à rideau : elle s'enroule vers le haut ; fermée, il reste un jour en bas, par où passe la lumière de la rue
   const slat=ctex(64,64,(k)=>{k.fillStyle=DRAW?'#8d8a82':'#2e3036';k.fillRect(0,0,64,64);k.fillStyle=DRAW?'#2f2d2a':'#18191d';for(let y=0;y<64;y+=8)k.fillRect(0,y,64,3);});slat.wrapS=slat.wrapT=T.RepeatWrapping;slat.repeat.set(1,1.4);
   ud.door=box(.1,DH-.12,DW*2,ACC(new T.MeshLambertMaterial({map:slat})),GX1+.05,(DH+.12)/2,0);g.add(ud.door);g.add(box(.5,.5,DW*2+.4,iron,GX1+.1,DH+.15,0));
@@ -1609,7 +1610,9 @@ function lotPaths(P){const k=P.x+','+P.z;if(lotPaths.k!==k){lotPaths.k=k;const n
   lotPaths.in=cPathBuild([[SX-1.8,-70],[SX-1.8,0],[Q.x,0]],6);
   lotPaths.out=cPathBuild([[P.x,P.z],[P.x+nx*2.6,P.z+nz*2.6],[Math.max(P.x+nx*2.6+2.5,GX1-5),0],[SX+1.8,0],[SX+1.8,90]],2.4);}return lotPaths;}
 function lotSmoke(ud,x,z,n){for(let i=0;i<n;i++){const p=ud.smoke.find(q=>q.life<=0);if(!p)break;p.life=1;p.s.visible=true;p.x=x+(Math.random()-.5)*.8;p.y=.3;p.z=z+(Math.random()-.5)*.8;p.vx=(Math.random()-.5)*1.2;p.vy=.3+Math.random()*.4;p.vz=(Math.random()-.5)*1.2;}}
-show.lineup=(list,sel)=>{if(!show.v)show.init();show.lastLine=[list,sel];const ud=show.lot.userData,k=GLBV+JSON.stringify(list);
+function lotInter(){const ud=show.lot.userData;if(ud.inter||ud.interBusy||!GLD)return;ud.interBusy=1;
+  GLD.load('modeles/decor/garage_interieur.glb',gl=>{const s=gl.scene;s.traverse(n=>{if(n.isMesh)n.material=decMat(n.material);});ud.inter=s;show.lot.add(s);ud.boxes.visible=false;},undefined,e=>{ud.interBusy=0;console.warn('garage : intérieur introuvable',e);});}
+show.lineup=(list,sel)=>{if(!show.v)show.init();lotInter();show.lastLine=[list,sel];const ud=show.lot.userData,k=GLBV+JSON.stringify(list);
   if(ud.key!==k){ud.cars.forEach(c=>show.lot.remove(c));ud.tags.forEach(t=>show.lot.remove(t));ud.tags=[];
     ud.spots=meetSpots(list.length);
     ud.cars=list.map((c,i)=>{const m=makeCar(c.model,c.color,c.o||{}),P=ud.spots[i];m.userData.lock=false;m.position.set(P.x,0,P.z);m.rotation.y=-P.th;show.lot.add(m);return m;});
