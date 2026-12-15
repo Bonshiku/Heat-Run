@@ -1957,8 +1957,8 @@ function pickSel(i){if(PSTEP==='car'){const U=UNL(),p=U.indexOf(CSEL),q=Math.max
   const bt=beaten(),n=Math.max(0,Math.min(Math.min(bt,NLIST-1),i));if(n!==PSEL){PSEL=n;sfx('tick');pickRender();}}
 function pickGo(){if(MSTATE!=='pick')return;
   if(PSTEP==='car'){const g=GARAGE[CSEL];if(!carOK(g))return;sfx('ok');try{localStorage.setItem('heatrun-car',g.id);}catch(e){}
-    MSTATE='exit';$('pick').classList.add('out');if(G3.ok)try{G3.show.exit();}catch(e){}setTimeout(()=>sfx('nitro'),850);
-    setTimeout(()=>fade(()=>{if(G3.ok)try{G3.show.unexit();}catch(e){}PSTEP='target';MSTATE='pick';$('pick').classList.remove('out');heroCar(g,'hero');if(G3.ok)try{G3.show.skipIntro();G3.show.setView('duel',true);}catch(e){}pickRender();},260),G3.ok?1900:100);return;}
+    MSTATE='exit';$('pick').classList.add('out');if(G3.ok)try{G3.show.exit();}catch(e){}setTimeout(()=>sfx('skid'),300);setTimeout(()=>sfx('nitro'),1100);
+    setTimeout(()=>fade(()=>{if(G3.ok)try{G3.show.unexit();}catch(e){}PSTEP='target';MSTATE='pick';$('pick').classList.remove('out');heroCar(g,'hero');if(G3.ok)try{G3.show.skipIntro();G3.show.setView('duel',true);}catch(e){}pickRender();},260),G3.ok?2600:100);return;}
   MSTATE='go';sfx('ok');const t=PSEL;
   fade(()=>{$('pick').hidden=true;$('intro').classList.remove('picking');$('mfoot').firstElementChild.innerHTML='<kbd>↑</kbd><kbd>↓</kbd> Choisir';newRun(t);showDrive();MSTATE='main';if(G3.ok)try{G3.show.duel(null);G3.show.setView('front',true);}catch(e){}},200);}
 $('pcards').addEventListener('click',e=>{const c=e.target.closest('[data-pk]');if(!c)return;const i=+c.dataset.pk;if(PSTEP==='car'){if(i===CSEL)pickGo();else pickSel(i);return;}if(c.classList.contains('lock'))return;if(i===PSEL)pickGo();else pickSel(i);});
