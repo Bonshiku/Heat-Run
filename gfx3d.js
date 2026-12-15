@@ -1716,7 +1716,7 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
   {const mh=new T.Mesh(new T.CylinderGeometry(.42,.42,.03,20),new T.MeshPhongMaterial({color:0x0d0d10}));mh.position.set(AVX+1.6,.02,236);S.add(mh);}
   // l'hélico de la police : son projecteur sur la bretelle
   {const h=cine.heli=new T.Group(),cm=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
-    const cone=new T.Mesh(new T.ConeGeometry(4.2,34,28,1,true),cm);cone.position.y=17;h.add(cone);cine.heliCone=cone;
+    const cone=new T.Mesh(new T.ConeGeometry(5.2,42,28,1,true),cm);cone.position.y=13;h.add(cone);cine.heliCone=cone;
     const body=new T.Group();body.position.y=34.5;body.add(box(3.4,1.3,1.4,mDark(),0,0,0));body.add(box(3,.18,.2,mDark(),-2.8,.3,0));const rot=box(7,.05,.25,mDark(),0,.85,0);body.add(rot);cine.rotor=rot;h.add(body);
     h.visible=false;S.add(h);cine.heliL=new T.SpotLight(0xffffff,0,60,.16,.5,1);S.add(cine.heliL);S.add(cine.heliL.target);}
   // étincelles des chocs
