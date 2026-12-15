@@ -154,10 +154,13 @@ function tailTrail(g,xr,W,y){const m=ACC(new T.MeshBasicMaterial({map:TAILT,tran
     const k=Math.max(0,Math.min(1,(ud._tv-12)/14)),len=.2+Math.min(3,ud._tv*.06);m.opacity=k*.65;for(const p of parts)p.scale.x=len;};
   for(const z of[-1,1])for(const q of[ge]){const p=new T.Mesh(q,m);p.position.set(xr-.02,y,z*(W*.36));p.renderOrder=3;p.onBeforeRender=upd;p.frustumCulled=false;g.add(p);parts.push(p);}}
 // phares : deux faisceaux en triangle (cônes ouverts) qui partent des phares vers l'avant
-function carBeams(m){const L=m.userData.L||4,W=m.userData.W||1.9,b=new T.Box3().setFromObject(m),h=Math.max(.45,Math.min(.75,(b.max.y-b.min.y)*.42));
-  const ge=M('beamG',()=>{const q=new T.ConeGeometry(1.25,8,18,1,true);q.rotateZ(Math.PI/2);q.translate(4,0,0);return q;});
-  const mt=M('beamM',()=>new T.MeshBasicMaterial({color:0xfff6dc,transparent:true,opacity:.12,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
-  for(const z of[-1,1]){const c=new T.Mesh(ge,mt);c.position.set(L/2-.05,h,z*W*.33);c.rotation.z=-.07;c.renderOrder=2;m.add(c);}return m;}
+function carBeams(m){const L=m.userData.L||4,W=m.userData.W||1.9;
+  // triangle de lumière posé au sol devant chaque phare (pas de volume dans l'air)
+  const ge=M('beamG2',()=>{const q=new T.BufferGeometry(),D=7.5,S=1.35;
+    q.setAttribute('position',new T.Float32BufferAttribute([0,0,0, D,0,-S, D,0,S],3));
+    q.setAttribute('color',new T.Float32BufferAttribute([.55,.53,.47, 0,0,0, 0,0,0],3));return q;});
+  const mt=M('beamM2',()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+  for(const z of[-1,1]){const c=new T.Mesh(ge,mt);c.position.set(L/2-.1,.04,z*W*.3);c.renderOrder=2;m.add(c);}return m;}
 function glowSprite(col,s,op){const m=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op==null?1:op,blending:T.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);return m;}
 function glowDecal(col,w,d,op){const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;}
 function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d,w>3?Math.min(120,Math.ceil(w/2)):1,1,d>20?Math.min(40,Math.ceil(d/6)):1),m);o.position.set(x||0,y||0,z||0);return o;}
