@@ -1546,8 +1546,8 @@ function rectHit(a,b,m){const ax=[[Math.cos(a.th),Math.sin(a.th)],[-Math.sin(a.t
   for(const u of[...ax,...bx]){const ra=a.l/2*Math.abs(u[0]*ax[0][0]+u[1]*ax[0][1])+a.w/2*Math.abs(u[0]*ax[1][0]+u[1]*ax[1][1]),rb=b.l/2*Math.abs(u[0]*bx[0][0]+u[1]*bx[0][1])+b.w/2*Math.abs(u[0]*bx[1][0]+u[1]*bx[1][1]);if(Math.abs(d[0]*u[0]+d[1]*u[1])>ra+rb+m)return false;}return true;}
 // places du garage : la voiture qui arrive fait demi-tour au fond et s'arrête face à la porte (HSPOT) ;
 // les autres sont garées en épi le long des murs, nez vers l'allée centrale et vers la porte, en quinconce, pour pouvoir sortir en marche avant
-const HSPOT={x:-5,z:1.4,th:-.2,l:4.8,w:2.3,hero:1};
-const SLOTS=[[-1.4,4.6,-1],[0.4,-4.6,1],[2.2,4.6,-1],[3.8,-4.6,1],[5.6,4.6,-1],[-3.2,-4.6,1],[-9.6,-5.4,0]].map(([x,z,sd])=>({x,z,th:sd?sd*(Math.PI/2-.5):.35,l:4.8,w:2.3}));
+const HSPOT={x:-5.7,z:1.4,th:-.2,l:4.8,w:2.3,hero:1};
+const SLOTS=[[-1.8,4.6,-1,.5],[0.4,-4.6,1,.5],[1.6,4.6,-1,.6],[3.8,-4.6,1,.7],[4.9,4.6,-1,.8],[-2.9,-5.0,1,.4],[-9.1,4.9,0,-.3]].map(([x,z,sd,ag])=>({x,z,th:sd?sd*(Math.PI/2-ag):ag,l:4.8,w:2.3}));
 function meetSpots(n,hi){const out=[];let k=0;
   for(let i=0;i<n;i++){if(i===hi||(hi<0&&i===0)){out.push({...HSPOT});continue;}out.push({...(SLOTS[k++]||{x:GX0+3+i*2.5,z:-(GZ-2),th:0,l:4.8,w:2.3})});}
   return out;}
@@ -1613,24 +1613,25 @@ const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;retur
 function pathPen(p,others){let pen=p.L*.01,pt=null;const o={},P=p.pts;
   // virages trop serrés (rayon < 3 m) : très pénalisés, pour qu'il n'y ait ni pivot sur place ni rebroussement
   for(let i=2;i<P.length;i++){const l1=Math.hypot(P[i-1].x-P[i-2].x,P[i-1].z-P[i-2].z),l2=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);if(l1<1e-4||l2<1e-4){pen+=50;continue;}
-    const d=Math.abs(wrapA(Math.atan2(P[i].z-P[i-1].z,P[i].x-P[i-1].x)-Math.atan2(P[i-1].z-P[i-2].z,P[i-1].x-P[i-2].x))),kap=d/((l1+l2)/2);if(kap>.33)pen+=(kap-.33)*40*l2;}
+    const ds=wrapA(Math.atan2(P[i].z-P[i-1].z,P[i].x-P[i-1].x)-Math.atan2(P[i-1].z-P[i-2].z,P[i-1].x-P[i-2].x)),d=Math.abs(ds),kap=d/((l1+l2)/2);if(kap>.33)pen+=(kap-.33)*40*l2;
+    if(kap>.04&&P[i].x<GX1){const sg=Math.sign(ds);if(p.sg&&sg!==p.sg)pen+=2.5;p.sg=sg;}}
   for(let s=0;s<=p.L;s+=.6){pAt(p,s,o);if(o.x>GX1+.6)break;const th=pTh(p,s);if(pt!=null)pen+=Math.abs(wrapA(th-pt))*.15;pt=th;
     const cs=Math.abs(Math.cos(th)),sn=Math.abs(Math.sin(th)),hx=cs*2.15+sn,hz=sn*2.15+cs;
     if(o.x<GX1-.6&&(Math.abs(o.z)+hz>GZ-.2||o.x-hx<GX0+.2))pen+=6;
     if(o.x+hx>=GX1-.1&&Math.abs(o.z)+hz>DW-.15)pen+=8;
     const c={x:o.x,z:o.z,th,l:4.3,w:2};for(const q of others)if(rectHit(c,{...q,l:4.3,w:2},.25))pen+=4;for(const q of GPROPS)if(rectHit(c,q,.1))pen+=4;}
   return pen;}
-function bestHerm(head,a,ta,b,tb,tail,others){let best=null,bp=1e9;const K=[3,4.5,6.5,9,12,15];
+function bestHerm(head,a,ta,b,tb,tail,others){let best=null,bp=1e9;const K=[3,4.5,6.5,9,12,15,19];
   for(const k0 of K)for(const k1 of K){const pts=head.slice();hermPts(a,ta,b,tb,k0,k1,48,pts);for(const q of tail)pts.push(q);const pa=mkPath(pts),pen=pathPen(pa,others);if(pen<bp){bp=pen;best=pa;}}
   return best;}
 function lotPaths(P,others){const k=P.x+','+P.z+','+others.length;if(lotPaths.k!==k){lotPaths.k=k;
   const D={x:GX1-1.2,z:0},R=SX-1.8-D.x,st=[{x:SX-1.8,z:-24}];for(let i=0;i<=24;i++){const a=i/24*Math.PI/2;st.push({x:D.x+R*Math.cos(a),z:-R+R*Math.sin(a)});}
-  if(P.hero){const C={x:-6.6,z:0},Rr=2.4,M={x:C.x,z:-Rr};hermPts(D,Math.PI,M,Math.PI,13,5,40,st);
-    for(let i=1;i<=36;i++){const f=-Math.PI/2-i/36*Math.PI;st.push({x:C.x+Rr*Math.cos(f),z:-Rr*Math.sin(f)*-1});}
-    hermPts({x:C.x,z:Rr},0,{x:P.x,z:P.z},P.th,2.4,2.4,16,st);lotPaths.in=mkPath(st);}
+  if(P.hero){const C={x:-7.9,z:0},Rr=2.1,M={x:C.x,z:-Rr};hermPts(D,Math.PI,M,Math.PI,14,4,44,st);
+    for(let i=1;i<=36;i++){const f=-Math.PI/2-i/36*Math.PI;st.push({x:C.x+Rr*Math.cos(f),z:Rr*Math.sin(f)});}
+    hermPts({x:C.x,z:Rr},0,{x:P.x,z:P.z},P.th,2.2,2.2,16,st);lotPaths.in=mkPath(st);}
   else lotPaths.in=bestHerm(st,D,Math.PI,{x:P.x,z:P.z},P.th,[],others);
-  const tl=hermPts(D,0,{x:SX+1.8,z:12},Math.PI/2,8,8,30,[]);tl.push({x:SX+1.8,z:90});
-  lotPaths.out=bestHerm([{x:P.x,z:P.z}],{x:P.x,z:P.z},P.th,D,0,tl,others);}return lotPaths;}
+  const x1=GX1+.8,R2=SX+1.8-x1,tl=[{x:x1,z:0}];for(let i=1;i<=30;i++){const a=i/30*Math.PI/2;tl.push({x:x1+R2*Math.sin(a),z:R2-R2*Math.cos(a)});}tl.push({x:SX+1.8,z:90});
+  lotPaths.out=bestHerm([{x:P.x,z:P.z}],{x:P.x,z:P.z},P.th,tl[0],0,tl.slice(1),others);}return lotPaths;}
 function lotSmoke(ud,x,z,n){for(let i=0;i<n;i++){const p=ud.smoke.find(q=>q.life<=0);if(!p)break;p.life=1;p.s.visible=true;p.x=x+(Math.random()-.5)*.8;p.y=.3;p.z=z+(Math.random()-.5)*.8;p.vx=(Math.random()-.5)*1.2;p.vy=.3+Math.random()*.4;p.vz=(Math.random()-.5)*1.2;}}
 function lotInter(){const ud=show.lot.userData;if(ud.inter||ud.interBusy||!GLD)return;ud.interBusy=1;
   GLD.load('modeles/decor/garage_interieur.glb',gl=>{const s=gl.scene;s.traverse(n=>{if(n.isMesh){const nm=n.material&&n.material.name||'';n.material=decMat(n.material);if(/^Gar(Rouge|RougeSombre|Yellow|Bidon)$/.test(nm))ACC(n.material);}});ud.inter=s;show.lot.add(s);ud.boxes.visible=false;},undefined,e=>{ud.interBusy=0;console.warn('garage : intérieur introuvable',e);});}
@@ -1671,7 +1672,7 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
     ud.cars.forEach((c,i)=>{if(i!==sel||(X==null&&E>=LOTIN+LOTSL)){const S=ud.spots[i];c.position.set(S.x,0,S.z);c.rotation.y=-S.th;c.rotation.z=0;}});
     // arrivée : elle débouche de la transversale, file au milieu du rassemblement et glisse à sa place en dérapage
     if(X==null&&E<LOTIN+LOTSL&&!car.userData.lock){const T=LOTIN+LOTSL,A=L.in,q=Math.min(1,Math.max(0,E)/T),sA=A.L*(1-Math.pow(1-q,2.2)),v=A.L*2.2*Math.pow(1-q,1.2)/T;
-      pAt(A,sA,o);const th=pTh(A,sA),a=(wrapA(pTh(A,sA+1.6)-th)+wrapA(pTh(A,sA+3.2)-th)+wrapA(pTh(A,sA+4.8)-th))/3,vf=Math.min(1,v/6),dr=Math.max(-1,Math.min(1,a*1.4))*vf;
+      pAt(A,sA,o);const th=pTh(A,sA),a=(wrapA(pTh(A,sA+1.6)-th)+wrapA(pTh(A,sA+3.2)-th)+wrapA(pTh(A,sA+4.8)-th))/3,vf=Math.min(1,v/6),dr=Math.max(-.85,Math.min(.85,a*1.15))*vf;
       let b=th+dr;b+=wrapA(P.th-b)*smoothstep((sA-(A.L-3.5))/3.5);
       car.position.set(o.x,0,o.z);car.rotation.y=-b;car.rotation.z=-.05*Math.max(-1,Math.min(1,a))*vf;car.userData.trailV=v;spin(car,v);
       if(Math.abs(dr)>.12&&o.x<GX1&&Math.random()<dt*45)lotSmoke(ud,o.x-Math.cos(b)*1.6,o.z-Math.sin(b)*1.6,1);}
@@ -1688,8 +1689,8 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
     for(const p of ud.smoke)if(p.life>0){p.life-=dt*.55;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const sc=.8+(1-p.life)*3;p.s.scale.set(sc,sc,1);p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.max(0,p.life)*.35;if(p.life<=0)p.s.visible=false;}
     // départ : elle sort de sa place, traverse le rassemblement et file vers la droite
     if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,s0=Math.max(0,t-.3),B=L.out,sB=5.2*s0*s0,v=10.4*s0;
-      pAt(B,sB,o);const th=pTh(B,sB),a=(wrapA(pTh(B,sB+1.6)-th)+wrapA(pTh(B,sB+3.2)-th)+wrapA(pTh(B,sB+4.8)-th))/3,vf=Math.min(1,v/8)*smoothstep((sB-2.2)/3.5);
-      let b=th+Math.max(-1.1,Math.min(1.1,a*1.5))*vf+(s0<.8?Math.sin(s0*14)*.16*Math.min(1,s0*4)*(1-s0/.8):0);b+=wrapA(P.th-b)*(1-smoothstep(sB/1.2));
+      pAt(B,sB,o);const th=pTh(B,sB);let a=0;for(let j=1;j<=6;j++)a+=wrapA(pTh(B,sB+j*1.3)-th)/6;const vf=Math.min(1,v/8)*smoothstep((sB-2.2)/3.5);
+      const dT=Math.max(-.8,Math.min(.8,a*1.5))*vf;if(t<.05||ud.drS==null)ud.drS=0;ud.drS+=(dT-ud.drS)*Math.min(1,dt*4);let b=th+ud.drS;b+=wrapA(P.th-b)*(1-smoothstep(sB/1.2));
       car.position.set(o.x,0,o.z);car.rotation.y=-b;car.rotation.z=-.05*Math.max(-1,Math.min(1,a))*vf;car.userData.trailV=v;spin(car,t<.3?30:v+15*Math.abs(a)*vf);
       const rx=o.x-Math.cos(b)*1.7,rz=o.z-Math.sin(b)*1.7;
       if((t<.4||Math.abs(a)*vf>.15)&&Math.random()<dt*(t<.4?60:50))lotSmoke(ud,rx,rz,t<.4||Math.abs(a)*vf>.45?2:1);}
@@ -1711,9 +1712,9 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
     const k=sm((E-LOTCAM[0])/(LOTCAM[1]-LOTCAM[0])),cA=[GX0+.8,4.8,GZ-.9],lA=[(GX1+1)*.5+car.position.x*.5,.3,car.position.z*.5];
     v.cam.position.set(cA[0]+(ud.cam.p[0]-cA[0])*k+sw*.1*k,cA[1]+(ud.cam.p[1]-cA[1])*k+sw2*.04*k,cA[2]+(ud.cam.p[2]-cA[2])*k);v.cam.lookAt(lA[0]+(ud.cam.l[0]-lA[0])*k,lA[1]+(ud.cam.l[1]-lA[1])*k,lA[2]+(ud.cam.l[2]-lA[2])*k);
     // au départ, la caméra recule et monte pour la regarder traverser le rassemblement et filer
-    if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,f=sm(t/.55),cE=[GX0+1.2,4.3,(P.z>0?-1:1)*(GZ-1.3)],p=ud.cam.p;v.cam.position.set(p[0]+(cE[0]-p[0])*f,p[1]+(cE[1]-p[1])*f,p[2]+(cE[2]-p[2])*f);
-      const l=ud.cam.l,g=sm(t/.45);v.cam.lookAt(l[0]+(car.position.x-l[0])*g,l[1]+(.6-l[1])*g,l[2]+(car.position.z-l[2])*g);}
-    {const fv=X!=null?32+22*sm((show.fixX!=null?show.fixX:(now-X)/1000)/.6):60-28*k;if(Math.abs(v.cam.fov-fv)>.01){v.cam.fov=fv;v.cam.updateProjectionMatrix();}}
+    if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,cE=[GX0+1.2,4.3+.25*sm(t/2.4),(P.z>0?-1:1)*(GZ-1.3)];v.cam.position.set(cE[0],cE[1],cE[2]);
+      v.cam.lookAt((GX1-1)*.5+car.position.x*.5,.5,car.position.z*.5);}
+    {const fv=X!=null?54:60-28*k;if(Math.abs(v.cam.fov-fv)>.01){v.cam.fov=fv;v.cam.updateProjectionMatrix();}}
     show.key3.position.set(P.x+nx*3,4.4,P.z+nz*3);show.key3.target.position.set(P.x,0,P.z);show.key3.intensity=1.3;
     show.rim.position.set(P.x-nx*3,1.8,P.z-nz*3);show.rim.intensity=1.2;}}
   else cityFrame(now,dt,v,v.w/v.h>1.1);
