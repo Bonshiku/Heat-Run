@@ -1514,7 +1514,7 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
   const P=u<4?-1:(u-4)%14,bp=(a0,b0,r)=>sm((P-a0)/r)*(1-sm((P-b0)/r)),dbp=(a0,b0,r)=>(bp(a0,b0,r)-((P-.05)<0?0:sm((P-.05-a0)/r)*(1-sm((P-.05-b0)/r))))/.05;
   // l'ordre reste toujours Carrée > patrouille 1 > patrouille 2, avec de l'écart : jamais deux voitures l'une sur l'autre à l'écran
   const nit=bp(1,3.6,.7),surge=bp(1.3,3.3,.7),swap=bp(6.2,10.2,.8),push=bp(7,9.6,.6);
-  const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0)+2.0*nit+1.2*push,c1=-62+(HX-5.9+62)*ea((u-.25)/3.4)+.45*wob(.3,1)-3.8*nit+1.6*push,c2=-76+(HX-12+76)*ea((u-.45)/3.6)+.4*wob(.27,2)-4.6*nit+2.4*push;
+  const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0)+2.0*nit+1.2*push,c1=-62+(HX-5.9+62)*ea((u-.25)/3.4)+.45*wob(.3,1)-3.8*nit+2.6*push,c2=-76+(HX-12+76)*ea((u-.45)/3.6)+.4*wob(.27,2)-4.6*nit+2.4*push;
   const z2=VLANES[1]+.15*wob(.4,3)+(VLANES[0]-VLANES[1])*swap,z1=VLANES[1]+.12*wob(.37,1),zh=VLANES[0]+.05*wob(.5,0);
   place(C.hero,hx,zh,30+V+30*nit+6*push,0);place(C.cops[0],c1,z1,30+V+14*surge+8*push,-.05*(bp(1.3,2.3,.4)));place(C.cops[1],c2,z2,30+V+8*push,-.06*(bp(6.2,7.2,.4)-bp(9.2,10.2,.4)));
   if(!C.flame){const fl=ACC(new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));C.flame=new T.Group();for(const z of[-.4,.4]){const c=new T.Mesh(new T.ConeGeometry(.18,1.6,8),fl);c.rotation.z=Math.PI/2;c.position.set(-.75,0,z);C.flame.add(c);}}
@@ -1827,7 +1827,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   // --- police, 2e vague : arrive par derrière et se colle aux trois
   const sR=k=>RS0+goS(t,GO[k],CA*.95,0)[0],sH=hs0+goS(t,CN.go,CA,1)[0],g10=sm((t-CN.p10)/1.5);
   // nitro : la Carrée creuse l'écart sur ses deux patrouilles
-  const nN=t-CN.nitro,nd=sm(nN/1.6),nk=nN>0?sm(nN/.18)*Math.exp(-nN/1.1):0;
+  const nN=t-CN.nitro,nd=sm(nN/1.6)-sm((nN-1.5)/1.2),nk=nN>0?sm(nN/.18)*Math.exp(-nN/1.1):0;
   [[2,cine.pL,sR('R'),GO.R+.3,9],[3,cine.pR,sR('B'),GO.B+.3,9]].forEach(([i,Pk,sT,tA,gap])=>{const m=K[i];const s=cFollow(sT,t,tA,gap);m.visible=t>CN.copIn2&&t<CN.p10;cPlace(m,Pk,Math.max(0,s));m.userData.trailV=t<tA?40:30;});
   [[4,13-5*g10+11*nd,0,8],[5,24-12*g10+14*nd,-2.6,10]].forEach(([i,gap,lat,kq])=>{const m=K[i];m.visible=t>CN.copIn2;cPlace(m,P,Math.max(0,cFollow(sH,t,CN.go+.3,gap,kq)),lat);m.userData.trailV=t<CN.go+.3?40:hv;});
   const on=Math.floor(now/140)%2;
