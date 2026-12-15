@@ -619,8 +619,19 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
 #intro .mi.on::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:3px;background:#d81e28}
 #intro .mi small{display:none}
 body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{background:radial-gradient(ellipse 46% 60% at 50% 46%,#0000005c 0%,#00000000 100%)}
-#quitScr{position:fixed;inset:0;z-index:99;background:#0b0b0d;display:grid;place-items:center;text-align:center;cursor:pointer;color:#e9e3d4}
-#quitScr[hidden]{display:none}#quitScr p{font-size:20px;letter-spacing:.2em;text-transform:uppercase;margin:18px 0 6px}#quitScr small{opacity:.55;letter-spacing:.1em}
+#intro .mi span,body.dessin #intro .mi span{display:inline-block;color:#111;background:#efeadf;border:2px solid #111;box-shadow:3px 3px 0 #111;padding:1px 18px;transform:skewX(-8deg);-webkit-text-stroke:0;text-shadow:none;font-size:clamp(20px,2.2vw,28px)}
+#intro .mi.on span,body.dessin #intro .mi.on span{color:#fff;background:#d81e28;text-shadow:2px 2px 0 #111;box-shadow:4px 4px 0 #111}
+#intro .mi.on::after{display:none}
+#intro .mi{padding:4px 26px}
+#intro .mset .mi span{font-size:clamp(16px,1.7vw,22px);padding:0 14px}
+#intro .mset .mi span em{font-style:normal;opacity:.7;margin-left:10px;font-size:.8em}
+#intro .mset{margin-top:1.5vh;gap:0}#intro .mset .mi{padding:2px 26px}
+#intro .mmenu.set .logo.sm{margin-top:4vh;font-size:clamp(34px,4.6vw,60px)}
+#msub.mid{z-index:20;background:#efeadf;color:#111;left:50%;right:auto;top:6vh;bottom:auto;max-height:calc(88vh - 46px);width:min(760px,94vw);transform:translate(-50%,8px);opacity:0;border:2px solid #111;box-shadow:6px 6px 0 #111;transition:opacity .25s,transform .25s}
+#msub.mid.on{transform:translate(-50%,0);opacity:1}
+#msub.mid h2,#msub.mid p,#msub.mid li,#msub.mid b,#msub.mid .mback{color:#111!important;text-shadow:none!important}
+#quitScr{position:fixed;inset:0;z-index:99;background:#000;display:grid;place-items:end center;padding-bottom:20px;cursor:pointer;color:#ffffff40;font-size:12px;letter-spacing:.1em}
+#quitScr[hidden]{display:none}
 @media (max-width:700px){#intro .mmenu .logo.sm{margin-top:6vh}}
 </style>
 </head>
@@ -652,6 +663,18 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{back
       <button class="mi" data-m="garage"><span>Ma voiture</span><small id="miGar">Tes voitures</small></button>
       <button class="mi" data-m="opt"><span>Paramètres</span><small>Son, affichage, règles</small></button>
       <button class="mi" data-m="quit"><span>Quitter</span><small>À la prochaine nuit</small></button>
+    </nav>
+    <nav class="mnav mset" id="mset" aria-label="Paramètres" hidden>
+      <button class="mi" data-o="mus"><span>Musique <em id="soMus"></em></span></button>
+      <button class="mi" data-o="sfx"><span>Effets sonores <em id="soSfx"></em></span></button>
+      <button class="mi" data-o="track"><span>Morceau <em id="soTrack"></em></span></button>
+      <button class="mi" data-o="diff"><span>Difficulté <em id="soDiff"></em></span></button>
+      <button class="mi" data-o="style"><span>Style <em id="soStyle"></em></span></button>
+      <button class="mi" data-o="fs"><span>Plein écran</span></button>
+      <button class="mi" data-o="how"><span>Comment jouer</span></button>
+      <button class="mi" data-o="tuto"><span>Revoir le tutoriel</span></button>
+      <button class="mi" data-o="reset"><span id="soReset">Recommencer à zéro</span></button>
+      <button class="mi" data-o="back"><span>Retour</span></button>
     </nav>
   </div>
   <div class="mplate" id="mplate" hidden></div>
@@ -704,7 +727,7 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{back
 </section>
 <div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><div class="sirfx"></div><span class="skip" id="cnSkip">Clic ou Entrée : passer</span></div>
 <div id="fader"></div>
-<div id="quitScr" hidden><div><h1 class="logo wb"><span class="w">Wanted:</span>Blacklist</h1><p>À la prochaine nuit.</p><small>Clic pour revenir au menu</small></div></div>
+<div id="quitScr" hidden><small>Clic pour relancer</small></div>
 <button class="pauseBtn" id="pauseBtn" hidden aria-label="Pause">❚❚ <span>Pause</span></button>
 <div id="gpHelp"></div><div class="pause" id="pause" hidden role="dialog" aria-modal="true" aria-labelledby="pauseT"><div class="pbox">
   <h2 id="pauseT">Pause</h2>
@@ -1753,7 +1776,7 @@ $('mwall').addEventListener('click',e=>{if(MSTATE!=='main')return;if(e.target.cl
 function menuSel(i,quiet){MSEL=(i+MITEMS.length)%MITEMS.length;MITEMS.forEach((b,k)=>b.classList.toggle('on',k===MSEL));if(!quiet)sfx('tick');}
 function menuGo(st){MSTATE=st;$('press').hidden=st!=='press';$('mmenu').hidden=st==='press';$('mplate').hidden=true;$('mwall').hidden=true;$('mfoot').style.visibility=st==='press'?'hidden':'visible';
   if(st==='main'){{const b=beaten();$('mkick').innerHTML='';}if(CINE.bg)$('intro').classList.add('cinebg');if(G3.ok)try{G3.show.skipIntro();}catch(e){}menuRefresh();menuSel(MSEL,true);menuSub(null);}}
-function menuSub(k){MSUB=k;$('msub').classList.toggle('on',!!k);document.querySelectorAll('#msub .pane').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
+function menuSub(k){MSUB=k;$('msub').classList.toggle('on',!!k);$('msub').classList.toggle('mid',k==='how');document.querySelectorAll('#msub .pane').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
   if(k==='list')renderListOnly();if(k==='garage')garList();if(k==='opt')optSync();if(k)$('msub').scrollTop=0;}
 let RSTT=0;
 function resetAsk(){const b=document.querySelector('.mreset'),sm=$('miReset');
@@ -1764,9 +1787,29 @@ function resetCancel(){const b=document.querySelector('.mreset');if(!b)return;b.
 function menuAct(i){const m=MITEMS[i].dataset.m;sfx('ok');
   if(m==='quit'){quitGame();return;}
   if(m==='play')pickOpen();
+  else if(m==='opt')setOpen(true);
   else menuSub(MSUB===m?null:m);}
-function quitGame(){try{window.close();}catch(e){}fade(()=>{$('quitScr').hidden=false;},300);}
-$('quitScr').addEventListener('click',()=>fade(()=>{$('quitScr').hidden=true;},300));
+/* Paramètres : même menu centré que le menu principal */
+const SITEMS=[...document.querySelectorAll('#mset .mi')];let SSEL=0,MSET=false;
+function setSync(){optSync();$('soMus').textContent=$('optMusV').textContent;$('soSfx').textContent=$('optSfx').textContent;$('soTrack').textContent=TRACKS[MUS.tr].n;
+  $('soDiff').textContent=$('optDiff').textContent;$('soStyle').textContent=$('optStyle').textContent;$('soReset').textContent=document.querySelector('#optReset span').textContent;}
+function setOpen(on){MSET=on;$('mmenu').classList.toggle('set',on);$('mnav').hidden=on;$('mset').hidden=!on;if(on){setSync();setSel(0,true);}else menuSel(MSEL,true);}
+function setSel(i,quiet){SSEL=(i+SITEMS.length)%SITEMS.length;SITEMS.forEach((b,k)=>b.classList.toggle('on',k===SSEL));if(!quiet)sfx('tick');}
+function setAct(i,d){const o=SITEMS[i].dataset.o;d=d||1;
+  if(o==='mus'){const v=Math.max(0,Math.min(100,Math.round(MUS.vol*100)+10*d));musicVol(v/100);if(v>0)musicStart();sfx('tick');}
+  else if(o==='sfx')$('optSfx').click();
+  else if(o==='track')$('optTrack').click();
+  else if(o==='diff'){if(d<0){setDiff(DIFF+DIFFS.length-1);sfx('ok');}else $('optDiff').click();}
+  else if(o==='style')$('optStyle').click();
+  else if(o==='fs')$('optFs').click();
+  else if(o==='how'){sfx('ok');menuSub('how');}
+  else if(o==='tuto'){$('optTuto').click();SITEMS[i].querySelector('span').textContent='Tutoriel : à la prochaine course ✓';}
+  else if(o==='reset'){$('optReset').click();}
+  else if(o==='back'){sfx('back');setOpen(false);return;}
+  setSync();}
+SITEMS.forEach((b,i)=>{b.onmouseenter=()=>{if(SSEL!==i)setSel(i);};b.onclick=()=>{setSel(i,true);setAct(i);};});
+function quitGame(){try{window.close();}catch(e){}try{const A=acx();A&&A.suspend();}catch(e){}$('quitScr').hidden=false;}
+$('quitScr').addEventListener('click',()=>{try{const A=acx();A&&A.resume();}catch(e){}$('quitScr').hidden=true;});
 $('optHow').onclick=e=>{e.preventDefault();sfx('ok');menuSub('how');};
 $('optReset').onclick=e=>{e.preventDefault();e.stopPropagation();resetAsk();};
 function pressStart(){}
@@ -1838,8 +1881,10 @@ document.querySelector('#msub [data-back]').onclick=()=>{sfx('back');menuSub(nul
 addEventListener('keydown',e=>{if(!$('intro').classList.contains('on'))return;
   if(MSTATE==='press'){if(e.key==='Enter'||e.key===' '){e.preventDefault();pressStart();}return;}
   if(MSTATE!=='main')return;
-  if(e.key==='Escape'||e.key==='Backspace'&&!/INPUT/.test(document.activeElement.tagName)){if(MSUB){e.preventDefault();sfx('back');menuSub(null);}return;}
+  if(e.key==='Escape'||e.key==='Backspace'&&!/INPUT/.test(document.activeElement.tagName)){if(MSUB){e.preventDefault();sfx('back');menuSub(null);}else if(MSET){e.preventDefault();sfx('back');setOpen(false);}return;}
   if(MSUB)return;
+  if(MSET){e.preventDefault();if(e.key==='Escape'||e.key==='Backspace'){sfx('back');setOpen(false);}else if(e.key==='ArrowDown')setSel(SSEL+1);else if(e.key==='ArrowUp')setSel(SSEL-1);
+    else if(e.key==='ArrowRight')setAct(SSEL,1);else if(e.key==='ArrowLeft')setAct(SSEL,-1);else if(e.key==='Enter')setAct(SSEL);return;}
   if(e.key==='ArrowDown'){e.preventDefault();menuSel(MSEL+1);}else if(e.key==='ArrowUp'){e.preventDefault();menuSel(MSEL-1);}
   else if(e.key==='Enter'){if(document.activeElement&&document.activeElement.classList.contains('mi')){e.preventDefault();}menuAct(MSEL);}});
 addEventListener('pointerdown',()=>{if(!CINE.on)musicStart();},{once:true});addEventListener('keydown',()=>{if(!CINE.on)musicStart();},{once:true});
