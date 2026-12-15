@@ -1584,7 +1584,7 @@ function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.u
   ud.boxes.add(box(3.4,2.4,.8,iron,-1.5,1.2,GZ-.6));for(let y=.5;y<2.4;y+=.6)ud.boxes.add(box(3.3,.05,.75,M('shelf',()=>new T.MeshLambertMaterial({color:DRAW?0x8a857a:0x34363c})),-1.5,y,GZ-.6));
   // affiches et tags aux murs
   ud.tagTex=(txt,col)=>ctex(256,128,(k)=>{k.clearRect(0,0,256,128);k.font='900 italic 84px Impact, sans-serif';const fw=k.measureText(txt).width;if(fw>230)k.font=`900 italic ${Math.floor(84*230/fw)}px Impact, sans-serif`;k.textAlign='center';k.textBaseline='middle';k.lineWidth=10;k.strokeStyle='rgba(10,10,12,.9)';k.strokeText(txt,128,66);k.fillStyle=col;k.fillText(txt,128,66);});
-  for(const [txt,x,y,z,ry] of[['NO COPS',GX0+.03,4.2,0,Math.PI/2],['HEAT',-6,3.4,-GZ+.02,0],['V8',4,3.6,GZ-.02,Math.PI]]){const t=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:ud.tagTex(txt,'#efeae0'),transparent:true,depthWrite:false}));t.position.set(x,y,z);t.rotation.y=ry;g.add(t);}
+  // (les tags NO COPS / HEAT / V8 ont été retirés à la demande de Louis)
   // la porte à rideau : elle s'enroule vers le haut ; fermée, il reste un jour en bas, par où passe la lumière de la rue
   const slat=ctex(64,64,(k)=>{k.fillStyle=DRAW?'#8d8a82':'#2e3036';k.fillRect(0,0,64,64);k.fillStyle=DRAW?'#2f2d2a':'#18191d';for(let y=0;y<64;y+=8)k.fillRect(0,y,64,3);});slat.wrapS=slat.wrapT=T.RepeatWrapping;slat.repeat.set(1,1.4);
   ud.door=box(.1,DH-.12,DW*2,ACC(new T.MeshLambertMaterial({map:slat})),GX1+.05,(DH+.12)/2,0);g.add(ud.door);g.add(box(.5,.5,DW*2+.4,iron,GX1+.1,DH+.15,0));
@@ -1611,7 +1611,7 @@ function lotPaths(P){const k=P.x+','+P.z;if(lotPaths.k!==k){lotPaths.k=k;const n
   lotPaths.out=cPathBuild([[P.x,P.z],[P.x+nx*2.6,P.z+nz*2.6],[Math.max(P.x+nx*2.6+2.5,GX1-5),0],[SX+1.8,0],[SX+1.8,90]],2.4);}return lotPaths;}
 function lotSmoke(ud,x,z,n){for(let i=0;i<n;i++){const p=ud.smoke.find(q=>q.life<=0);if(!p)break;p.life=1;p.s.visible=true;p.x=x+(Math.random()-.5)*.8;p.y=.3;p.z=z+(Math.random()-.5)*.8;p.vx=(Math.random()-.5)*1.2;p.vy=.3+Math.random()*.4;p.vz=(Math.random()-.5)*1.2;}}
 function lotInter(){const ud=show.lot.userData;if(ud.inter||ud.interBusy||!GLD)return;ud.interBusy=1;
-  GLD.load('modeles/decor/garage_interieur.glb',gl=>{const s=gl.scene;s.traverse(n=>{if(n.isMesh)n.material=decMat(n.material);});ud.inter=s;show.lot.add(s);ud.boxes.visible=false;},undefined,e=>{ud.interBusy=0;console.warn('garage : intérieur introuvable',e);});}
+  GLD.load('modeles/decor/garage_interieur.glb',gl=>{const s=gl.scene;s.traverse(n=>{if(n.isMesh){const nm=n.material&&n.material.name||'';n.material=decMat(n.material);if(/^Gar(Rouge|RougeSombre|Yellow|Bidon)$/.test(nm))ACC(n.material);}});ud.inter=s;show.lot.add(s);ud.boxes.visible=false;},undefined,e=>{ud.interBusy=0;console.warn('garage : intérieur introuvable',e);});}
 show.lineup=(list,sel)=>{if(!show.v)show.init();lotInter();show.lastLine=[list,sel];const ud=show.lot.userData,k=GLBV+JSON.stringify(list);
   if(ud.key!==k){ud.cars.forEach(c=>show.lot.remove(c));ud.tags.forEach(t=>show.lot.remove(t));ud.tags=[];
     ud.spots=meetSpots(list.length);
