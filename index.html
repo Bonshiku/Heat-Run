@@ -546,6 +546,11 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
 .mwall::before{content:'';position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(#5a5a6e,#2a293a);border-top:4px solid #0b0614;box-shadow:inset 0 3px 0 #ffffff1a}
 .mwall::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#0b0614 1.4px,#0000 1.8px) 0 0/6px 6px;-webkit-mask:linear-gradient(90deg,#000 0%,#0000 30%,#0000 75%,#000 100%);mask:linear-gradient(90deg,#000 0%,#0000 30%,#0000 75%,#000 100%);opacity:.45}
 #intro.picking .mwall{opacity:0;pointer-events:none;transition:opacity .35s}
+.pick.car .pcards{display:none}
+.cnav{display:flex;align-items:center;gap:10px;align-self:flex-start;font:700 12px/1 inherit;letter-spacing:.12em;color:#9aa0b8}
+.cnav em{font-style:normal;min-width:44px;text-align:center}
+.cnav button{width:30px;height:30px;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
+.cnav button:disabled{opacity:.3;cursor:default}
 .sheet{position:absolute;top:clamp(44px,7vh,70px);right:clamp(18px,4vw,64px);width:min(800px,calc(100vw - 540px));box-sizing:border-box;color:#f4ecdd}
 .tw-h{position:relative;display:flex;align-items:flex-end;gap:18px;margin:0 0 6px 10px}
 .tw-h h2{margin:0;font:400 clamp(58px,6.4vw,98px)/.95 "Sedgwick Ave Display",cursive;color:#f4ecdd;-webkit-text-stroke:4px #0b0614;paint-order:stroke fill;text-shadow:5px 6px 0 #ff2e88,9px 11px 0 #0b0614;transform:rotate(-4deg);transform-origin:left bottom;animation:sprayIn .5s .1s both}
@@ -1698,7 +1703,7 @@ $('post').addEventListener('click',e=>{
 function drawCarIn(c,B,sc){const k=c.getContext('2d');k.clearRect(0,0,c.width,c.height);const draw=()=>{k.clearRect(0,0,c.width,c.height);carShape(c.width/2,c.height/2,B.color,B.color,sc,0,B.model,k);};draw();if(B.model==='nitro'){const id=setInterval(()=>{if(!c.isConnected)return clearInterval(id);draw();},90);}}
 const TH={};function thumb(i){if(!G3.ok)return '';if(TH[i]==null){const B=LIST[i];try{TH[i]=G3.show.thumb(B.model,B.color,{});}catch(e){console.error(e);TH[i]='';}}return TH[i];}
 function heroCar(g,mode){if(!G3.ok)return;g=g||curCar();mode=mode||'vista';try{G3.show.mount($('heroGL'),g.model,g.color,Object.assign(carOpts(g),mode?{mode}:{}));if(mode==='pick')lotSync();}catch(e){console.error(e);}}
-function lotSync(){if(!G3.ok||!G3.show.lineup)return;try{G3.show.lineup(GARAGE.map(g=>({model:g.model,color:g.color,o:carOpts(g),lock:!carOK(g)})),CSEL);}catch(e){console.error(e);}}
+function lotSync(){if(!G3.ok||!G3.show.lineup)return;try{G3.show.lineup(GARAGE.map(g=>({model:g.model,color:g.color,o:carOpts(g),lock:!carOK(g),tag:g.rival!=null?'#'+(NLIST-g.rival):''})),CSEL);}catch(e){console.error(e);}}
 const CTH={};window.addEventListener('g3cars',()=>{for(const k in CTH)delete CTH[k];});function cthumb(g){if(!G3.ok)return '';if(CTH[g.id]==null){try{CTH[g.id]=G3.show.thumb(g.model,g.color,{spoiler:g.model==='std'?1:0});}catch(e){console.error(e);CTH[g.id]='';}}return CTH[g.id];}
 function renderListOnly(){renderList(true);}
 function renderList(only){
@@ -1913,18 +1918,19 @@ function deckMini(g){const n={},o=[];g.deck.forEach(id=>{if(!n[id]){n[id]=0;o.pu
 const PRIN=`<div class="prin"><div><b>1</b><span><u>Ta voiture = ton deck de départ.</u> Chaque voiture commence la run avec ses propres cartes.</span></div><div><b>2</b><span><u>Chaque tour, tu pioches 5 cartes</u> et joues celles que tu veux. Une carte fait avancer, mais chauffe le moteur (<i class="deg">2°</i>). Plus de 10° : il explose.</span></div><div><b>3</b><span><u>Ton deck grandit pendant la run</u> : +1 carte au choix à chaque victoire, et le garage peut en retirer. À la run suivante, retour au deck de départ.</span></div><div><b>4</b><span><u>Cartes roses</u> : jamais de tête-à-queue en virage. <u class="gold">★ Signature</u> : une carte unique à la voiture d'un rival.</span></div></div>`;
 function deckChips(g){const n={};g.deck.forEach(id=>n[id]=(n[id]||0)+1);return Object.keys(n).map(id=>`<span class="${CARDS[id].r==='s'?'s':''}">${CARDS[id].r==='s'?'★ ':''}${esc(CARDS[id].n)}${n[id]>1?' ×'+n[id]:''}</span>`).join('');}
 function pickRender(){const bt=beaten();
-  $('pick').classList.toggle('car',PSTEP==='car');$('pkick').textContent=PSTEP==='car'?'Le garage · 1/2':'En ville · 2/2';$('ptitle').textContent=PSTEP==='car'?'Choisis ta voiture':'Choisis ta cible';
+  $('pick').classList.toggle('car',PSTEP==='car');$('pkick').textContent=PSTEP==='car'?'Police semée · 1/2':'En ville · 2/2';$('ptitle').textContent=PSTEP==='car'?'Choisis ta voiture':'Choisis ta cible';
   if(PSTEP==='car'){
     $('pcards').innerHTML=GARAGE.map((g,i)=>{const ok=carOK(g),th=cthumb(g);
       return `<button class="pc ${ok?'':'lock'} ${i===CSEL?'on':''}" data-pk="${i}" style="--bc:${g.color}" ${ok?'':'aria-disabled="true"'} aria-label="${ok?esc(g.n):'Verrouillée'}">${th?`<img src="${th}" alt="">`:'<img alt="">'}${ok?'':'<span class="lk">🔒</span>'}<b style="color:${ok?g.color:'#777'}">${ok?esc(g.n):'???'}</b></button>`;}).join('');
     const g=GARAGE[CSEL],ok=carOK(g),D=deckStats(g),pip=(v,l)=>{v=Math.max(1,Math.min(5,Math.round(v)));return `<span class="pl">${l}</span><span class="pp">${[1,2,3,4,5].map(k=>`<i class="${k<=v?'f':''}"></i>`).join('')}</span>`;};$('pinfo').classList.add('car');
-    $('pinfo').innerHTML=ok?`<div class="ctop"><span class="nm" style="color:${g.color}">${esc(g.n)}</span><span class="tg" style="--bc:${g.color}">${esc(g.tag)}</span></div>
+    const nav=`<span class="cnav"><button data-cn="-1" ${CSEL?'':'disabled'} aria-label="Voiture précédente">‹</button><em>${CSEL+1} / ${GARAGE.length}</em><button data-cn="1" ${CSEL<GARAGE.length-1?'':'disabled'} aria-label="Voiture suivante">›</button></span>`;
+    $('pinfo').innerHTML=ok?`${nav}<div class="ctop"><span class="nm" style="color:${g.color}">${esc(g.n)}</span><span class="tg" style="--bc:${g.color}">${esc(g.tag)}</span></div>
       <p class="ctx">${esc(g.tx)}${g.sig?` <b class="gold">★ ${esc(CARDS[g.sig].n)}</b>`:''}</p>
       <div class="st3">${pip((D.spd-1.6)/2*5,'Vitesse')}${pip(D.cur+1,'Virages')}${pip((g.hp-18)/22*5,'Solidité')}${pip(g.ini-3,'Réflexes ⚡')}</div>
       <div class="dh">Tes ${D.n} cartes de départ <small>· survole pour lire</small></div><div class="mcs">${deckMini(g)}</div>
       <div class="cact"><button class="btn" id="pkGo">Prendre le volant <kbd>Entrée</kbd></button></div>`
-      :`<div class="ctop"><span class="nm" style="color:#888">🔒 Verrouillée</span></div><p class="ctx">Bats ${g.rival<=bt?esc(LIST[g.rival].n):'un rival plus fort'} pour gagner sa voiture.</p>`;
-    if($('pkGo'))$('pkGo').onclick=pickGo;pcScroll();return;}
+      :`${nav}<div class="ctop"><span class="nm" style="color:#888">#${NLIST-g.rival} · place vide</span></div><p class="ctx">Bats ${g.rival<=bt?esc(LIST[g.rival].n):'un rival plus fort'} pour gagner sa voiture.</p>`;
+    if($('pkGo'))$('pkGo').onclick=pickGo;$('pinfo').querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>pickSel(CSEL+(+b.dataset.cn)));pcScroll();return;}
   $('pinfo').classList.remove('car');{const B=LIST[PSEL];if(G3.ok)try{const was=G3.show.rvKey;G3.show.duel(B.model,B.color,{});if(was&&was!==B.model+B.color)setTimeout(()=>sfx('rev'),900);}catch(e){}}
   $('pcards').innerHTML=LIST.map((B,i)=>{const st=i<bt?'beat':i===bt?'cur':'lock';const th=thumb(i);
     return `<button class="pc ${st} ${i===PSEL?'on':''}" data-pk="${i}" style="--bc:${B.color}" ${st==='lock'?'aria-disabled="true"':''}>${th?`<img src="${th}" alt="">`:'<img alt="">'}<span class="st">${st==='beat'?'Rayé':st==='cur'?'À abattre':'Verrouillé'}</span><b style="color:${st==='lock'?'#777':B.color}">#${NLIST-i} ${st==='lock'?'???':esc(B.n)}</b><i>${st==='lock'?'Bats le précédent':esc(B.car)}</i></button>`;}).join('');
@@ -1936,8 +1942,11 @@ function pickRender(){const bt=beaten();
 function pcScroll(){const o=$('pcards').querySelector('.on');if(o)try{o.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}}
 function pickOpen(){MSTATE='pick';PSTEP='car';$('mfoot').firstElementChild.innerHTML='<kbd>←</kbd><kbd>→</kbd> Choisir';PSEL=Math.min(beaten(),NLIST-1);CSEL=GARAGE.indexOf(curCar());$('intro').classList.add('picking');menuSub(null);
   if(!G3.ok){pickRender();$('pick').hidden=false;return;}
-  fade(()=>{if(MSTATE!=='pick')return;$('intro').classList.remove('cinebg');heroCar(carOK(GARAGE[CSEL])?GARAGE[CSEL]:curCar(),'pick');try{G3.show.enter();}catch(e){}setTimeout(()=>sfx('nitro'),150);
-    setTimeout(()=>{if(MSTATE!=='pick'||PSTEP!=='car')return;pickRender();$('pick').hidden=false;},1900);},300);}
+  // « Jouer » : la voiture du menu trace et sème la police, puis on la retrouve dans une rue de la ville, où sont garées les autres
+  let esc=0;try{if(G3.show.mode==='vista'&&G3.show.chase.on){G3.show.escape();esc=1;sfx('nitro');}}catch(e){}
+  setTimeout(()=>fade(()=>{if(MSTATE!=='pick')return;$('intro').classList.remove('cinebg');heroCar(carOK(GARAGE[CSEL])?GARAGE[CSEL]:curCar(),'pick');try{G3.show.enter();}catch(e){}setTimeout(()=>sfx('rev'),100);setTimeout(()=>sfx('skid'),1750);
+    setTimeout(()=>{if(MSTATE==='pick'&&PSTEP==='car')siren(true);},2300);setTimeout(()=>siren(false),3700);
+    setTimeout(()=>{if(MSTATE!=='pick'||PSTEP!=='car')return;pickRender();$('pick').hidden=false;},4800);},300),esc?1150:0);}
 function pickClose(){if(MSTATE!=='pick')return;sfx('back');
   if(PSTEP==='target'){fade(()=>{PSTEP='car';if(G3.ok)try{G3.show.duel(null);}catch(e){}pickRender();heroCar(curCar(),'pick');},200);return;}
   $('mfoot').firstElementChild.innerHTML='<kbd>↑</kbd><kbd>↓</kbd> Choisir';$('pick').hidden=true;$('intro').classList.remove('picking');MSTATE='main';heroCar();if(CINE.bg)$('intro').classList.add('cinebg');
