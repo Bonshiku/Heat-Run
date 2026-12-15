@@ -1756,7 +1756,9 @@ const COPM=()=>makeCar('std','#e4e7ee',{cop:1,copm:'patrouille'});
 cine.play=(canvas,model,color,o)=>{if(!cine.v)cine.init(canvas);const v=cine.v,S=v.scene;
   if(cine.cars)cine.cars.forEach(c=>S.remove(c));
   cine.hero=makeCar(model||'std',color||'#2ee6ff',Object.assign({},o||{}));
-  cine.riv=RIV.map(([m,c])=>makeCar(m,c,{}));cine.vega=GLB.n1.scene?makeCar('n1','#eef1f5',{}):makeCar('super','#ff3b3b',{spoiler:1});
+  // les deux rivales : jamais le même modèle que la voiture du joueur
+  {const hc=new T.Color(color||'#2ee6ff'),near=c=>{const q=new T.Color(c);return Math.abs(q.r-hc.r)+Math.abs(q.g-hc.g)+Math.abs(q.b-hc.b)<.45;};
+    cine.riv=[...RIV,['hatch','#ffe14d'],['bulle','#b388ff']].filter(([m,c])=>m!==model&&!near(c)).slice(0,2).map(([m,c])=>makeCar(m,c,{}));}cine.vega=GLB.n1.scene?makeCar('n1','#eef1f5',{}):makeCar('super','#ff3b3b',{spoiler:1});
   // 0-1 : arrivent par les côtés et partent après Vega ; 2-3 : derrière les rivales ; 4-5 : derrière la Carrée
   cine.cops=[0,1,2,3,4,5,6].map(i=>i===1&&GLB.fourgon.scene?makeCar('std','#e4e7ee',{cop:1,copm:'fourgon'}):COPM());
   cine.cars=[cine.hero,...cine.riv,cine.vega,...cine.cops];cine.cars.forEach(c=>{c.rotation.order='YZX';S.add(c);});
