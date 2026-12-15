@@ -1604,7 +1604,7 @@ show.thumb=(model,color,o)=>{if(!show.v)show.init();const v=show.v,c=v.canvas,ol
    ===================================================================== */
 const cine={v:null,on:false};
 // temps des plans (s, depuis le début de la 3D)
-const CN={p2:3.5,p3:5.8,p4:7.2,p5:8.3,p6:10.2,p7:11.4,p7b:12.2,p8:13.0,p9:15.9,p10:19.0,end:22.0,brake:8.0,stop:9.4,vin:7.2,vega:13.3,copIn:10.4,copStop:11.95,siren:11.4,cop1:13.75,cop2:14.0,copIn2:12.6,go:16.3,nitro:19.5};
+const CN={p2:3.5,p3:5.8,p4:7.2,p5:8.3,p6:10.2,p7:11.4,p7b:12.2,p8:13.0,p9:15.9,p10:19.0,end:22.0,brake:8.0,stop:9.4,vin:7.2,vega:13.3,copIn:10.4,copStop:11.95,siren:11.0,cop1:13.75,cop2:14.0,copIn2:12.6,go:16.3,nitro:19.5};
 function cPathBuild(pts,R){const S=[];let s=0;
   const push=(x,z)=>{if(S.length){const p=S[S.length-1];const d=Math.hypot(x-p.x,z-p.z);if(d<1e-6)return;s+=d;}S.push({x,z,s,th:0});};
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;
@@ -1673,7 +1673,7 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
   for(let i=0;i<40;i++){const b=makeBuilding(rr(10,18),rr(20,50),rr(10,16),rnd()<.5);b.position.set(AVX+rr(-200,200),-2,-rr(360,460));S.add(b);}
   // voitures garées / arrêtées au feu
   const pc=['#7a1e28','#24365e','#9a9a9a','#2c2c33','#1d5a44','#9a7a2a'];
-  for(const [x,z,ry] of[[AVX-AVW+1.2,-75,-Math.PI/2]]){
+  for(const [x,z,ry] of[]){
     const c=liveCar(CIVIL[Math.floor(rnd()*CIVIL.length)],pc[Math.floor(rnd()*pc.length)],{keepPaint:1});c.position.set(x,0,z);c.rotation.y=ry;S.add(c);}
   cine.lights=[];for(let i=0;i<5;i++){const l=new T.PointLight(0xffa24a,1.7,24,2);S.add(l);cine.lights.push(l);}
   cine.rain=makeRain(2200,70,26,60);S.add(cine.rain);
@@ -1689,8 +1689,9 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
   cine.sirG=[glowSprite(0xff2030,3,0),glowSprite(0x2050ff,3,0)];cine.sirG.forEach(g=>{ACC(g.material);S.add(g);});
   cine.path=cPathBuild([[AVX,CZ0],[AVX,-330]],6);
   // après Vega : le n°1 file à droite vers la bretelle, les deux patrouilles des côtés derrière lui
-  cine.pV=cPathBuild([[VX,VZ],[AVX-.5,VZ],[AVX-.5,-330]],3);
+  cine.pV=cPathBuild([[VX,VZ],[AVX+1,VZ],[AVX+1,-330]],2);
   cine.pK1=cPathBuild([[AVX-90,XZ-2.5],[AVX-3.4,XZ-2.5],[AVX-3.4,-330]],4);
+  cine.pK3=cPathBuild([[AVX-90,XZ+1.5],[AVX-5.4,XZ+1.5],[AVX-5.4,-330]],3.5);
   cine.pK2=cPathBuild([[AVX+90,XZ-2.5],[AVX+2.6,XZ-2.5],[AVX+2.6,-330]],4);
   // la rivale de gauche tourne à gauche, celle de droite à droite (chemins qui partent de loin derrière, pour leurs patrouilles)
   cine.pL=cPathBuild([[AVX-4,200],[AVX-4,XZ+2.4],[AVX-200,XZ+2.4]],5);
@@ -1738,7 +1739,7 @@ cine.play=(canvas,model,color,o)=>{if(!cine.v)cine.init(canvas);const v=cine.v,S
   cine.hero=makeCar(model||'std',color||'#2ee6ff',Object.assign({},o||{}));
   cine.riv=RIV.map(([m,c])=>makeCar(m,c,{}));cine.vega=GLB.n1.scene?makeCar('n1','#eef1f5',{}):makeCar('super','#ff3b3b',{spoiler:1});
   // 0-1 : arrivent par les côtés et partent après Vega ; 2-3 : derrière les rivales ; 4-5 : derrière la Carrée
-  cine.cops=[0,1,2,3,4,5].map(COPM);
+  cine.cops=[0,1,2,3,4,5,6].map(i=>i===1&&GLB.fourgon.scene?makeCar('std','#e4e7ee',{cop:1,copm:'fourgon'}):COPM());
   cine.cars=[cine.hero,...cine.riv,cine.vega,...cine.cops];cine.cars.forEach(c=>{c.rotation.order='YZX';S.add(c);});
   cine.hero.add(cine.flame);cine.flame.position.set(-cine.hero.userData.L/2,.42,0);cine.flame.visible=false;
   canvas.style.opacity='';cine.t0=performance.now();cine.last=performance.now();cine.smoke.forEach(p=>{p.life=0;p.s.visible=false;});cine.sparks.forEach(p=>{p.life=0;p.s.visible=false;});cine.semit=0;cine.hit={};cine.fixT=null;
@@ -1778,19 +1779,27 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   else{const u=t-CN.vega,[vs,vv]=goS(t,CN.vega,24,0);cPlace(cine.vega,cine.pV,vs,0,.4*(1-sm(u/.3))-.6*Math.sin(Math.PI*cl((u-.15)/1.1)));cine.vega.userData.trailV=vv;}
   if(t<CN.vega)cine.vega.userData.trailV=t<CN.vin+1.1?30:0;
   if((t>CN.vin+.05&&t<CN.vin+1.1))cRear(cine.vega,34,dt,1);if(t>CN.vega-.35&&t<CN.vega+1.3)cRear(cine.vega,40,dt,1.2);
-  // --- police, 1re vague : une par chaque côté de la rue transversale, drift à l'arrêt, puis derrière Vega
-  const K=cine.cops,sS=81;
-  [[0,cine.pK1,CN.copStop,CN.cop1,.55],[1,cine.pK2,CN.copStop+.8,CN.cop2,-.55]].forEach(([i,Pk,tS,tG,dr])=>{const m=K[i];let s,dy=dr*sm((t-tS+.75)/.6)*(1-sm((t-tG)/.6)),sp;
-    if(t<tG){const a=24,tb=32/a,db=32*32/(2*a);s=t<tS-tb?sS-db-32*(tS-tb-t):t<tS?sS-.5*a*(tS-t)**2:sS;sp=t<tS-tb?32:t<tS?a*(tS-t):0;}
-    else{const [gs,gv]=goS(t,tG,20,0);s=sS+gs;sp=gv;}
-    m.visible=t>CN.copIn&&t<CN.p10;cPlace(m,Pk,s,0,dy);m.userData.trailV=sp;
-    if(t>tS-.8&&t<tS+.1)cRear(m,24,dt,1);if(t>tG&&t<tG+.7)cRear(m,18,dt,.9);});
+  // --- police, 1re vague : la patrouille garée au fond de l'avenue (on la voit depuis le début) allume tout et fonce leur barrer la route ;
+  //     renforts : le fourgon par la droite (il reste en travers, barrage) et une 2e patrouille par la gauche ; les deux patrouilles font demi-tour derrière Vega
+  const K=cine.cops,sV=goS(t,CN.vega,24,0)[0];
+  // poursuite de Vega depuis une pose arrêtée : glisse et pivote jusqu'à son chemin
+  const cChase=(m,x0,z0,y0,tG,gap,bd)=>{const u=t-tG,k=sm(u/bd),p=cAt(cine.pV,Math.max(9,sV-gap),0,{});let d=-p.th-y0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+    cPut(m,x0+(p.x-x0)*k,z0+(p.z-z0)*k,y0+d*k);m.userData.trailV=30;if(u<.8)cRear(m,22,dt,1);};
+  {const m=K[0],tS=CN.copStop,t0=CN.siren+.15,zP=-75,zS=XZ-6,x0=AVX-4.8,q=cl((t-t0)/(tS-t0)),z=zP+(zS-zP)*sm(q),yaw=-Math.PI/2+.9*sm((t-tS+.6)/.6);
+    m.visible=t>CN.p4-.5&&t<CN.p10;
+    if(t<CN.cop1){cPut(m,x0,z,yaw);m.userData.trailV=q>0&&q<1?(zS-zP)/(tS-t0)*6*q*(1-q):0;if(t>tS-.6&&t<tS+.1)cRear(m,24,dt,1);if(t>t0&&t<t0+.4)cRear(m,20,dt,.8);}
+    else cChase(m,x0,zS,-Math.PI/2+.9,CN.cop1,11,.9);}
+  [[1,cine.pK2,CN.copStop+.65,99,-.95,81],[6,cine.pK3,CN.copStop+.95,CN.cop2,.5,76]].forEach(([i,Pk,tS,tG,dr,sE])=>{const m=K[i];m.visible=t>CN.copIn&&t<CN.p10;
+    if(t>=tG){const p=cAt(Pk,sE,0,{});cChase(m,p.x,p.z,-p.th+dr,tG,22,1.2);return;}
+    const a=24,tb=32/a,db=32*32/(2*a),s=t<tS-tb?sE-db-32*(tS-tb-t):t<tS?sE-.5*a*(tS-t)**2:sE;
+    cPlace(m,Pk,Math.max(0,s),0,dr*sm((t-tS+.75)/.6));m.userData.trailV=t<tS-tb?32:t<tS?a*(tS-t):0;
+    if(t>tS-.8&&t<tS+.1)cRear(m,24,dt,1);});
   // --- police, 2e vague : arrive par derrière et se colle aux trois
   const sR=k=>RS0+goS(t,GO[k],CA*.95,0)[0],sH=hs0+goS(t,CN.go,CA,1)[0],g10=sm((t-CN.p10)/1.5);
   [[2,cine.pL,sR('R'),GO.R+.3,9],[3,cine.pR,sR('B'),GO.B+.3,9]].forEach(([i,Pk,sT,tA,gap])=>{const m=K[i];const s=cFollow(sT,t,tA,gap);m.visible=t>CN.copIn2&&t<CN.p10;cPlace(m,Pk,Math.max(0,s));m.userData.trailV=t<tA?40:30;});
   [[4,13-5*g10,0],[5,24-12*g10,-2.6]].forEach(([i,gap,lat])=>{const m=K[i];m.visible=t>CN.copIn2;cPlace(m,P,Math.max(0,cFollow(sH,t,CN.go+.3,gap)),lat);m.userData.trailV=t<CN.go+.3?40:hv;});
   const on=Math.floor(now/140)%2;
-  K.forEach((m,i)=>{const sOn=t>(i<2?CN.siren:CN.copIn2),b=m.userData.bar;if(b){b[0].color.setHex(sOn&&on?0xff2030:0x300508);b[1].color.setHex(sOn&&!on?0x2050ff:0x081030);}});
+  K.forEach((m,i)=>{const sOn=t>(i<2||i===6?CN.siren:CN.copIn2),b=m.userData.bar;if(b){b[0].color.setHex(sOn&&on?0xff2030:0x300508);b[1].color.setHex(sOn&&!on?0x2050ff:0x081030);}});
   {const c0=(t<CN.p9?K[0]:K[4]).position,sOn=t>CN.siren;cine.sirL[0].position.set(c0.x,c0.y+2.2,c0.z-.6);cine.sirL[1].position.set(c0.x,c0.y+2.2,c0.z+.6);cine.sirL[0].intensity=sOn?(on?3.2:.2):0;cine.sirL[1].intensity=sOn?(on?.2:3.2):0;
     cine.sirG[0].position.set(c0.x,c0.y+1.8,c0.z);cine.sirG[1].position.set(c0.x,c0.y+1.8,c0.z);cine.sirG[0].material.opacity=sOn&&on?.9:0;cine.sirG[1].material.opacity=sOn&&!on?.9:0;}
   // feux du carrefour : rouge pour l'avenue, vert au départ
@@ -1827,7 +1836,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   else if(t<CN.p7){// plan 6 : face à face, par-dessus la Carrée
     const u=(t-CN.p6)/(CN.p7-CN.p6);cam.position.set(AVX-4.2,1.5,VZ-7.5+1.2*u);look.set(AVX+.8,.9,ZSTOP-1);fov=44-3*u;}
   else if(t<CN.p8){// plan 7 : sirènes, deux patrouilles débouchent des deux côtés et les coincent
-    if(t<CN.p7b){cam.position.set(AVX-2,1.1,XZ+1);look.set(AVX-40,1.4,XZ-3);}else{cam.position.set(AVX+4,1.3,XZ-.5);look.set(AVX+40,1.4,XZ-3);}fov=46;}
+    if(t<CN.p7b){cam.position.set(AVX+2.5,1.1,XZ+1);look.set(AVX-4,1.3,XZ-40);}else{cam.position.set(AVX+4,1.3,XZ-.5);look.set(AVX+40,1.4,XZ-3);}fov=46;}
   else if(t<CN.p9){// plan 8 : le n°1 fait patiner et file droit sur nous, les deux patrouilles derrière
     cam.position.set(AVX+5.4,.7,XZ-28);look.set(AVX-.5,1.2,XZ+2);fov=44;shk=t>CN.vega-.3&&t<CN.vega+.6?.03:0;}
   else if(t<CN.p10){// plan 9 : vu du ciel, la 2e vague arrive, chacun part de son côté

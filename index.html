@@ -1789,7 +1789,7 @@ function startIntro(){const c=$('cine');CINE.on=true;CINE.stage=0;CINE.gl=true;M
   if(!G3.ok||!G3.cine){cineAt(2600,cineEnd);return;}
   try{G3.cine.init($('cineGL'));}catch(e){console.error(e);}
   const t0=performance.now(),g=curCar(),wait=()=>{if(!CINE.on||CINE.stage)return;const el=performance.now()-t0;
-    if(el>=500&&(el>7000||G3.glbReady([g.model,'patrouille','roadster','brutus','n1'])))go3D();else setTimeout(wait,100);};
+    if(el>=500&&(el>7000||G3.glbReady([g.model,'patrouille','fourgon','roadster','brutus','n1'])))go3D();else setTimeout(wait,100);};
   setTimeout(wait,100);}
 function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   try{const g=curCar();G3.cine.play($('cineGL'),g.model,g.color,carOpts(g));}catch(e){console.error(e);return cineEnd();}
@@ -1804,7 +1804,7 @@ function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   cineAt(8100,()=>cSnd('skid'));      // plan 5 : les trois pilent en drift
   cineAt(8500,()=>cSnd('skid'));
   cineAt(10500,()=>cSnd('rev'));      // plan 6 : face à face
-  cineAt(11400,()=>cSir(true));       // plan 7 : sirènes, deux patrouilles par les côtés
+  cineAt(11000,()=>cSir(true));       // la patrouille du fond allume tout
   cineAt(11600,()=>cSnd('skid'));
   cineAt(12300,()=>cSnd('rev'));
   cineAt(13000,()=>cSnd('rev'));      // plan 8 : le n°1 fait patiner
