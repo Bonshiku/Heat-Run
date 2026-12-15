@@ -1544,16 +1544,12 @@ const GX0=-12,GX1=10,GZ=8,GH=5.2,DW=3.6,DH=3.8,SX=GX1+7;
 const GPROPS=[{x:GX0+.5,z:0,th:0,l:1,w:4.6},{x:GX0+.9,z:-(GZ-.9),th:0,l:1,w:1},{x:GX0+.9,z:GZ-.9,th:0,l:1,w:1},{x:GX0+2.35,z:-(GZ-1.2),th:0,l:.9,w:1.7},{x:-6,z:-(GZ-.4),th:0,l:1.3,w:.75},{x:2.05,z:-(GZ-.75),th:0,l:1.1,w:1},{x:6.8,z:-(GZ-.7),th:0,l:.6,w:1},{x:GX1-1.1,z:-(GZ-1),th:0,l:1.6,w:1.8},{x:GX1-1.2,z:GZ-1.1,th:0,l:1.4,w:1.4},{x:-1.5,z:GZ-.6,th:0,l:3.4,w:.9},{x:-5.7,z:GZ-.5,th:0,l:2.4,w:.8},{x:GX0+.35,z:-4.4,th:0,l:.7,w:1.4},{x:GX0+.45,z:4.5,th:0,l:.6,w:2.6},{x:-8.6,z:-(GZ-.45),th:0,l:.8,w:.9},{x:4.4,z:-(GZ-.45),th:0,l:.6,w:.6},{x:-1,z:-(GZ-.9),th:0,l:.8,w:.5},{x:3.6,z:GZ-.35,th:0,l:2.4,w:.8},{x:6.4,z:GZ-.55,th:0,l:1.4,w:1.1},{x:-9.6,z:GZ-.4,th:0,l:1.7,w:.8},{x:9.05,z:-4.85,th:0,l:1,w:1}];
 function rectHit(a,b,m){const ax=[[Math.cos(a.th),Math.sin(a.th)],[-Math.sin(a.th),Math.cos(a.th)]],bx=[[Math.cos(b.th),Math.sin(b.th)],[-Math.sin(b.th),Math.cos(b.th)]],d=[b.x-a.x,b.z-a.z];
   for(const u of[...ax,...bx]){const ra=a.l/2*Math.abs(u[0]*ax[0][0]+u[1]*ax[0][1])+a.w/2*Math.abs(u[0]*ax[1][0]+u[1]*ax[1][1]),rb=b.l/2*Math.abs(u[0]*bx[0][0]+u[1]*bx[0][1])+b.w/2*Math.abs(u[0]*bx[1][0]+u[1]*bx[1][1]);if(Math.abs(d[0]*u[0]+d[1]*u[1])>ra+rb+m)return false;}return true;}
-function meetSpots(n){const out=[];
-  for(let i=0;i<n;i++){let best=null;
-    for(let k=0;k<2000&&!best;k++){const h=j=>{const v=Math.sin(i*127.1+k*71.3+j*311.7)*43758.5;return v-Math.floor(v);};
-      const x=GX0+2.6+h(1)*(GX1-GX0-6),z=(h(2)*2-1)*(GZ-1.4),cx=(GX0+GX1)/2-2,th=Math.atan2(-z*.6,cx-x)+(h(3)-.5)*1.3,c={x,z,th,l:4.8,w:2.3};
-      const cs=Math.abs(Math.cos(th)),sn=Math.abs(Math.sin(th)),hx=cs*c.l/2+sn*c.w/2,hz=sn*c.l/2+cs*c.w/2;
-      let ok=x-hx>GX0+.3&&x+hx<GX1-.5&&Math.abs(z)+hz<GZ-.3;
-      // passage libre de la porte jusqu'au milieu du garage
-      if(ok&&x+hx>GX0+7&&Math.abs(z)-hz<2)ok=false;
-      for(const o of out.concat(GPROPS))if(ok&&rectHit(c,o,.45))ok=false;if(ok)best=c;}
-    out.push(best||{x:GX0+3+i*2.5,z:(i%2?1:-1)*(GZ-2),th:0,l:4.8,w:2.3});}
+// places du garage : la voiture qui arrive fait demi-tour au fond et s'arrête face à la porte (HSPOT) ;
+// les autres sont garées en épi le long des murs, nez vers l'allée centrale et vers la porte, en quinconce, pour pouvoir sortir en marche avant
+const HSPOT={x:-5,z:1.4,th:-.2,l:4.8,w:2.3,hero:1};
+const SLOTS=[[-1.4,4.6,-1],[0.4,-4.6,1],[2.2,4.6,-1],[3.8,-4.6,1],[5.6,4.6,-1],[-3.2,-4.6,1],[-9.6,-5.4,0]].map(([x,z,sd])=>({x,z,th:sd?sd*(Math.PI/2-.5):.35,l:4.8,w:2.3}));
+function meetSpots(n,hi){const out=[];let k=0;
+  for(let i=0;i<n;i++){if(i===hi||(hi<0&&i===0)){out.push({...HSPOT});continue;}out.push({...(SLOTS[k++]||{x:GX0+3+i*2.5,z:-(GZ-2),th:0,l:4.8,w:2.3})});}
   return out;}
 function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.userData={lamps:[],cars:[],key:'',tags:[]};seed=771;
   const floor=new T.MeshPhongMaterial({color:DRAW?0x5e5c58:0x1e1f24,shininess:40,specular:0x2a2b30});
@@ -1605,16 +1601,42 @@ function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.u
 function lotCops(){const ud=show.lot.userData;if(ud.cops&&ud.copV===GLBV)return ud.cops;if(ud.cops)ud.cops.forEach(m=>show.lot.remove(m));ud.copV=GLBV;
   ud.cops=[0,1].map(()=>{const m=vistaCar('std','#1a1c2a',{cop:1,copm:'patrouille'});m.userData.siren=[glowSprite(0xff2030,2.2,0),glowSprite(0x2050ff,2.2,0)];m.userData.siren.forEach((q,i)=>{ACC(q.material);q.position.set(0,1.75,(i?1:-1)*.4);m.add(q);});m.visible=false;show.lot.add(m);return m;});return ud.cops;}
 // chemins : arrivée (débouche de la transversale, tourne à droite, file au milieu du rassemblement puis glisse à sa place) et départ
-const LOTIN=1.8,LOTSL=1.0,LOTCOP=[2.9,3.25],LOTCAM=[4.4,5.5];
-function lotPaths(P){const k=P.x+','+P.z;if(lotPaths.k!==k){lotPaths.k=k;const nx=Math.cos(P.th),nz=Math.sin(P.th),Q={x:Math.max(GX0+4,Math.min(GX1-3.5,P.x+nx*3.4)),z:0};lotPaths.Q=Q;
-  lotPaths.in=cPathBuild([[SX-1.8,-70],[SX-1.8,0],[Q.x,0]],6);
-  lotPaths.out=cPathBuild([[P.x,P.z],[P.x+nx*2.6,P.z+nz*2.6],[Math.max(P.x+nx*2.6+2.5,GX1-5),0],[SX+1.8,0],[SX+1.8,90]],2.4);}return lotPaths;}
+const LOTIN=1.8,LOTSL=1.4,LOTCOP=[2.9,3.25],LOTCAM=[4.4,5.5];
+// trajectoires du garage : courbes d'Hermite continues, toujours en marche avant ; pour chaque place, on garde la courbe qui évite le mieux les autres voitures, les meubles et les murs
+function hermPts(a,ta,b,tb,k0,k1,n,out){const ax=Math.cos(ta)*k0,az=Math.sin(ta)*k0,bx=Math.cos(tb)*k1,bz=Math.sin(tb)*k1;
+  for(let i=1;i<=n;i++){const t=i/n,t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2,h11=t3-t2;out.push({x:h00*a.x+h10*ax+h01*b.x+h11*bx,z:h00*a.z+h10*az+h01*b.z+h11*bz});}return out;}
+function mkPath(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));return{pts,c,L:c[c.length-1]};}
+function pAt(p,s,o){s=Math.max(0,Math.min(p.L,s));let lo=0,hi=p.c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(p.c[m]<=s)lo=m;else hi=m;}
+  const a=p.pts[lo],b=p.pts[hi],f=(s-p.c[lo])/Math.max(1e-6,p.c[hi]-p.c[lo]);o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f;return o;}
+function pTh(p,s){s=Math.max(.4,Math.min(p.L-.4,s));const a=pAt(p,s-.4,{}),b=pAt(p,s+.4,{});return Math.atan2(b.z-a.z,b.x-a.x);}
+const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
+function pathPen(p,others){let pen=p.L*.01,pt=null;const o={},P=p.pts;
+  // virages trop serrés (rayon < 3 m) : très pénalisés, pour qu'il n'y ait ni pivot sur place ni rebroussement
+  for(let i=2;i<P.length;i++){const l1=Math.hypot(P[i-1].x-P[i-2].x,P[i-1].z-P[i-2].z),l2=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);if(l1<1e-4||l2<1e-4){pen+=50;continue;}
+    const d=Math.abs(wrapA(Math.atan2(P[i].z-P[i-1].z,P[i].x-P[i-1].x)-Math.atan2(P[i-1].z-P[i-2].z,P[i-1].x-P[i-2].x))),kap=d/((l1+l2)/2);if(kap>.33)pen+=(kap-.33)*40*l2;}
+  for(let s=0;s<=p.L;s+=.6){pAt(p,s,o);if(o.x>GX1+.6)break;const th=pTh(p,s);if(pt!=null)pen+=Math.abs(wrapA(th-pt))*.15;pt=th;
+    const cs=Math.abs(Math.cos(th)),sn=Math.abs(Math.sin(th)),hx=cs*2.15+sn,hz=sn*2.15+cs;
+    if(o.x<GX1-.6&&(Math.abs(o.z)+hz>GZ-.2||o.x-hx<GX0+.2))pen+=6;
+    if(o.x+hx>=GX1-.1&&Math.abs(o.z)+hz>DW-.15)pen+=8;
+    const c={x:o.x,z:o.z,th,l:4.3,w:2};for(const q of others)if(rectHit(c,{...q,l:4.3,w:2},.25))pen+=4;for(const q of GPROPS)if(rectHit(c,q,.1))pen+=4;}
+  return pen;}
+function bestHerm(head,a,ta,b,tb,tail,others){let best=null,bp=1e9;const K=[3,4.5,6.5,9,12,15];
+  for(const k0 of K)for(const k1 of K){const pts=head.slice();hermPts(a,ta,b,tb,k0,k1,48,pts);for(const q of tail)pts.push(q);const pa=mkPath(pts),pen=pathPen(pa,others);if(pen<bp){bp=pen;best=pa;}}
+  return best;}
+function lotPaths(P,others){const k=P.x+','+P.z+','+others.length;if(lotPaths.k!==k){lotPaths.k=k;
+  const D={x:GX1-1.2,z:0},R=SX-1.8-D.x,st=[{x:SX-1.8,z:-24}];for(let i=0;i<=24;i++){const a=i/24*Math.PI/2;st.push({x:D.x+R*Math.cos(a),z:-R+R*Math.sin(a)});}
+  if(P.hero){const C={x:-6.6,z:0},Rr=2.4,M={x:C.x,z:-Rr};hermPts(D,Math.PI,M,Math.PI,13,5,40,st);
+    for(let i=1;i<=36;i++){const f=-Math.PI/2-i/36*Math.PI;st.push({x:C.x+Rr*Math.cos(f),z:-Rr*Math.sin(f)*-1});}
+    hermPts({x:C.x,z:Rr},0,{x:P.x,z:P.z},P.th,2.4,2.4,16,st);lotPaths.in=mkPath(st);}
+  else lotPaths.in=bestHerm(st,D,Math.PI,{x:P.x,z:P.z},P.th,[],others);
+  const tl=hermPts(D,0,{x:SX+1.8,z:12},Math.PI/2,8,8,30,[]);tl.push({x:SX+1.8,z:90});
+  lotPaths.out=bestHerm([{x:P.x,z:P.z}],{x:P.x,z:P.z},P.th,D,0,tl,others);}return lotPaths;}
 function lotSmoke(ud,x,z,n){for(let i=0;i<n;i++){const p=ud.smoke.find(q=>q.life<=0);if(!p)break;p.life=1;p.s.visible=true;p.x=x+(Math.random()-.5)*.8;p.y=.3;p.z=z+(Math.random()-.5)*.8;p.vx=(Math.random()-.5)*1.2;p.vy=.3+Math.random()*.4;p.vz=(Math.random()-.5)*1.2;}}
 function lotInter(){const ud=show.lot.userData;if(ud.inter||ud.interBusy||!GLD)return;ud.interBusy=1;
   GLD.load('modeles/decor/garage_interieur.glb',gl=>{const s=gl.scene;s.traverse(n=>{if(n.isMesh){const nm=n.material&&n.material.name||'';n.material=decMat(n.material);if(/^Gar(Rouge|RougeSombre|Yellow|Bidon)$/.test(nm))ACC(n.material);}});ud.inter=s;show.lot.add(s);ud.boxes.visible=false;},undefined,e=>{ud.interBusy=0;console.warn('garage : intérieur introuvable',e);});}
 show.lineup=(list,sel)=>{if(!show.v)show.init();lotInter();show.lastLine=[list,sel];const ud=show.lot.userData,k=GLBV+JSON.stringify(list);
   if(ud.key!==k){ud.cars.forEach(c=>show.lot.remove(c));ud.tags.forEach(t=>show.lot.remove(t));ud.tags=[];
-    ud.spots=meetSpots(list.length);
+    ud.spots=meetSpots(list.length,sel);
     ud.cars=list.map((c,i)=>{const m=makeCar(c.model,c.color,c.o||{}),P=ud.spots[i];m.userData.lock=false;m.position.set(P.x,0,P.z);m.rotation.y=-P.th;show.lot.add(m);return m;});
     ud.key=k;ud.cam=null;ud.exitCam=null;}
   if(ud.sel!==sel){ud.sel=sel;ud.exitCam=null;ud.selT=performance.now();ud.puff=1;}};
@@ -1641,20 +1663,18 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
     show.ring.visible=e>0;if(e>0){const t=1-k;show.ring.scale.set(1+t*6,1+t*6,1);show.ring.material.opacity=e*.9;}}
   else if(pick){const ud=show.lot.userData,X=show.exitT,E=show.fixE!=null?show.fixE:show.enterT!=null?(now-show.enterT)/1000:9,sel=ud.sel||0,car=ud.cars[sel],sm=smoothstep;
     if(!car){v.cam.position.set(6,2,6);v.cam.lookAt(0,.6,0);}else{
-    const P=ud.spots[sel],L=lotPaths(P),o={};
+    const P=ud.spots[sel],L=lotPaths(P,ud.spots.filter(q=>q!==P)),o={};
     show.amb.forEach(a=>a.o.intensity=a.i);
     const ccx=ud.cam?ud.cam.l[0]:P.x,ccz=ud.cam?ud.cam.l[2]:P.z;
     const near=ud.lamps.map(p=>({p,d:Math.hypot(p.x-ccx,p.z-ccz)})).sort((p,q)=>p.d-q.d);show.lights.forEach((l,i)=>{const n=near[i];if(n){l.position.copy(n.p);l.visible=true;l.intensity=1.1;l.color.set(0xffc890);l.distance=16;}else l.visible=false;});
     const spin=(m,sp)=>m.traverse(q=>{if(q.userData&&q.userData.sp)q.userData.sp.rotation.y-=sp*dt*.5;});
     ud.cars.forEach((c,i)=>{if(i!==sel||(X==null&&E>=LOTIN+LOTSL)){const S=ud.spots[i];c.position.set(S.x,0,S.z);c.rotation.y=-S.th;c.rotation.z=0;}});
     // arrivée : elle débouche de la transversale, file au milieu du rassemblement et glisse à sa place en dérapage
-    if(X==null&&E<LOTIN+LOTSL&&!car.userData.lock){const Ls=L.in[L.in.length-1].s;
-      if(E<LOTIN){const q=E/LOTIN,s=Ls*(1-Math.pow(1-q,2.2));cAt(L.in,s,0,o);car.position.set(o.x,0,o.z);car.rotation.y=-o.th;car.rotation.z=0;car.userData.trailV=2.2*Ls/LOTIN*Math.pow(1-q,1.2);spin(car,car.userData.trailV);}
-      else{// glissade jusqu'à sa place : elle continue sur sa lancée (courbe), la caisse pivote en avance sur la trajectoire, sans à-coup
-        const q=(E-LOTIN)/LOTSL,e=1-Math.pow(1-q,3),er=1-Math.pow(1-q,2),Q=L.Q;cAt(L.in,Ls,0,o);const th0=o.th,dQ=Math.hypot(P.x-Q.x,P.z-Q.z),cx=Q.x+Math.cos(th0)*Math.min(3.2,dQ*.6),cz=Q.z+Math.sin(th0)*Math.min(3.2,dQ*.6);
-        const u=1-e,x=u*u*Q.x+2*u*e*cx+e*e*P.x,z=u*u*Q.z+2*u*e*cz+e*e*P.z;let d=P.th-th0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
-        car.position.set(x,0,z);car.rotation.y=-(th0+d*er);car.rotation.z=-.06*Math.sign(d)*Math.sin(Math.PI*q);car.userData.trailV=8*(1-q);spin(car,8*(1-q));
-        if(q<.85&&Math.random()<dt*40)lotSmoke(ud,car.position.x-Math.cos(car.rotation.y)*1.6,car.position.z+Math.sin(car.rotation.y)*1.6,1);}}
+    if(X==null&&E<LOTIN+LOTSL&&!car.userData.lock){const T=LOTIN+LOTSL,A=L.in,q=Math.min(1,Math.max(0,E)/T),sA=A.L*(1-Math.pow(1-q,2.2)),v=A.L*2.2*Math.pow(1-q,1.2)/T;
+      pAt(A,sA,o);const th=pTh(A,sA),a=(wrapA(pTh(A,sA+1.6)-th)+wrapA(pTh(A,sA+3.2)-th)+wrapA(pTh(A,sA+4.8)-th))/3,vf=Math.min(1,v/6),dr=Math.max(-1,Math.min(1,a*1.4))*vf;
+      let b=th+dr;b+=wrapA(P.th-b)*smoothstep((sA-(A.L-3.5))/3.5);
+      car.position.set(o.x,0,o.z);car.rotation.y=-b;car.rotation.z=-.05*Math.max(-1,Math.min(1,a))*vf;car.userData.trailV=v;spin(car,v);
+      if(Math.abs(dr)>.12&&o.x<GX1&&Math.random()<dt*45)lotSmoke(ud,o.x-Math.cos(b)*1.6,o.z-Math.sin(b)*1.6,1);}
     {let op=0;if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000;op=sm(t/.7);}else op=1-sm((E-LOTIN+.1)/.9);const hh=Math.max(.05,(DH-.12)*(1-op));ud.door.scale.y=hh/(DH-.12);ud.door.position.y=DH-hh/2;}
     // les patrouilles passent tout droit dans la rue, derrière le portail fermé : on ne voit que leurs gyrophares
     {const cops=lotCops(),f=Math.sin(now/70)>0;let on=0;cops.forEach((m,i)=>{const t=(E-LOTCOP[i])/1.6;m.visible=X==null&&t>0&&t<1;if(!m.visible)return;on=1;const z=-40+t*80;m.position.set(SX+1.8+(i?-.3:.2),0,z);m.rotation.y=-Math.PI/2;m.userData.trailV=50;spin(m,50);
@@ -1667,13 +1687,12 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
     if(ud.puff&&!car.userData.lock&&E>LOTCAM[1]){ud.puff=0;lotSmoke(ud,car.position.x-Math.cos(car.rotation.y)*2.2,car.position.z+Math.sin(car.rotation.y)*2.2,6);}
     for(const p of ud.smoke)if(p.life>0){p.life-=dt*.55;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const sc=.8+(1-p.life)*3;p.s.scale.set(sc,sc,1);p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.max(0,p.life)*.35;if(p.life<=0)p.s.visible=false;}
     // départ : elle sort de sa place, traverse le rassemblement et file vers la droite
-    if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,s=Math.max(0,t-.3),d=1.6*s+5*s*s;cAt(L.out,d,0,o);const th=o.th;cAt(L.out,d+2.6,0,o);
-      let a=o.th-th;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;cAt(L.out,d,0,o);
-      // drift : la caisse se met en travers dans les virages (en avance sur la trajectoire), et chasse de l'arrière au démarrage
-      const dr=Math.max(-1.15,Math.min(1.15,a*1.5))+(s<.7?Math.sin(s*15)*.22*(1-s/.7):0);
-      car.position.set(o.x,0,o.z);car.rotation.y=-(th+dr);car.rotation.z=-.05*Math.max(-1,Math.min(1,a));car.userData.trailV=2.2+11*s;spin(car,t<.3?30:car.userData.trailV+20*Math.abs(dr));
-      const rx=car.position.x-Math.cos(car.rotation.y)*1.7,rz=car.position.z+Math.sin(car.rotation.y)*1.7;
-      if((t<.3||Math.abs(dr)>.15)&&Math.random()<dt*(t<.3?60:50))lotSmoke(ud,rx,rz,t<.3||Math.abs(dr)>.45?2:1);}
+    if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,s0=Math.max(0,t-.3),B=L.out,sB=5.2*s0*s0,v=10.4*s0;
+      pAt(B,sB,o);const th=pTh(B,sB),a=(wrapA(pTh(B,sB+1.6)-th)+wrapA(pTh(B,sB+3.2)-th)+wrapA(pTh(B,sB+4.8)-th))/3,vf=Math.min(1,v/8)*smoothstep((sB-2.2)/3.5);
+      let b=th+Math.max(-1.1,Math.min(1.1,a*1.5))*vf+(s0<.8?Math.sin(s0*14)*.16*Math.min(1,s0*4)*(1-s0/.8):0);b+=wrapA(P.th-b)*(1-smoothstep(sB/1.2));
+      car.position.set(o.x,0,o.z);car.rotation.y=-b;car.rotation.z=-.05*Math.max(-1,Math.min(1,a))*vf;car.userData.trailV=v;spin(car,t<.3?30:v+15*Math.abs(a)*vf);
+      const rx=o.x-Math.cos(b)*1.7,rz=o.z-Math.sin(b)*1.7;
+      if((t<.4||Math.abs(a)*vf>.15)&&Math.random()<dt*(t<.4?60:50))lotSmoke(ud,rx,rz,t<.4||Math.abs(a)*vf>.45?2:1);}
     // caméra : plan large sur la rue pendant l'arrivée, puis elle se pose de trois-quarts face à la voiture choisie et glisse de l'une à l'autre
     // trois-quarts face, du côté le plus dégagé (vers le milieu du rassemblement) ; la voiture à droite de l'écran, la fiche à gauche
     const nar=v.w/v.h<1.2,cs=nar?1.45:1,nx=Math.cos(P.th),nz=Math.sin(P.th);let sx=Math.sin(P.th),sz=-Math.cos(P.th);
@@ -1689,11 +1708,12 @@ show.frame=(now)=>{const v=show.v;if(!v||!v.canvas.isConnected||!v.canvas.offset
       ud.camFor={k:sel,c:cB};}let fx=P.x-cB[0],fz=P.z-cB[2];const fln=Math.hypot(fx,fz);fx/=fln;fz/=fln;const rx=-fz,rz=fx,sh=nar?0:car.userData.lock?.7:1.1;
     const lB=[P.x+nx*.6-rx*sh,nar?.3:.7,P.z+nz*.6-rz*sh];
     if(!ud.cam)ud.cam={p:cB.slice(),l:lB.slice()};const kk=Math.min(1,dt*4);for(let j=0;j<3;j++){ud.cam.p[j]+=(cB[j]-ud.cam.p[j])*kk;ud.cam.l[j]+=(lB[j]-ud.cam.l[j])*kk;}
-    const k=sm((E-LOTCAM[0])/(LOTCAM[1]-LOTCAM[0])),cA=[GX0+.8,4.7,-GZ+.9],lA=[GX1+1,.2,1.2];
+    const k=sm((E-LOTCAM[0])/(LOTCAM[1]-LOTCAM[0])),cA=[GX0+.8,4.8,GZ-.9],lA=[(GX1+1)*.5+car.position.x*.5,.3,car.position.z*.5];
     v.cam.position.set(cA[0]+(ud.cam.p[0]-cA[0])*k+sw*.1*k,cA[1]+(ud.cam.p[1]-cA[1])*k+sw2*.04*k,cA[2]+(ud.cam.p[2]-cA[2])*k);v.cam.lookAt(lA[0]+(ud.cam.l[0]-lA[0])*k,lA[1]+(ud.cam.l[1]-lA[1])*k,lA[2]+(ud.cam.l[2]-lA[2])*k);
     // au départ, la caméra recule et monte pour la regarder traverser le rassemblement et filer
-    if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,f=sm(t/.55),cE=ud.exitCam||(ud.exitCam=(()=>{let b=null,bp=1e9;for(const cx of[-6.5,-4,-1.5,1.5,4])for(const sd of[-1,1]){const c={x:cx,z:sd*(GZ-2.2),th:0,l:.8,w:.8};let pen=(sd*P.z>0?3:0)+Math.abs(Math.hypot(cx-P.x,c.z-P.z)-8)*.3;for(const q of ud.spots)if(rectHit(c,q,1.6))pen+=20;for(const q of GPROPS)if(rectHit(c,q,.3))pen+=20;const w={};for(let dd=0;dd<26;dd+=.8){cAt(L.out,dd,0,w);if(w.x<GX1&&Math.hypot(w.x-cx,w.z-c.z)<4.2){pen+=15;break;}}if(pen<bp){bp=pen;b=[cx,2.7,c.z];}}return b;})()),p=ud.cam.p;v.cam.position.set(p[0]+(cE[0]-p[0])*f,p[1]+(cE[1]-p[1])*f,p[2]+(cE[2]-p[2])*f);
+    if(X!=null){const t=show.fixX!=null?show.fixX:(now-X)/1000,f=sm(t/.55),cE=[GX0+1.2,4.3,(P.z>0?-1:1)*(GZ-1.3)],p=ud.cam.p;v.cam.position.set(p[0]+(cE[0]-p[0])*f,p[1]+(cE[1]-p[1])*f,p[2]+(cE[2]-p[2])*f);
       const l=ud.cam.l,g=sm(t/.45);v.cam.lookAt(l[0]+(car.position.x-l[0])*g,l[1]+(.6-l[1])*g,l[2]+(car.position.z-l[2])*g);}
+    {const fv=X!=null?32+22*sm((show.fixX!=null?show.fixX:(now-X)/1000)/.6):60-28*k;if(Math.abs(v.cam.fov-fv)>.01){v.cam.fov=fv;v.cam.updateProjectionMatrix();}}
     show.key3.position.set(P.x+nx*3,4.4,P.z+nz*3);show.key3.target.position.set(P.x,0,P.z);show.key3.intensity=1.3;
     show.rim.position.set(P.x-nx*3,1.8,P.z-nz*3);show.rim.intensity=1.2;}}
   else cityFrame(now,dt,v,v.w/v.h>1.1);
@@ -2007,5 +2027,5 @@ race.bendJS=bendJS;
 race.dirs=(Tk,NL)=>{const RW=NL*LW,X0=-40,X1=(Tk.len+1)*CW+70,d={};if(!window.HRTrace)return d;const tr=window.HRTrace.build(Tk,{RW,X0:X0-20,X1:X1+20,CW});for(const q of tr.turns)d[q.cell]=Math.sign(q.A)||1;return d;};
 // réglage du rendu des décors Blender (tests) : à appeler avant la course
 const decLook=(fix,lit)=>{DECFIX=fix;DECLIT=lit;for(const k of Object.keys(DECM))if(DECM[k].map){const t=DECM[k].map;t.encoding=fix?T.LinearEncoding:T.sRGBEncoding;t.needsUpdate=true;delete DECM[k];}};
-window.G3={glbReady:ks=>ks.every(k=>!GLB[k]||GLB[k].scene),useZones,decState:()=>Object.keys(DEC).filter(k=>DEC[k].scene),rc:rigidClear,ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
+window.G3={rectHit,glbReady:ks=>ks.every(k=>!GLB[k]||GLB[k].scene),useZones,decState:()=>Object.keys(DEC).filter(k=>DEC[k].scene),rc:rigidClear,ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
 })();
