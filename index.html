@@ -1929,7 +1929,7 @@ function pickRender(){const bt=beaten();
       <div class="st3">${pip((D.spd-1.6)/2*5,'Vitesse')}${pip(D.cur+1,'Virages')}${pip((g.hp-18)/22*5,'Solidité')}${pip(g.ini-3,'Réflexes ⚡')}</div>
       <div class="dh">Tes ${D.n} cartes de départ <small>· survole pour lire</small></div><div class="mcs">${deckMini(g)}</div>
       <div class="cact"><button class="btn" id="pkGo">Prendre le volant <kbd>Entrée</kbd></button></div>`
-      :`${nav}<div class="ctop"><span class="nm" style="color:#888">#${NLIST-g.rival} · place vide</span></div><p class="ctx">Bats ${g.rival<=bt?esc(LIST[g.rival].n):'un rival plus fort'} pour gagner sa voiture.</p>`;
+      :`${nav}<div class="ctop"><span class="nm" style="color:#888">#${NLIST-g.rival} · sous la bâche</span></div><p class="ctx">Bats ${g.rival<=bt?esc(LIST[g.rival].n):'un rival plus fort'} pour gagner sa voiture.</p>`;
     if($('pkGo'))$('pkGo').onclick=pickGo;$('pinfo').querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>pickSel(CSEL+(+b.dataset.cn)));pcScroll();return;}
   $('pinfo').classList.remove('car');{const B=LIST[PSEL];if(G3.ok)try{const was=G3.show.rvKey;G3.show.duel(B.model,B.color,{});if(was&&was!==B.model+B.color)setTimeout(()=>sfx('rev'),900);}catch(e){}}
   $('pcards').innerHTML=LIST.map((B,i)=>{const st=i<bt?'beat':i===bt?'cur':'lock';const th=thumb(i);
@@ -1945,8 +1945,8 @@ function pickOpen(){MSTATE='pick';PSTEP='car';$('mfoot').firstElementChild.inner
   // « Jouer » : la voiture du menu trace et sème la police, puis on la retrouve dans une rue de la ville, où sont garées les autres
   let esc=0;try{if(G3.show.mode==='vista'&&G3.show.chase.on){G3.show.escape();esc=1;sfx('nitro');}}catch(e){}
   setTimeout(()=>fade(()=>{if(MSTATE!=='pick')return;$('intro').classList.remove('cinebg');heroCar(carOK(GARAGE[CSEL])?GARAGE[CSEL]:curCar(),'pick');try{G3.show.enter();}catch(e){}setTimeout(()=>sfx('rev'),100);setTimeout(()=>sfx('skid'),1750);
-    setTimeout(()=>{if(MSTATE==='pick'&&PSTEP==='car')siren(true);},2300);setTimeout(()=>siren(false),3700);
-    setTimeout(()=>{if(MSTATE!=='pick'||PSTEP!=='car')return;pickRender();$('pick').hidden=false;},4800);},300),esc?1150:0);}
+    setTimeout(()=>{if(MSTATE==='pick'&&PSTEP==='car')siren(true);},2800);setTimeout(()=>siren(false),4600);
+    setTimeout(()=>{if(MSTATE!=='pick'||PSTEP!=='car')return;pickRender();$('pick').hidden=false;},5700);},300),esc?1150:0);}
 function pickClose(){if(MSTATE!=='pick')return;sfx('back');
   if(PSTEP==='target'){fade(()=>{PSTEP='car';if(G3.ok)try{G3.show.duel(null);}catch(e){}pickRender();heroCar(curCar(),'pick');},200);return;}
   $('mfoot').firstElementChild.innerHTML='<kbd>↑</kbd><kbd>↓</kbd> Choisir';$('pick').hidden=true;$('intro').classList.remove('picking');MSTATE='main';heroCar();if(CINE.bg)$('intro').classList.add('cinebg');
