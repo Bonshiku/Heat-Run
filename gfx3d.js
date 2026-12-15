@@ -1727,7 +1727,11 @@ cine.init=(canvas)=>{const v=cine.v=makeView(canvas,{fov:40,fog:.012,bloom:.85})
   {const h=cine.heli=new T.Group(),cm=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
     const cone=new T.Mesh(new T.ConeGeometry(5.2,42,28,1,true),cm);cone.position.y=13;h.add(cone);cine.heliCone=cone;
     const body=new T.Group();body.position.y=34.5;body.add(box(3.4,1.3,1.4,mDark(),0,0,0));body.add(box(3,.18,.2,mDark(),-2.8,.3,0));const rot=box(7,.05,.25,mDark(),0,.85,0);body.add(rot);cine.rotor=rot;h.add(body);
-    h.visible=false;S.add(h);cine.heliL=new T.SpotLight(0xffffff,0,60,.16,.5,1);S.add(cine.heliL);S.add(cine.heliL.target);}
+    h.visible=false;S.add(h);cine.heliL=new T.SpotLight(0xffffff,0,60,.16,.5,1);S.add(cine.heliL);S.add(cine.heliL.target);
+    // patin de l'hélico vu depuis la porte (plan 9) + tache du projecteur au sol
+    const sk=cine.skid=new T.Group(),dk=mDark();sk.add(box(1.9,.085,.085,dk,.2,0,0));sk.add(box(.06,.32,.06,dk,-.25,.16,0));sk.add(box(.06,.32,.06,dk,.55,.16,0));
+    sk.add(box(.25,.085,.085,dk,-.82,.04,0)).rotation.z=.35;sk.visible=false;S.add(sk);
+    cine.spot=glowDecal(0xffffff,9,9,.32);ACC(cine.spot.material);cine.spot.visible=false;S.add(cine.spot);}
   // étincelles des chocs
   const dot=ctex(16,16,(k,w,h)=>{k.fillStyle='#fff';k.beginPath();k.arc(8,8,7,0,7);k.fill();});
   cine.sparks=[];for(let i=0;i<90;i++){const sp=new T.Sprite(ACC(new T.SpriteMaterial({map:dot,color:0xffc04a,transparent:true,depthWrite:false})));sp.scale.set(.24,.07,1);sp.visible=false;S.add(sp);cine.sparks.push({s:sp,life:0});}
@@ -1857,7 +1861,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
     if(t<CN.p2){cine.steam=(cine.steam||0)+dt*15;while(cine.steam>1){cine.steam--;cPuff(AVX+1.6+(Math.random()-.5)*.5,.1,236+(Math.random()-.5)*.5,(Math.random()-.3)*.5,.9+Math.random()*.5,(Math.random()-.5)*.4,.8);}}
     if(t>3.12&&t<3.7)for(const p of cine.smoke)if(p.life>0&&p.z>215&&p.z<260){p.vz=-24;p.vx+=(Math.random()-.5)*.4;}}
   // --- caméra, plan par plan
-  let fov=40,shk=0;const cam=v.cam,look=ct3;cam.up.set(0,1,0);
+  let fov=40,shk=0,heliCam=0;const cam=v.cam,look=ct3;cam.up.set(0,1,0);
   if(t<CN.p2){// plan 1 : la route vide, puis elles déboulent en se frottant et frôlent la caméra
     cam.position.set(AVX+6.4,.6,224);look.set(AVX+.6,1.3,360);fov=34+8*sm((t-3.1)/.4);shk=.035*sm((t-1.5)/1.7);}
   else if(t<CN.p3){// plan 2 : travelling de côté, coups de portière
@@ -1879,7 +1883,10 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   else if(t<CN.p9){// plan 8 : le n°1 fait patiner et file droit sur nous, les deux patrouilles derrière
     cam.position.set(AVX+5.4,.7,XZ-22);look.set(AVX-.5,1.2,XZ+2);fov=44;shk=t>CN.vega-.3&&t<CN.vega+.6?.03:0;}
   else if(t<CN.p9b){// plan 9 : vu du ciel, la 2e vague arrive, chacun part de son côté
-    const u=(t-CN.p9)/(CN.p9b-CN.p9);cam.up.set(0,0,-1);cam.position.set(AVX,52+6*u,ZSTOP-3);look.set(AVX,0,ZSTOP-3.01);fov=50;}
+    // vue d'hélico : la caméra flotte, penche un peu et suit la Carrée avec retard ; patin au premier plan, projecteur sur elle
+    const u=(t-CN.p9)/(CN.p9b-CN.p9),H=cine.hero.position,fz=ZSTOP-3+(H.z-(ZSTOP-3))*.35*sm(u*1.5),fx=AVX+(H.x-AVX)*.35;
+    const sx=Math.sin(t*.9)*1.3+Math.sin(t*2.3)*.25,sz=Math.cos(t*.75)*1.1,rl=Math.sin(t*.6)*.09;
+    cam.up.set(Math.sin(rl),0,-Math.cos(rl));cam.position.set(fx+sx-6,46+5*u,fz+sz+9);look.set(fx,0,fz-1);fov=48;heliCam=1;}
   else if(t<CN.p10){// plan 9b : au ras du sol, la Carrée et ses deux patrouilles passent en trombe, la caméra les suit
     cam.position.set(AVX+4.6,.5,-84);const q=hp.x,dz=hz+84;look.set(q-.6,.8+rampY(hz),hz);fov=40-8*Math.exp(-dz*dz/60);shk=.06*Math.exp(-dz*dz/40);}
   else{// plan 10 : la bretelle, travelling de côté qui monte avec elle
@@ -1889,6 +1896,9 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   if(t>CN.nitro&&t<CN.nitro+1.4)shk=.04+.14*nk;
   cam.position.x+=(Math.random()-.5)*shk;cam.position.y+=(Math.random()-.5)*shk;
   cam.lookAt(look);
+  {const on=heliCam===1;cine.skid.visible=on;cine.spot.visible=on;if(on){cam.updateMatrixWorld();cine.skid.position.set(.4,-.36,-1);cine.skid.position.applyMatrix4(cam.matrixWorld);cine.skid.quaternion.copy(cam.quaternion);cine.skid.rotateZ(.12);cine.skid.rotateX(.25);cine.skid.scale.setScalar(.55);
+    const H=cine.hero.position;cine.spot.position.set(H.x,.06,H.z);cine.spot.material.opacity=.55+.06*Math.sin(t*7);
+    cine.heliL.position.copy(cam.position);cine.heliL.target.position.set(H.x,0,H.z);cine.heliL.intensity=4;}}
   cine.sky.position.set(cam.position.x,-90,cam.position.z);
   cine.rain.position.set(cam.position.x,cam.position.y-8,cam.position.z);stepRain(cine.rain,dt);
   {const cx=look.x*.6+cam.position.x*.4,cz=look.z*.6+cam.position.z*.4,nr=cine.lamps.map(l=>({l,d:Math.hypot(l.x-cx,l.z-cz)})).sort((a,b)=>a.d-b.d);cine.lights.forEach((p,i)=>{const n=nr[i];if(n){p.position.copy(n.l);p.visible=true;}else p.visible=false;p.intensity=i===0&&t<3.3&&Math.sin(t*37)+Math.sin(t*23.3)<-.7?.1:1.7;});}
