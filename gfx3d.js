@@ -2027,5 +2027,5 @@ race.bendJS=bendJS;
 race.dirs=(Tk,NL)=>{const RW=NL*LW,X0=-40,X1=(Tk.len+1)*CW+70,d={};if(!window.HRTrace)return d;const tr=window.HRTrace.build(Tk,{RW,X0:X0-20,X1:X1+20,CW});for(const q of tr.turns)d[q.cell]=Math.sign(q.A)||1;return d;};
 // réglage du rendu des décors Blender (tests) : à appeler avant la course
 const decLook=(fix,lit)=>{DECFIX=fix;DECLIT=lit;for(const k of Object.keys(DECM))if(DECM[k].map){const t=DECM[k].map;t.encoding=fix?T.LinearEncoding:T.sRGBEncoding;t.needsUpdate=true;delete DECM[k];}};
-window.G3={rectHit,glbReady:ks=>ks.every(k=>!GLB[k]||GLB[k].scene),useZones,decState:()=>Object.keys(DEC).filter(k=>DEC[k].scene),rc:rigidClear,ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
+window.G3={glbReady:ks=>ks.every(k=>!GLB[k]||GLB[k].scene),useZones,decState:()=>Object.keys(DEC).filter(k=>DEC[k].scene),rc:rigidClear,ok:true,race,drive,show,cine,makeCar,decLook,bend:(x,z)=>{const r=bendJS(x,0,z,new T.Vector3());return [r.x,r.h||0,r.z,r.th];},CW};
 })();
