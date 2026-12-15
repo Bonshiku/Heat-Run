@@ -1804,17 +1804,18 @@ function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   cineAt(8100,()=>cSnd('skid'));      // plan 5 : les trois pilent en drift
   cineAt(8500,()=>cSnd('skid'));
   cineAt(10500,()=>cSnd('rev'));      // plan 6 : face à face
-  cineAt(11500,()=>cSir(true));       // plan 7 : la patrouille garée au fond allume tout d'un coup
-  cineAt(11820,()=>{cSnd('rev');cSnd('skid');});
-  cineAt(12800,()=>cSnd('skid'));     // le fourgon se met en travers
+  cineAt(11000,()=>cSir(true));       // plan 7 : sirènes, le fourgon de renfort se met en travers
+  cineAt(11300,()=>cSnd('skid'));
+  cineAt(12300,()=>cSnd('rev'));      // plan 7b : la patrouille garée allume tout d'un coup
+  cineAt(12620,()=>{cSnd('rev');cSnd('skid');}); // et fonce sur eux
   cineAt(13400,()=>cSnd('rev'));      // plan 8 : le n°1 fait patiner
   cineAt(13700,()=>{cSnd('skid');cSnd('whoosh');});
-  cineAt(14300,()=>cSnd('skid'));     // les patrouilles pivotent derrière lui
-  cineAt(15300,()=>cSnd('pass'));
-  cineAt(16700,()=>{cSnd('rev');cSnd('skid');}); // plan 9 : chacun de son côté
-  cineAt(18600,()=>{cSnd('pass');cSnd('whoosh');}); // plan 9b : ils passent en trombe
-  cineAt(19900,()=>cSnd('nitro'));    // plan 10 : nitro sur la bretelle
-  cineAt(22400,toVista);}
+  cineAt(14100,()=>cSnd('skid'));     // les patrouilles pivotent derrière lui
+  cineAt(15100,()=>cSnd('pass'));
+  cineAt(16000,()=>{cSnd('rev');cSnd('skid');}); // plan 9 : chacun de son côté
+  cineAt(17900,()=>{cSnd('pass');cSnd('whoosh');}); // plan 9b : ils passent en trombe
+  cineAt(19200,()=>cSnd('nitro'));    // plan 10 : nitro sur la bretelle
+  cineAt(21700,toVista);}
 function toVista(){const c=$('cine');CINE.stage=2;try{G3.cine.stop();}catch(e){}
   heroCar(curCar(),'vista');try{G3.show.chaseStart(true);}catch(e){console.error(e);}
   CINE.gl=false;c.classList.remove('on','gl','bars','p1');if(CINE.snd)musicStart();
