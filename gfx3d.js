@@ -1502,6 +1502,7 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
   const u=C.fixU!=null?C.fixU:(now-C.t0)/1000,sm=smoothstep,nar=v.w/v.h<1.1,a=sm(u/3.4);
   // vitesse de défilement du décor (la caméra « suit » une fois la voiture posée)
   const V=30*sm((u-1.2)/2.4),q=Math.max(0,Math.min(1,(u-1.2)/2.4));C.off=30*(2.4*(q*q*q-q*q*q*q/2)+Math.max(0,u-3.6));
+  {const P0=u<4?-1:(u-4)%14,nc=u<4?0:Math.floor((u-4)/14);C.off+=22*(nc+smoothstep((P0-1)/2.6));C.nk=P0>1?smoothstep((P0-1)/.18)*Math.exp(-(P0-1)/1.1):0;}
   for(const o of show.vista.userData.scroll){const x=o.x0-C.off,p=o.per;o.m.position.x=((x+p/2)%p+p)%p-p/2;}
   for(const o of show.vista.userData.city){const x=o.x0-C.off*o.k,p=o.per;o.m.position.x=((x+p/2)%p+p)%p-p/2;}
   // où se posent les voitures (à droite du menu)
@@ -1513,12 +1514,12 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
   const P=u<4?-1:(u-4)%14,bp=(a0,b0,r)=>sm((P-a0)/r)*(1-sm((P-b0)/r)),dbp=(a0,b0,r)=>(bp(a0,b0,r)-((P-.05)<0?0:sm((P-.05-a0)/r)*(1-sm((P-.05-b0)/r))))/.05;
   // l'ordre reste toujours Carrée > patrouille 1 > patrouille 2, avec de l'écart : jamais deux voitures l'une sur l'autre à l'écran
   const nit=bp(1,3.6,.7),surge=bp(1.3,3.3,.7),swap=bp(6.2,10.2,.8),push=bp(7,9.6,.6);
-  const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0)+3.2*nit+1.2*push,c1=-62+(HX-5.9+62)*ea((u-.25)/3.4)+.45*wob(.3,1)+2.8*surge+1.6*push,c2=-76+(HX-12+76)*ea((u-.45)/3.6)+.4*wob(.27,2)+2.4*push;
+  const hx=-48+(HX+48)*ea(u/3.2)+.12*wob(.35,0)+2.0*nit+1.2*push,c1=-62+(HX-5.9+62)*ea((u-.25)/3.4)+.45*wob(.3,1)-3.8*nit+1.6*push,c2=-76+(HX-12+76)*ea((u-.45)/3.6)+.4*wob(.27,2)-4.6*nit+2.4*push;
   const z2=VLANES[1]+.15*wob(.4,3)+(VLANES[0]-VLANES[1])*swap,z1=VLANES[1]+.12*wob(.37,1),zh=VLANES[0]+.05*wob(.5,0);
   place(C.hero,hx,zh,30+V+30*nit+6*push,0);place(C.cops[0],c1,z1,30+V+14*surge+8*push,-.05*(bp(1.3,2.3,.4)));place(C.cops[1],c2,z2,30+V+8*push,-.06*(bp(6.2,7.2,.4)-bp(9.2,10.2,.4)));
   if(!C.flame){const fl=ACC(new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));C.flame=new T.Group();for(const z of[-.4,.4]){const c=new T.Mesh(new T.ConeGeometry(.18,1.6,8),fl);c.rotation.z=Math.PI/2;c.position.set(-.75,0,z);C.flame.add(c);}}
   if(C.flame.parent!==C.hero){C.hero.add(C.flame);C.flame.position.set(-(C.hero.userData.L||4)/2,.42,0);}
-  C.flame.visible=P>1&&P<2.6;if(C.flame.visible)C.flame.scale.set(1+Math.random()*.6,1,1);
+  C.flame.visible=P>1&&P<2.8;if(C.flame.visible){const k=1+1.2*C.nk;C.flame.scale.set(k*(1+Math.random()*.6),k,k);}
   if(!C.heli){const h=C.heli=new T.Group(),cm=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
     const cone=new T.Mesh(new T.ConeGeometry(4,30,28,1,true),cm);cone.position.y=15;h.add(cone);show.vista.add(h);C.heliL=new T.SpotLight(0xffffff,0,60,.16,.5,1);show.vista.add(C.heliL);show.vista.add(C.heliL.target);}
   {const hp=P>10.5?(P-10.5)/3.3:-1,on=hp>0&&hp<1,x=-40+70*hp;C.heli.visible=on;C.heliL.intensity=on?5*Math.sin(Math.PI*hp):0;
@@ -1526,7 +1527,8 @@ function chaseFrame(now,dt,v){const C=show.chase,lc=show.lastCar||['carree','#2e
   const f=Math.sin(now/70)>0;for(const m of C.cops){if(m.userData.siren){m.userData.siren[0].material.opacity=f?1:.1;m.userData.siren[1].material.opacity=f?.1:1;}const b=m.userData.bar;if(b){b[0].color.setHex(f?0xff2030:0x300508);b[1].color.setHex(f?0x081030:0x2050ff);}}
   // caméra : part du ras de la route et monte se poser sur le cadre du menu
   const sw=Math.sin(u/3.1)*.2*a,Z=nar?22:15;
-  v.cam.position.set(sw,.55+(2.5-.55)*ar,6+(Z-6)*ar);v.cam.lookAt(0,1.6+(.4-1.6)*ar,-60);}
+  const nk=C.nk||0,sk=.12*nk;v.cam.position.set(sw+(Math.random()-.5)*sk,.55+(2.5-.55)*ar+(Math.random()-.5)*sk,6+(Z-6)*ar);v.cam.lookAt(0,1.6+(.4-1.6)*ar,-60);
+  const fv=32+5*nk;if(Math.abs(v.cam.fov-fv)>.01){v.cam.fov=fv;v.cam.updateProjectionMatrix();}}
 /* ---------- LE GARAGE : une planque en parking souterrain, toutes les voitures alignées ---------- */
 const LSP=3.9;
 function buildLot(S){const g=new T.Group();g.visible=false;S.add(g);const ud=g.userData={tubes:[],lamps:[],cars:[],key:'',motes:[]};
@@ -1824,8 +1826,10 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
     if(t>tS-.8&&t<tS+.1)cRear(m,24,dt,1);});
   // --- police, 2e vague : arrive par derrière et se colle aux trois
   const sR=k=>RS0+goS(t,GO[k],CA*.95,0)[0],sH=hs0+goS(t,CN.go,CA,1)[0],g10=sm((t-CN.p10)/1.5);
+  // nitro : la Carrée creuse l'écart sur ses deux patrouilles
+  const nN=t-CN.nitro,nd=sm(nN/1.6),nk=nN>0?sm(nN/.18)*Math.exp(-nN/1.1):0;
   [[2,cine.pL,sR('R'),GO.R+.3,9],[3,cine.pR,sR('B'),GO.B+.3,9]].forEach(([i,Pk,sT,tA,gap])=>{const m=K[i];const s=cFollow(sT,t,tA,gap);m.visible=t>CN.copIn2&&t<CN.p10;cPlace(m,Pk,Math.max(0,s));m.userData.trailV=t<tA?40:30;});
-  [[4,13-5*g10,0,8],[5,24-12*g10,-2.6,10]].forEach(([i,gap,lat,kq])=>{const m=K[i];m.visible=t>CN.copIn2;cPlace(m,P,Math.max(0,cFollow(sH,t,CN.go+.3,gap,kq)),lat);m.userData.trailV=t<CN.go+.3?40:hv;});
+  [[4,13-5*g10+11*nd,0,8],[5,24-12*g10+14*nd,-2.6,10]].forEach(([i,gap,lat,kq])=>{const m=K[i];m.visible=t>CN.copIn2;cPlace(m,P,Math.max(0,cFollow(sH,t,CN.go+.3,gap,kq)),lat);m.userData.trailV=t<CN.go+.3?40:hv;});
   const on=Math.floor(now/140)%2;
   K.forEach((m,i)=>{const sOn=t>(i===0?CN.siren:i===1||i===6?CN.copIn:CN.copIn2),b=m.userData.bar;if(b){b[0].color.setHex(sOn&&on?0xff2030:0x300508);b[1].color.setHex(sOn&&!on?0x2050ff:0x081030);}});
   {const c0=(t<CN.p9?K[0]:K[4]).position,sOn=t>CN.siren;cine.sirL[0].position.set(c0.x,c0.y+2.2,c0.z-.6);cine.sirL[1].position.set(c0.x,c0.y+2.2,c0.z+.6);cine.sirL[0].intensity=sOn?(on?3.2:.2):0;cine.sirL[1].intensity=sOn?(on?.2:3.2):0;
@@ -1835,7 +1839,7 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   const spin=(m,sp)=>{for(const w of m.userData.wheels||[])w.userData.sp.rotation.y-=sp*dt*.9;};
   for(const m of cine.cars)spin(m,m.userData.trailV||0);
   for(const k of['H','R','B'])if(t>GO[k]&&t<GO[k]+.9)spin(RC[k],40);
-  const nit=t>CN.nitro&&t<CN.nitro+1.6;cine.flame.visible=nit;if(nit)cine.flame.scale.set(1+Math.random()*.6,1,1);
+  const nit=t>CN.nitro&&t<CN.nitro+1.8;cine.flame.visible=nit;if(nit){const k=1+1.2*Math.exp(-(t-CN.nitro)/.6);cine.flame.scale.set(k*(1+Math.random()*.6),k,k);}
   for(const p of cine.smoke)if(p.life>0){p.life-=dt*.5;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const s=(1.2+(1-p.life)*5)*(p.k||1);p.s.scale.set(s,s,1);p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.max(0,p.life)*.3;if(p.life<=0)p.s.visible=false;}
   for(const p of cine.sparks)if(p.life>0){p.life-=dt;p.vy-=9.8*dt;p.x+=p.vx*dt;p.y=Math.max(.03,p.y+p.vy*dt);p.z+=p.vz*dt;p.s.position.set(p.x,p.y,p.z);p.s.material.opacity=Math.min(1,p.life*4);if(p.life<=0)p.s.visible=false;}
   cine.head.intensity=0;
@@ -1879,10 +1883,10 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   else if(t<CN.p10){// plan 9b : au ras du sol, la Carrée et ses deux patrouilles passent en trombe, la caméra les suit
     cam.position.set(AVX+4.6,.5,-84);const q=hp.x,dz=hz+84;look.set(q-.6,.8+rampY(hz),hz);fov=40-8*Math.exp(-dz*dz/60);shk=.06*Math.exp(-dz*dz/40);}
   else{// plan 10 : la bretelle, travelling de côté qui monte avec elle
-    const u=(t-CN.p10)/(CN.end-CN.p10),fw=hz+3;cam.position.set(hp.x+13-2*u,hp.y+2.2+1.5*u,hz+5-3*u);look.set(AVX,rampY(fw)+.8,fw);fov=36;}
+    const u=(t-CN.p10)/(CN.end-CN.p10),fw=hz+3;cam.position.set(hp.x+13-2*u,hp.y+2.2+1.5*u,hz+5-3*u-5*nk);look.set(AVX,rampY(fw)+.8,fw-2*nk);fov=36+12*nk;}
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix();}
   for(const h of RHIT)if(t>h[0]&&t<h[0]+.3)shk=.09;
-  if(t>CN.nitro&&t<CN.nitro+1)shk=.05;
+  if(t>CN.nitro&&t<CN.nitro+1.4)shk=.04+.14*nk;
   cam.position.x+=(Math.random()-.5)*shk;cam.position.y+=(Math.random()-.5)*shk;
   cam.lookAt(look);
   cine.sky.position.set(cam.position.x,-90,cam.position.z);
