@@ -671,7 +671,6 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{back
       <button class="mi" data-o="diff"><span>Difficulté <em id="soDiff"></em></span></button>
       <button class="mi" data-o="style"><span>Style <em id="soStyle"></em></span></button>
       <button class="mi" data-o="fs"><span>Plein écran</span></button>
-      <button class="mi" data-o="how"><span>Comment jouer</span></button>
       <button class="mi" data-o="tuto"><span>Revoir le tutoriel</span></button>
       <button class="mi" data-o="reset"><span id="soReset">Recommencer à zéro</span></button>
       <button class="mi" data-o="back"><span>Retour</span></button>
@@ -704,7 +703,6 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{back
     <li>Dernier d'une course, ou carrosserie à 0 : run perdue.</li>
   </ul></div>
     <div class="pane" data-p="opt"><h2>Paramètres</h2>
-      <label class="opt"><span>Règles du jeu</span><button class="btn alt" id="optHow">Comment jouer</button><b></b></label>
       <label class="opt"><span>Musique</span><input type="range" id="optMus" min="0" max="100" step="5"><b id="optMusV"></b></label>
       <label class="opt"><span>Difficulté</span><button class="btn alt" id="optDiff"></button><b id="optDiffD"></b></label>
       <label class="opt"><span>Morceau</span><button class="btn alt" id="optTrack"></button><b></b></label>
@@ -1802,7 +1800,6 @@ function setAct(i,d){const o=SITEMS[i].dataset.o;d=d||1;
   else if(o==='diff'){if(d<0){setDiff(DIFF+DIFFS.length-1);sfx('ok');}else $('optDiff').click();}
   else if(o==='style')$('optStyle').click();
   else if(o==='fs')$('optFs').click();
-  else if(o==='how'){sfx('ok');menuSub('how');}
   else if(o==='tuto'){$('optTuto').click();SITEMS[i].querySelector('span').textContent='Tutoriel : à la prochaine course ✓';}
   else if(o==='reset'){$('optReset').click();}
   else if(o==='back'){sfx('back');setOpen(false);return;}
@@ -1810,7 +1807,6 @@ function setAct(i,d){const o=SITEMS[i].dataset.o;d=d||1;
 SITEMS.forEach((b,i)=>{b.onmouseenter=()=>{if(SSEL!==i)setSel(i);};b.onclick=()=>{setSel(i,true);setAct(i);};});
 function quitGame(){try{window.close();}catch(e){}try{const A=acx();A&&A.suspend();}catch(e){}$('quitScr').hidden=false;}
 $('quitScr').addEventListener('click',()=>{try{const A=acx();A&&A.resume();}catch(e){}$('quitScr').hidden=true;});
-$('optHow').onclick=e=>{e.preventDefault();sfx('ok');menuSub('how');};
 $('optReset').onclick=e=>{e.preventDefault();e.stopPropagation();resetAsk();};
 function pressStart(){}
 /* ---------- cinématique d'ouverture (storyboard v2) : elle démarre seule au lancement ----------
