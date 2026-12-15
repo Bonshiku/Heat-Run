@@ -310,7 +310,7 @@ kbd{font:inherit;font-size:11px;display:inline-block;min-width:18px;text-align:c
 #intro.cinebg .mnav .mi{animation:miIn .55s cubic-bezier(.2,.8,.2,1) backwards}
 #intro.cinebg .mnav .mi:nth-child(1){animation-delay:.35s}#intro.cinebg .mnav .mi:nth-child(2){animation-delay:.47s}#intro.cinebg .mnav .mi:nth-child(3){animation-delay:.59s}#intro.cinebg .mnav .mi:nth-child(4){animation-delay:.71s}#intro.cinebg .mnav .mi:nth-child(5){animation-delay:.83s}
 .gdiag{white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#9aa0c3;background:#ffffff08;border:1px solid #ffffff14;border-radius:8px;padding:8px 10px;margin:6px 0 0;user-select:text}
-.mi.mreset span{font-size:clamp(15px,1.6vw,19px);color:#9aa0c3}.mi.mreset.on span{color:#fff}.mi.mreset.ask span{color:#ff4d6a}
+.mi.mreset span{font-size:clamp(15px,1.6vw,19px);color:#9aa0c3}.mi.mreset.on span{color:#fff}.mreset.ask span{color:#ff4d6a}
 #intro.cinebg .mplate{animation:plateIn .7s .8s cubic-bezier(.2,.8,.2,1) both}
 @keyframes logoIn{0%{opacity:0;letter-spacing:.45em;filter:blur(8px)}40%{opacity:1}100%{letter-spacing:normal;filter:blur(0)}}
 @keyframes miIn{from{opacity:0;transform:translateX(-34px)}}
@@ -605,6 +605,23 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
 .logo.sm.wb{font-size:clamp(30px,3.6vw,50px)}
 #cine .logo2 h1.wb{font-family:Bangers,Impact,sans-serif;font-style:normal;font-weight:400;text-transform:uppercase;font-size:clamp(56px,10vw,150px);-webkit-text-stroke:3px #0b0614;paint-order:stroke fill}
 #cine .logo2 h1.wb .w{display:block;width:max-content;margin:0 auto .1em;padding:.05em .25em;font-size:.4em;letter-spacing:.12em;color:#ff2340;border:.09em solid #ff2340;border-radius:.12em;transform:rotate(-4deg);text-shadow:none;-webkit-text-stroke:0}
+/* ---------- menu principal centré : logo en haut, menu texte simple au milieu (demande de Louis, 15/12) ---------- */
+#intro .mmenu,body.dessin #intro .mmenu{left:0;right:0;width:auto;top:0;bottom:46px;padding:0;align-items:center;justify-content:flex-start;gap:0;text-align:center;background:none;box-shadow:none;backdrop-filter:none;pointer-events:none}
+#intro .mmenu>*{pointer-events:auto}
+#intro .mmenu .mkick{display:none}
+#intro .mmenu .logo.sm{margin-top:9vh;font-size:clamp(52px,8.4vw,112px);line-height:.92}
+#intro .mnav{margin-top:3.5vh;align-items:center;gap:2px;padding:10px 40px;background:radial-gradient(ellipse at 50% 50%,#0b0b0d8c 0%,#0b0b0d00 70%)}
+#intro .mi,body.dessin #intro .mi{clip-path:none;padding:3px 26px;background:none;box-shadow:none;transform:none;text-align:center}
+#intro .mi span{font-size:clamp(22px,2.4vw,30px);color:#e9e3d4;-webkit-text-stroke:1px #111;text-shadow:2px 2px 0 #111}
+#intro .mi.on,body.dessin #intro .mi.on{background:none;box-shadow:none;transform:scale(1.12)}
+#intro .mi.on span,body.dessin #intro .mi.on span{color:#fff;text-shadow:2px 2px 0 #111,4px 4px 0 #d81e28}
+#intro .mi::before{display:none}
+#intro .mi.on::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:3px;background:#d81e28}
+#intro .mi small{display:none}
+body.dessin .mshade,body.dessin #intro.cinebg .mshade,#intro.cinebg .mshade{background:radial-gradient(ellipse 46% 60% at 50% 46%,#0000005c 0%,#00000000 100%)}
+#quitScr{position:fixed;inset:0;z-index:99;background:#0b0b0d;display:grid;place-items:center;text-align:center;cursor:pointer;color:#e9e3d4}
+#quitScr[hidden]{display:none}#quitScr p{font-size:20px;letter-spacing:.2em;text-transform:uppercase;margin:18px 0 6px}#quitScr small{opacity:.55;letter-spacing:.1em}
+@media (max-width:700px){#intro .mmenu .logo.sm{margin-top:6vh}}
 </style>
 </head>
 <body>
@@ -632,17 +649,16 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
     <p class="mkick" id="mkick"></p><h1 class="logo sm wb"><span class="w">Wanted:</span>Blacklist</h1>
     <nav class="mnav" id="mnav" aria-label="Menu principal">
       <button class="mi" data-m="play"><span>Jouer</span><small id="miPlay">Nuit suivante</small></button>
-      <button class="mi" data-m="garage"><span>Garage</span><small id="miGar">Tes voitures</small></button>
-      <button class="mi" data-m="how"><span>Comment jouer</span><small>Les règles du bitume</small></button>
-      <button class="mi" data-m="opt"><span>Options</span><small>Musique, son, affichage</small></button>
-      <button class="mi mreset" data-m="reset"><span>Recommencer à zéro</span><small id="miReset">Efface la Liste noire et les voitures gagnées</small></button>
+      <button class="mi" data-m="garage"><span>Ma voiture</span><small id="miGar">Tes voitures</small></button>
+      <button class="mi" data-m="opt"><span>Paramètres</span><small>Son, affichage, règles</small></button>
+      <button class="mi" data-m="quit"><span>Quitter</span><small>À la prochaine nuit</small></button>
     </nav>
   </div>
   <div class="mplate" id="mplate" hidden></div>
   <div class="msub" id="msub" aria-live="polite">
     <button class="mback" data-back>← Retour <kbd>Échap</kbd></button>
     <div class="pane" data-p="list"><h2>La Liste noire</h2><p>Les 10 pilotes les plus recherchés de la ville. Chaque run est une nuit sur la carte du quartier, avec un membre de la Liste qui t'attend au bout. Bats-le pour le rayer et débloquer le suivant.</p><div class="list" id="listView"></div><p class="note" id="best"></p></div>
-    <div class="pane" data-p="garage"><h2>Garage</h2><p>Ta voiture de départ, et celles que tu gagnes en rayant un nom de la Liste noire. Chaque voiture part avec son propre deck.</p><div class="glist" id="gList"></div><p class="note gsoon">Bientôt : des customs à débloquer en relevant des défis ou en battant les rivaux.</p></div>
+    <div class="pane" data-p="garage"><h2>Ma voiture</h2><p>Ta voiture de départ, et celles que tu gagnes en rayant un nom de la Liste noire. Chaque voiture part avec son propre deck.</p><div class="glist" id="gList"></div><p class="note gsoon">Bientôt : des customs à débloquer en relevant des défis ou en battant les rivaux.</p></div>
     <div class="pane" data-p="how"><h2>Comment jouer</h2><p class="lead">Roguelite de course street au tour par tour. La route est un plateau de cases. Tes cartes font avancer ta voiture, mais chacune fait chauffer le moteur. Arrive avant les rivaux sans faire exploser ton moteur.</p>
 <ul>
     <li>À chaque tour, tu pioches <b>5 cartes</b> et tu en joues autant que tu veux.</li>
@@ -664,7 +680,8 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
     <li>Trois formats de course : <b>départ lancé</b> (les rivaux partent devant toi), <b>départ arrêté</b> (tout le monde côte à côte) et <b>duel</b> ⚔ (un contre un : perdu = −5 carrosserie, mais la nuit continue).</li>
     <li>Dernier d'une course, ou carrosserie à 0 : run perdue.</li>
   </ul></div>
-    <div class="pane" data-p="opt"><h2>Options</h2>
+    <div class="pane" data-p="opt"><h2>Paramètres</h2>
+      <label class="opt"><span>Règles du jeu</span><button class="btn alt" id="optHow">Comment jouer</button><b></b></label>
       <label class="opt"><span>Musique</span><input type="range" id="optMus" min="0" max="100" step="5"><b id="optMusV"></b></label>
       <label class="opt"><span>Difficulté</span><button class="btn alt" id="optDiff"></button><b id="optDiffD"></b></label>
       <label class="opt"><span>Morceau</span><button class="btn alt" id="optTrack"></button><b></b></label>
@@ -674,6 +691,7 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
       <label class="opt"><span>Voix radio</span><button class="btn alt" id="optVo">Tester</button><b id="optVoD" style="font-size:12px;font-weight:500"></b></label>
       <label class="opt"><span>Plein écran</span><button class="btn alt" id="optFs">Basculer</button></label>
       <label class="opt"><span>Course en 3D</span><button class="btn alt" id="optGfx">Réessayer la 3D</button><b id="optGfxD"></b></label>
+      <label class="opt"><span>Progression</span><button class="btn alt mreset" id="optReset"><span>Recommencer à zéro</span></button><b id="miReset" style="font-size:12px;font-weight:500">Efface la Liste noire et les voitures gagnées</b></label>
       <pre class="gdiag" id="optGfxT"></pre>
       <p class="note">Prototype jouable, rendu 3D en temps réel : graphismes et valeurs provisoires.</p></div>
   </div>
@@ -686,6 +704,7 @@ body.dessin .mshade,body.dessin #intro.cinebg .mshade{background:linear-gradient
 </section>
 <div id="cine"><canvas id="cineGL"></canvas><div class="dim"></div><div class="lbx t"></div><div class="lbx b"></div><p class="ln k" id="cnK"></p><p class="ln a" id="cnA"></p><div class="logo2" id="cnLogo"><div><h1 class="wb"><span class="w">Wanted:</span>Blacklist</h1><p>Bats les 10 de la Liste noire. Deviens le roi de la ville.</p></div></div><div class="flash" id="cnFlash"></div><div class="sirfx"></div><span class="skip" id="cnSkip">Clic ou Entrée : passer</span></div>
 <div id="fader"></div>
+<div id="quitScr" hidden><div><h1 class="logo wb"><span class="w">Wanted:</span>Blacklist</h1><p>À la prochaine nuit.</p><small>Clic pour revenir au menu</small></div></div>
 <button class="pauseBtn" id="pauseBtn" hidden aria-label="Pause">❚❚ <span>Pause</span></button>
 <div id="gpHelp"></div><div class="pause" id="pause" hidden role="dialog" aria-modal="true" aria-labelledby="pauseT"><div class="pbox">
   <h2 id="pauseT">Pause</h2>
@@ -1743,9 +1762,13 @@ function resetAsk(){const b=document.querySelector('.mreset'),sm=$('miReset');
   resetCancel();sfx('stamp');menuGo('main');heroCar();$('miReset').textContent='Progression effacée ✓ La Liste noire est à refaire.';}
 function resetCancel(){const b=document.querySelector('.mreset');if(!b)return;b.classList.remove('ask');b.querySelector('span').textContent='Recommencer à zéro';$('miReset').textContent='Efface la Liste noire et les voitures gagnées';}
 function menuAct(i){const m=MITEMS[i].dataset.m;sfx('ok');
-  if(m==='reset'){resetAsk();return;}
+  if(m==='quit'){quitGame();return;}
   if(m==='play')pickOpen();
   else menuSub(MSUB===m?null:m);}
+function quitGame(){try{window.close();}catch(e){}fade(()=>{$('quitScr').hidden=false;},300);}
+$('quitScr').addEventListener('click',()=>fade(()=>{$('quitScr').hidden=true;},300));
+$('optHow').onclick=e=>{e.preventDefault();sfx('ok');menuSub('how');};
+$('optReset').onclick=e=>{e.preventDefault();e.stopPropagation();resetAsk();};
 function pressStart(){}
 /* ---------- cinématique d'ouverture (storyboard v2) : elle démarre seule au lancement ----------
    plan 1 écran noir et radio · plans 2 à 6 en 3D (G3.cine) · plan 7 arrivée sur la voie rapide · plan 8 vue figée + menu */
