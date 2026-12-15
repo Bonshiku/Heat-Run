@@ -1901,7 +1901,8 @@ cine.frame=(now)=>{const v=cine.v;if(!v.canvas.offsetParent||!v.size())return;co
   cam.lookAt(look);
   {const on=heliCam===1;cine.skid.visible=on;cine.spot.visible=on;cine.beam.visible=on;
    {const hud=typeof document!=='undefined'&&document.getElementById('heliHud');if(hud){hud.style.display=on?'block':'none';if(on){const f=Math.floor(t*24),tc=$tc(t);hud.querySelector('.tc').textContent=tc;hud.querySelector('.rec').style.opacity=Math.floor(t*2)%2?'.25':'1';}}}if(on){cam.updateMatrixWorld();cine.skid.position.set(.4,-.36,-1);cine.skid.position.applyMatrix4(cam.matrixWorld);cine.skid.quaternion.copy(cam.quaternion);cine.skid.rotateZ(.12);cine.skid.rotateX(.25);cine.skid.scale.setScalar(.55);
-    const H=cine.hero.position;cine.spot.position.set(H.x,.06,H.z);cine.spot.material.opacity=.8+.08*Math.sin(t*7);
+    const H0=cine.hero.position,H={x:H0.x+Math.sin(t*1.3)*2.4+Math.sin(t*3.1)*.6,z:H0.z+Math.cos(t*1.05)*2.8-2.2};cine.spot.position.set(H.x,.06,H.z);// le faisceau cherche la voiture, il ne la colle pas
+cine.spot.material.opacity=.8+.08*Math.sin(t*7);
     const ap=cine._ap||(cine._ap=new T.Vector3());ap.set(H.x+12,30,H.z-9);cine.beam.position.copy(ap);cine.beam.lookAt(H.x,0,H.z);cine.beam.scale.set(1,1,ap.distanceTo(cine.spot.position));
     cine.heliL.position.copy(cam.position);cine.heliL.target.position.set(H.x,0,H.z);cine.heliL.intensity=4;}}
   cine.sky.position.set(cam.position.x,-90,cam.position.z);
