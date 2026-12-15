@@ -1728,7 +1728,10 @@ function kfr(K,t){const n=K.length;if(t<=K[0][0])return[K[0][1],K[0][2]];if(t>=K
   const u2=u*u,u3=u2*u,h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
   return[1,2].map(c=>h00*a[c]+h10*tg(i,c)+h01*b[c]+h11*tg(i+1,c));}
 const RIV=[['roadster','#ff7a1a'],['brutus','#e0338a']];
-function cBeams(car){const g=new T.Group();for(const z of[-.55,.55]){const q=glowSprite(0xfff4dc,1.3,1);q.position.set(.2,.6,z);g.add(q);}g.position.x=(car.userData.L||4)/2;car.add(g);return g;}
+function cBeams(car){const g=new T.Group(),ud=car.userData,W=ud.W||1.9,b=new T.Box3().setFromObject(car),h=Math.max(.5,Math.min(.8,(b.max.y-b.min.y)*.45));
+  cine.hdot=cine.hdot||ctex(32,32,(k,w,h)=>{k.fillStyle='#fff';k.beginPath();k.arc(16,16,14,0,7);k.fill();});
+  for(const z of[-1,1]){const q=new T.Sprite(ACC(new T.SpriteMaterial({map:cine.hdot,color:0xfff2c4,transparent:true,depthWrite:false})));q.scale.set(.26,.18,1);q.position.set(0,h,z*W*.33);g.add(q);}
+  g.position.x=(ud.L||4)/2+.03;car.add(g);return g;}
 const COPM=()=>makeCar('std','#e4e7ee',{cop:1,copm:'patrouille'});
 cine.play=(canvas,model,color,o)=>{if(!cine.v)cine.init(canvas);const v=cine.v,S=v.scene;
   if(cine.cars)cine.cars.forEach(c=>S.remove(c));
@@ -1737,7 +1740,6 @@ cine.play=(canvas,model,color,o)=>{if(!cine.v)cine.init(canvas);const v=cine.v,S
   // 0-1 : arrivent par les côtés et partent après Vega ; 2-3 : derrière les rivales ; 4-5 : derrière la Carrée
   cine.cops=[0,1,2,3,4,5].map(COPM);
   cine.cars=[cine.hero,...cine.riv,cine.vega,...cine.cops];cine.cars.forEach(c=>{c.rotation.order='YZX';S.add(c);});
-  [cine.hero,...cine.riv,cine.vega].forEach(c=>cBeams(c));
   cine.hero.add(cine.flame);cine.flame.position.set(-cine.hero.userData.L/2,.42,0);cine.flame.visible=false;
   canvas.style.opacity='';cine.t0=performance.now();cine.last=performance.now();cine.smoke.forEach(p=>{p.life=0;p.s.visible=false;});cine.sparks.forEach(p=>{p.life=0;p.s.visible=false;});cine.semit=0;cine.hit={};cine.fixT=null;
   if(!cine.on){cine.on=true;const loop=now=>{if(!cine.on)return;try{cine.frame(now);}catch(e){console.error(e);}requestAnimationFrame(loop);};requestAnimationFrame(loop);}};
