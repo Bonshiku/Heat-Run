@@ -1754,6 +1754,19 @@ function musicTrack(i){MUS.tr=(i+TRACKS.length)%TRACKS.length;try{localStorage.s
   if(MUS.src){const old=MUS.src;MUS.src=null;try{old.stop();}catch(e){}}musicStart();}
 function musicVol(v){MUS.vol=v;try{localStorage.setItem('heatrun-music',v);}catch(e){}
   if(MUS.g&&AC)MUS.g.gain.setTargetAtTime(v*.7,AC.currentTime,.08);if(v>0&&!MUS.src)musicStart();}
+/* musique de l'intro : « Chase Protocol » montée sur les plans de la cinématique (audio/intro.mp3, 0 s = début de la 3D) */
+const IMUS={raw:null,buf:null,src:null,g:null,dec:false};window.HRIMUS=IMUS;
+function introLoad(){if(!IMUS.raw)IMUS.raw=fetch('audio/intro.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+  if(IMUS.buf||IMUS.dec||noGesture())return;const ac=acx();if(!ac)return;IMUS.dec=true;
+  IMUS.raw.then(b=>b&&new Promise((ok,ko)=>ac.decodeAudioData(b.slice(0),ok,ko))).then(bf=>{IMUS.buf=bf||null;IMUS.dec=false;if(bf)introMusic();}).catch(e=>{IMUS.dec=false;console.warn('musique intro indisponible',e);});}
+function introMusic(){if(IMUS.src||!CINE.on||!CINE.snd||CINE.stage<1||MUS.vol<=0||noGesture())return;
+  if(!IMUS.buf){introLoad();return;}const ac=acx();if(!ac)return;
+  const off=(performance.now()-CINE.t3d)/1000;if(off<0||off>IMUS.buf.duration-1.5)return;
+  IMUS.g=ac.createGain();IMUS.g.connect(ac.destination);const sr=ac.createBufferSource();sr.buffer=IMUS.buf;sr.connect(IMUS.g);
+  const t=ac.currentTime,v=MUS.vol*.8;IMUS.g.gain.setValueAtTime(off>.3?0:v,t);if(off>.3)IMUS.g.gain.linearRampToValueAtTime(v,t+.25);
+  sr.start(t,off);IMUS.src=sr;sr.onended=()=>{if(IMUS.src===sr)IMUS.src=null;};}
+function introMusicStop(f){const sr=IMUS.src,g=IMUS.g;IMUS.src=null;if(!sr||!AC)return;const t=AC.currentTime;
+  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);sr.stop(t+f+.05);}catch(e){}}
 /* ---------- menu principal ---------- */
 let MSTATE='cine',MSEL=0,MSUB=null;
 // écran titre : la ville au loin, des courses qui passent au premier plan
@@ -1829,18 +1842,19 @@ function cineAt(ms,f){CINE.t.push(setTimeout(f,ms));}
 const cSnd=k=>{if(CINE.snd)sfx(k);};
 function cSir(on){CINE.sir=on;if(CINE.snd)siren(on);}
 function cineSkipLabel(){$('cnSkip').textContent=CINE.snd?'Clic ou Entrée : passer':'Clic : activer le son';}
-function cineSound(){CINE.snd=true;acx();cineSkipLabel();if(CINE.sir)siren(true);if(CINE.stage>=2)musicStart();}
+function cineSound(){CINE.snd=true;acx();cineSkipLabel();if(CINE.sir)siren(true);introMusic();}
 function cineInput(){if(!CINE.snd){cineSound();return;}cineEnd();}
 function startIntro(){const c=$('cine');CINE.on=true;CINE.stage=0;CINE.gl=true;MSTATE='cine';CINE.snd=!noGesture();
   $('mmenu').hidden=true;$('mwall').hidden=true;$('mfoot').style.visibility='hidden';$('mplate').hidden=true;
-  c.classList.add('on','p1');cineSkipLabel();
+  c.classList.add('on','p1');cineSkipLabel();introLoad();
   if(!G3.ok||!G3.cine){cineAt(2600,cineEnd);return;}
   try{G3.cine.init($('cineGL'));}catch(e){console.error(e);}
   const t0=performance.now(),g=curCar(),wait=()=>{if(!CINE.on||CINE.stage)return;const el=performance.now()-t0;
-    if(el>=500&&(el>7000||G3.glbReady([g.model,'patrouille','fourgon','roadster','brutus','hatch','bulle','n1'])))go3D();else setTimeout(wait,100);};
+    if(el>=500&&(el>7000||(!CINE.snd||IMUS.buf)&&G3.glbReady([g.model,'patrouille','fourgon','roadster','brutus','hatch','bulle','n1'])))go3D();else setTimeout(wait,100);};
   setTimeout(wait,100);}
 function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   try{const g=curCar();G3.cine.play($('cineGL'),g.model,g.color,carOpts(g));}catch(e){console.error(e);return cineEnd();}
+  CINE.t3d=G3.cine.t0||performance.now();introMusic();
   K.className='ln k off';c.classList.remove('p1');c.classList.add('gl','bars');
   cineAt(1200,()=>cSnd('rev'));       // plan 1 : la route vide, un grondement au loin
   cineAt(2800,()=>{cSnd('whoosh');cSnd('pass');}); // elles déboulent
@@ -1866,14 +1880,14 @@ function go3D(){const c=$('cine'),K=$('cnK');CINE.stage=1;
   cineAt(21700,toVista);}
 function toVista(){const c=$('cine');CINE.stage=2;try{G3.cine.stop();}catch(e){}
   heroCar(curCar(),'vista');try{G3.show.chaseStart(true);}catch(e){console.error(e);}
-  CINE.gl=false;c.classList.remove('on','gl','bars','p1');if(CINE.snd)musicStart();
+  CINE.gl=false;c.classList.remove('on','gl','bars','p1');if(CINE.snd&&!IMUS.src)musicStart();
   cineAt(3500,finishIntro);}
-function finishIntro(){CINE.on=false;CINE.stage=3;cineClear();cSir(false);$('cine').classList.remove('on','gl','bars','p1');$('cnK').className='ln k';
+function finishIntro(){CINE.on=false;CINE.stage=3;cineClear();cSir(false);if(IMUS.src){introMusicStop(2.5);musicStart();}$('cine').classList.remove('on','gl','bars','p1');$('cnK').className='ln k';
   $('intro').classList.remove('cinebg');void $('intro').offsetWidth;$('intro').classList.add('cinebg');menuGo('main');}
 function cineEnd(){if(!CINE.on)return;cineClear();
   if(CINE.stage<2){try{G3.cine.stop();}catch(e){}heroCar(curCar(),'vista');try{G3.show.chaseStart(false);}catch(e){}}
   else try{G3.show.chase.t0=performance.now()-60000;}catch(e){}
-  CINE.gl=false;if(CINE.snd)musicStart();finishIntro();}
+  CINE.gl=false;introMusicStop(.4);if(CINE.snd)musicStart();finishIntro();}
 $('cine').addEventListener('click',e=>{e.stopPropagation();cineInput();});
 
 addEventListener('keydown',e=>{
